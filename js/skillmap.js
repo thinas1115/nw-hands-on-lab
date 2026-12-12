@@ -156,6 +156,9 @@
     'l1-module-install-check': ['l1-media', 'ts-logs', 'ops-change'],
     'l1-fiber-txrx-swap': ['l1-media', 'ts-method', 'l1-counters'],
     'l1-fiber-dirty-connector': ['l1-media', 'l1-counters', 'ops-monitor'],
+    'ops-alert-first-response': ['ops-monitor', 'ts-method', 'l2-stp'],
+    'ops-rma-replace': ['ops-config', 'ops-change', 'l1-media'],
+    'ops-standard-change': ['ops-change', 'l2-vlan', 'l2-arp'],
   };
   NW.drillSkills = { subnet: ['ip-subnet'], hosts: ['ip-subnet'], wildcard: ['sec-acl', 'ip-subnet'], summary: ['ip-plan', 'rt-ospf-design'], lpm: ['rt-principle'], acl: ['sec-acl'], optloss: ['l1-media'] };
   NW.skillIndex = {};

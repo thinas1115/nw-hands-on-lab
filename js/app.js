@@ -18,13 +18,13 @@
   function renderHome() {
     const total = NW.labs.length, done = NW.labs.filter(l => P.labs[l.id]?.done).length;
     let html = `<h1>ネットワーク実務ハンズオン</h1>
-      <p class="lead">実際の現場で起こる条件のもとで「設計」「試験」「トラブルシュート」を行い、NW エンジニアの実務で必要な判断を練習するためのポータルです。
+      <p class="lead">実際の現場で起こる条件のもとで「設計」「試験」「トラブルシュート」「作業」を行い、NW エンジニアの実務で必要な判断を練習するためのポータルです。
       Stage 1 から順に進めるのがおすすめです。CLI はブラウザ内のシミュレータで動作します（IOS 風コマンド）。</p>
       <div class="card" style="margin-bottom:22px">
         <b>全体進捗</b> <span class="bar" style="width:240px"><i style="width:${total ? done / total * 100 : 0}%"></i></span>
         <span class="small">${done} / ${total} 課題完了</span>
         <div class="small" style="margin-top:6px">レベル: ${Object.entries(NW.levels).map(([k, v]) => `<b>Lv${k}</b> ${esc(v.name)}（${esc(v.years)}）`).join('　')}　<a href="#/guide">定義を見る</a></div>
-        <span class="small" style="margin-left:18px">${badge('design')} 要件から構成・設定値を決める　${badge('test')} 試験項目・期待値・手順の妥当性を判断する　${badge('trouble')} 症状から原因を特定し、修正・確認まで行う</span>
+        <span class="small" style="margin-left:18px">${badge('design')} 要件から構成・設定値を決める　${badge('test')} 試験項目・期待値・手順の妥当性を判断する　${badge('trouble')} 症状から原因を特定し、修正・確認まで行う　${badge('ops')} 手順に沿って構築・変更・交換を行い、結果を記録・報告する</span>
       </div>`;
     // 絞り込み（Lv・種別・進捗、複数選択可。選択なし = すべて）
     const F = P.filter || (P.filter = { lv: [], type: [], st: [] });
