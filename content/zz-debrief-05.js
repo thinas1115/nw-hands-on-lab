@@ -94,8 +94,9 @@ Vlan30 helper あり → 10.1.30.1 → 10.0.100.67:67（giaddr=10.1.30.1）
 DHCP01 → 10.1.30.1 へ OFFER → SVI が PC へ転送
 スコープ統計: 5F-USER InUse 0 → 41</div>`,
     qa: [
-      `<b>設問1（仕組みの理解）</b> 正解は「DISCOVER はブロードキャストでルータを越えない」です。DHCP は UDP（67/68）で、TCP ではありません。DHCP サーバは giaddr でスコープを選ぶので、別 VLAN からの要求を拒否するわけではありません。ARP は関係しません（端末はまだ IP を持っていません）。`,
-      `<b>設問2（修正と確認）</b> Vlan30 に <code>ip helper-address 10.0.100.67</code> を追加し、PC-5F で <code>ipconfig /renew</code> を実行して 10.1.30.x が取れることを確認します。Vlan20 の設定と見比べれば、helper の有無の差がすぐ分かります。DHCP サーバを 2 台にしている場合は helper-address を 2 行入れます。`,
+      `<b>設問1（原因の特定）</b> 正常な Vlan20 と Vlan30 の running-config を並べると、Vlan30 にだけ ip helper-address がありません。DHCP01 の統計で 10.1.30.0/24 のスコープに要求が来ていないことも裏付けになります。`,
+      `<b>設問2（仕組みの理解）</b> 正解は「DISCOVER はブロードキャストでルータを越えない」です。DHCP は UDP（67/68）で、TCP ではありません。DHCP サーバは giaddr でスコープを選ぶので、別 VLAN からの要求を拒否するわけではありません。ARP は関係しません（端末はまだ IP を持っていません）。`,
+      `<b>設問3（修正と確認）</b> Vlan30 に <code>ip helper-address 10.0.100.67</code> を追加し、PC-5F で <code>ipconfig /renew</code> を実行して 10.1.30.x が取れることを確認します。Vlan20 の設定と見比べれば、helper の有無の差がすぐ分かります。DHCP サーバを 2 台にしている場合は helper-address を 2 行入れます。`,
     ],
     field: `<ol><li>169.254.x.x は「DHCP の応答が来なかった」の意味です。L2（VLAN・トランク）、L3（helper、経路）、サーバ（スコープ）の順に見ます。</li>
 <li>同じ構成で正常な VLAN（今回の Vlan20）と設定を並べて比べると早いです。</li>

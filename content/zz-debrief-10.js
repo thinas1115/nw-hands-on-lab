@@ -93,8 +93,9 @@ G.711 1 通話 ≒ 87 kbps（ヘッダ込み）→ LLQ 10M で約 100 通話分<
     qa: [
       `<b>設問1（現状を測る）</b> voice のロスは約 39% です。QoS が無いので、超過分は音声も含めて同じ割合で捨てられます。遅延も 100 ms 以上に増え、通話にはなりません。`,
       `<b>設問2（原因）</b> 正解は「WAN IF に service-policy が無い」「ACC-BR03 で DSCP を信頼していない」の 2 つです。policy-map の priority は 10000 kbps（10M）で設計どおりです。回線の物理速度は 1G です。回線交換工事で IF の設定を入れ直したときに service-policy が抜けたと考えられます。`,
-      `<b>設問3（修正と再測定）</b> BR-RT03 の Gi0/0 に <code>service-policy output WAN-SHAPE</code>、ACC-BR03 の Gi0/5 と Gi0/24 に <code>mls qos trust dscp</code> を入れ、tgen run で voice のロスが 0% になることを確認します。片方だけでは直りません。シェーピングだけなら音声を見分けられず、trust だけならキャリアで捨てられます。`,
-      `<b>設問4（試験の追加）</b> 正解は「voice を 15M にして、LLQ の上限 10M を超えた分が捨てられ、他クラスの帯域が守られることを確認」です。LLQ は輻輳時に上限を超えた分を捨て、他のクラスを飢えさせません。この上限は同時通話数の上限として運用に伝えます。`,
+      `<b>設問3（原因の特定 2 つ目）</b> 1 つ目の原因（WAN IF の service-policy 未適用、または ACC-BR03 の trust 漏れ）のもう一方です。<code>show mls qos interface</code> で trust が not trusted、<code>show policy-map interface</code> で何も出ない、の両方を確かめます。`,
+      `<b>設問4（修正と再測定）</b> BR-RT03 の Gi0/0 に <code>service-policy output WAN-SHAPE</code>、ACC-BR03 の Gi0/5 と Gi0/24 に <code>mls qos trust dscp</code> を入れ、tgen run で voice のロスが 0% になることを確認します。片方だけでは直りません。シェーピングだけなら音声を見分けられず、trust だけならキャリアで捨てられます。`,
+      `<b>設問5（試験の追加）</b> 正解は「voice を 15M にして、LLQ の上限 10M を超えた分が捨てられ、他クラスの帯域が守られることを確認」です。LLQ は輻輳時に上限を超えた分を捨て、他のクラスを飢えさせません。この上限は同時通話数の上限として運用に伝えます。`,
     ],
     field: `<ol><li>QoS は「マーキング（または信頼）→ 分類 → キューイング」が端から端まで揃っているかを、区間ごとに確認します。</li>
 <li>契約帯域が物理速度より小さい回線（帯域保証型、ベストエフォートの上限付き）は、出口でシェーピングが必須です。</li>

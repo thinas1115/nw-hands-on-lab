@@ -114,9 +114,13 @@ Te1/1/4   UL-DIST-SW02-2     err-disabled gbic-invalid`,
           return Object.keys(errors).length ? { errors } : true;
         },
         answerText: 'Te1/1/3: connected / SFP-10G-SR / OK、Te1/1/4: err-disabled / SFP-10G-SR-CMP / NG' },
-      { kind: 'choice', title: 'Te1/1/4 の原因', q: 'Te1/1/4 が使えない原因は？',
-        options: ['光ファイバの TX と RX が逆になっている', 'スイッチが対応していない他社製（互換品）のモジュールを挿したため、gbic-invalid で err-disabled になった', '対向の DIST-SW02 が停止している', '速度の設定が 1G になっている'],
-        answer: 1, hint: '<code>show interfaces status err-disabled</code> の Reason と <code>show inventory</code>、作業員にラベルを読んでもらいましょう。',
+      { kind: 'locate',
+        title: 'Te1/1/4 の原因',
+        q: 'ACC-SW12 と現地の作業員への確認から、Te1/1/4 が使えない原因について、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
+        device: 'ACC-SW12',
+        where: [/1\/1\/4/, /互換|gbic|モジュール|非対応|他社|サードパーティ|純正/i],
+        answerText: 'Te1/1/4 に挿したモジュールがスイッチ非対応の他社製（互換品）で、gbic-invalid で err-disabled になっている',
+        hint: '<code>show interfaces status err-disabled</code> の Reason と <code>show inventory</code>、作業員にラベルを読んでもらいましょう。',
         explain: 'Reason が gbic-invalid で、ログに「Unsupported transceiver」と出ています。型番も設計の SFP-10G-SR ではなく互換品（SFP-10G-SR-CMP）です。スイッチはモジュールの中の情報を読み、対応していない部品だとポートを止めます。TX / RX の逆や対向の停止なら notconnect になり、err-disabled にはなりません。' },
       { kind: 'fix', title: '復旧', q: '現地の作業員に Te1/1/4 のモジュールを設計どおりの部品に交換してもらい、Te1/1/4 を復旧させてください。<code>show interfaces status | include Te1/1</code> で connected を確認し、設定は保存します。',
         fixes: ['up'], verify: { device: 'ACC-SW12', cmd: /^show interfaces status( \| include te1\/1)?$/, label: '<code>show interfaces status | include Te1/1</code>' }, save: 'ACC-SW12', noTrap: ['unsup'],
@@ -198,7 +202,7 @@ Te1/1/1   UL-CORE-SW01       ${s.vars.fixed ? 'connected  ' : 'notconnect '}  tr
   // ================================================================ 3. コネクタの汚れ（Lv2）
   const dirty = {
     id: 'l1-fiber-dirty-connector', stage: 1, level: 2, type: 'trouble', time: '25分',
-    title: '夜間バックアップが遅い — 光リンクの片方向だけ CRC エラー',
+    title: '夜間バックアップが先月から 3 割遅い',
     skills: ['受信パワーと損失', 'CRC エラー', '光コネクタの検査と清掃', 'SFF-8472 の閾値ログ'],
     scenario: `
       <p>サーバ室のサーバ用スイッチ SRV-SW05 と DIST-SW01 の間（10G、<code>SFP-10G-SR</code>、OM4 20m、ラック間はパッチパネル経由）で、夜間バックアップが先月より 3 割遅くなりました。先週、ラックの増設工事でこのパッチパネル周りのケーブルを一度抜き差ししています。</p>
@@ -253,6 +257,13 @@ Te1/1/1             0     ${s.vars.cleaned && s.vars.cleared ? '      0' : s.var
       fixes: [{ id: 'clean', test: s => s.vars.cleaned }],
     },
     tasks: [
+      { kind: 'locate',
+        title: '問題のある区間と向き',
+        q: 'DIST-SW01 と SRV-SW05 で調べ、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
+        device: ['SRV-SW05', 'DIST-SW01'],
+        where: [/1\/1\/1|1\/0\/20/, /受信|rx|crc|パワー|光|エラー/i],
+        answerText: 'SRV-SW05 Te1/1/1 の受信パワーが低く（DIST-SW01 Te1/0/20 → SRV-SW05 の向き）、この向きだけ CRC エラーが出ている',
+        explain: 'エラーは受信側で数えられます。SRV-SW05 Te1/1/1 の input errors / CRC が増え、受信パワーも Low Warn を下回っている一方、DIST-SW01 Te1/0/20 は 0 です。片方向だけなら、DIST-SW01 → SRV-SW05 の光の通り道（送信側コネクタ・パッチパネル・受信側コネクタ）を疑います。' },
       { kind: 'input', title: '損失を計算', q: 'DIST-SW01 の Te1/0/20 → SRV-SW05 の Te1/1/1 の向きの損失は何 dB ですか？（小数第 1 位）',
         placeholder: '例: 1.5', check: v => Math.abs(parseFloat(v) - 8.1) < 0.05 || 'DIST-SW01 の送信パワー − SRV-SW05 の受信パワー',
         answerText: '8.1 dB', explain: '-2.4 −（-10.6）＝ 8.1 dB。逆向き（SRV-SW05 -2.5 → DIST-SW01 -3.0）は 0.5 dB です。OM4 20m とコネクタ数か所なら 1〜1.5 dB 程度が普通なので、片方向だけ 7 dB 近く余計に失われています。' },
