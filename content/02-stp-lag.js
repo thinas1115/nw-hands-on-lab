@@ -44,9 +44,6 @@
         options: ['spanning-tree portfast', 'spanning-tree bpduguard enable', 'spanning-tree guard root', 'spanning-tree vlan 10 priority 0'],
         answer: [0, 1],
         explain: 'PortFast で端末接続時の待ち（DHCP タイムアウト原因）を無くし、BPDU Guard で端末ポートへの不正スイッチ接続・ループを即 err-disable にします。Root Guard は<b>コアのダウンリンク側</b>（アクセス方向）に設定し、配下からの優位 BPDU を拒否する用途です。' },
-      { kind: 'choice', title: '試験設計', q: '導入後の試験で「STP 収束」を確認する項目として、最も実務的なものは？',
-        options: ['show spanning-tree で全ポートが FWD であることを確認', 'ACC-SW02 の VLAN10 ルートポート（CORE-SW01 向き）を抜線し、端末→GW の連続 ping の断時間と、代替ポートの FWD 遷移を確認、復旧時の切り戻りも確認', 'CORE-SW01 を再起動し、復旧後に疎通があればOK', 'BPDU の送信間隔が 2 秒であることを確認'],
-        answer: 1, explain: '障害試験は「どこを」「どう壊し」「何を計測し」「期待値は何か（例: RSTP で 1 秒以内）」「切り戻し時の挙動」まで定義します。全ポート FWD はむしろループの兆候です。' },
     ],
     debrief: `
       <h3>STP 設計の基本</h3>
@@ -158,9 +155,13 @@ spanning-tree extend system-id${[10, 20].filter(v => s.vars.prio1[v] !== 32768).
       ],
     },
     tasks: [
-      { kind: 'multi', title: '事実の確認', q: 'CORE-SW01 で確認できる事実をすべて選んでください。',
-        options: ['VLAN 10 / 20 のルートブリッジが WH-SW01（0011.2133.5e00）になっている', 'CORE-SW01 には STP プライオリティが設定されていない（既定値のまま）', 'CORE-SW01 の Gi1/0/24（倉庫方向）がルートポートになり、大量のトラフィックが流れている', 'STP が無効化されている'],
-        answer: [0, 1, 2], hint: '<code>show spanning-tree vlan 10</code>、<code>show running-config | include spanning-tree</code>、<code>show logging | include SPANTREE</code>',
+      { kind: 'input',
+        title: 'いまのルートブリッジ',
+        q: 'CORE-SW01 で調べ、いま VLAN 10 のルートブリッジになっている機器のブリッジ ID（MAC アドレス）を答えてください。',
+        accept: [/0011\.2133\.5e00/i, /WH-SW01/i],
+        answerText: '0011.2133.5e00（倉庫に持ち込まれた WH-SW01）',
+        placeholder: '例: aaaa.bbbb.cccc',
+        hint: '<code>show spanning-tree vlan 10</code>、<code>show running-config | include spanning-tree</code>、<code>show logging | include SPANTREE</code>',
         explain: '設計書では CORE-SW01 がルートのはずが、<b>実機には設定が入っていなかった</b>（設計と実装の乖離）。そこへ MAC の小さい中古スイッチが接続され、ルートを奪いました。全フロアのトラフィックが倉庫経由で流れ、1G のリンクが飽和しています。' },
       { kind: 'fix', title: 'ルートの奪還', q: 'CORE-SW01 を VLAN 10 / 20 の確実なルートにしてください（値は直接指定）。投入後、ルートが戻ったことを確認してください。',
         fixes: ['root'], verify: { device: 'CORE-SW01', cmd: /^show spanning-tree (root|vlan (10|20))$/, label: '<code>show spanning-tree root</code> などでルートを確認' },
@@ -182,7 +183,7 @@ spanning-tree extend system-id${[10, 20].filter(v => s.vars.prio1[v] !== 32768).
   // ---------------------------------------------------------------- LACP suspended
   const lacp = {
     id: 'lag-member-suspended', stage: 2, level: 2, type: 'trouble', time: '20分',
-    title: 'LAG の片側メンバーが suspended のまま帯域が半分',
+    title: 'フロアスイッチのアップリンク帯域が設計の半分しか出ていない',
     skills: ['EtherChannel/LACP', 'メンバー設定の整合'],
     scenario: `
       <p>監視システムで「ACC-SW03 のアップリンク Po1 の帯域が 1Gbps しかない（設計は 2Gbps）」とアラートが出ました。
@@ -283,9 +284,13 @@ end`,
       ],
     },
     tasks: [
-      { kind: 'choice', title: '原因', q: 'Gi0/2 が束ねられない原因は？',
-        options: ['LACP モードが片側 on、片側 active で不一致', 'Gi0/2 のトランク許可 VLAN が Po1 / Gi0/1 と異なり、互換性なしとして suspended', 'Gi0/2 の速度が 100Mbps', '対向の DIST-SW01 で LACP が無効'],
-        answer: 1, hint: '<code>show logging | include EC</code> と、メンバーごとの running-config を比較しましょう。',
+      { kind: 'locate',
+        title: '原因の特定',
+        q: 'DIST-SW01 と ACC-SW03 で調べ、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
+        device: 'ACC-SW03',
+        where: [/0\/2/, /vlan|allowed|許可/i],
+        answerText: 'Gi0/2 のトランク許可 VLAN が Po1 / Gi0/1 と異なり、互換性なしとして suspended',
+        hint: '<code>show logging | include EC</code> と、メンバーごとの running-config を比較しましょう。',
         explain: 'EtherChannel はメンバー間で速度・duplex・モード・許可 VLAN・ネイティブ VLAN などが一致している必要があります。1 本だけ設定変更すると、そのポートは suspended になります。' },
       { kind: 'fix', title: '修正', q: 'ACC-SW03 の設定を修正し、<code>show etherchannel summary</code> で 2 本とも (P) になったことを確認してください。',
         fixes: ['fix'], verify: { device: 'ACC-SW03', cmd: /^show etherchannel summary$/, label: 'ACC-SW03 で <code>show etherchannel summary</code>' },

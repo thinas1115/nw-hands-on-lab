@@ -28,7 +28,6 @@ NW.setDebriefs({
     qa: [
       `<b>設問1（状況の確認）</b> 正しいのは「psecure-violation で err-disabled」「sticky の MAC は旧 PC のもの」「代替機の MAC が 2 台目として違反」です。ケーブル断なら Status は notconnect で、ログに PSECURE は出ません。`,
       `<b>設問2（復旧）</b> <code>clear port-security sticky interface Gi0/7</code> で旧 MAC を消し、Gi0/7 を shutdown → no shutdown で err-disabled から戻します。代替機の MAC が新たに sticky で登録され、Secure-up になります。sticky の MAC は running-config に入るので、<code>write memory</code> しないと再起動後に旧 MAC に戻ります。Port Security 自体を外すのは、経理部のポートに何でもつなげる状態にするので不可です。`,
-      `<b>設問3（運用の改善）</b> 正解は「端末交換の手順に旧 MAC の削除と新 MAC の登録を入れる」です。Port Security をやめる、Maximum を 100 にする、はどちらも制限の意味がなくなります。errdisable recovery の自動復旧は、旧 MAC が残っている限り違反と復旧を繰り返すだけです。台数が多い職場なら 802.1X への移行を検討します。`,
     ],
     field: `<ol><li>「リンクランプが点かない」と聞いたら、ケーブルより先に <code>show interfaces status err-disabled</code> を見ます。Reason 列で原因が分かります（psecure-violation、bpduguard、link-flap、udld など）。</li>
 <li>psecure なら <code>show port-security interface</code> と <code>show port-security address</code> で、登録済み MAC と違反した MAC を確認します。違反した MAC が本当に正規の代替機か（キッティング記録と照合）を確かめてから登録を消します。</li>
@@ -44,31 +43,6 @@ NW.setDebriefs({
 <li>IEEE 802.1X（ポートベース認証）</li></ul>`,
   },
 
-  'l1-fiber-mismatch': {
-    why: `<p>10G の光モジュールは、波長と対応するファイバの種類が決まっています。SFP-10G-SR は 850nm でマルチモードファイバ（MMF、OM3 で 300m まで）、SFP-10G-LR は 1310nm でシングルモードファイバ（SMF、10km まで）用です。CORE-SW01 が LR、DIST-SW02 が SR で、波長が違うので受信側で信号として認識できません。両端の受信パワーが Low Alarm を大きく下回り（-21.4dBm、-25.9dBm）、リンクは notconnect のままです。</p>
-<p>リンクが上がっていないので、CRC などのエラーカウンタは増えません。エラーが 0 なのは「品質が良い」ではなく「フレームが一つも届いていない」ことを意味します。</p>
-<div class="calc">交換後の区間損失 = 相手の送信パワー − 自分の受信パワー
-  = (−2.6 dBm) − (−3.2 dBm) = 0.6 dB
-OM3 の損失 約 3.5dB/km × 0.025km ≒ 0.09dB ＋ コネクタ 2 か所（0.3〜0.5dB/か所）→ 妥当な範囲</div>`,
-    qa: [
-      `<b>設問1（事実の確認）</b> 正しいのは「CORE-SW01 は LR」「DIST-SW02 は SR」「両側とも受信パワーが Low Alarm を下回る」です。<code>show inventory</code> と <code>show interfaces status</code> の Type 列で種別が分かります。CRC はリンクダウン中なので 0 です。`,
-      `<b>設問2（交換するもの）</b> 正解は「CORE-SW01 の SFP を SR に交換」です。配線が MMF なので、MMF 用の SR に揃えます。DIST-SW02 を LR に揃えると、SMF 用のモジュールを MMF につなぐことになり規格外です（短距離だとたまたまリンクすることがありますが、モード分散で品質が保証されません）。パッチを OM4 にしてもモジュールの不一致は直りません。抜き差しも同様です。`,
-      `<b>設問3（受信レベルの判断）</b> 0.6dB が正解です。dBm の差がそのまま dB の損失になります。OM3 25m とコネクタ 2 か所なら妥当で、受信 -3.2dBm は Low Warn（-7.3 前後）から十分離れています。`,
-    ],
-    field: `<ol><li>光リンクが上がらないときは、両端で <code>show interfaces status</code> の Type、<code>show inventory</code>、<code>show interfaces transceiver detail</code> を見ます。</li>
-<li>受信パワーで判断します: 無信号（-30 前後や -40）→ 未接続、Tx/Rx の取り違え、モジュール違い。弱い（Low Warn 付近）→ 端面の汚れ、曲げ、長すぎる配線、ファイバ種別違い。強すぎる（High Alarm 超え）→ 短距離に長距離用モジュール。</li>
-<li>Tx/Rx の取り違えは、両端の受信がどちらも無信号になります。LC コネクタの向きを入れ替えて確認してもらいます。</li>
-<li>協力会社の作業報告と実際の配線・モジュールを照合し、台帳（両端のポート、ファイバ種別、モジュール型番）を更新します。</li></ol>`,
-    pit: [
-      `片側のモジュールだけ見て判断する。必ず両端の型番を確認します。`,
-      `受信パワーの値だけ見て、しきい値（Low Warn / Low Alarm）を見ない。しきい値はモジュールごとに違います。`,
-      `MMF の OM 種別（OM1/OM2 はオレンジ、OM3/OM4 はアクア、SMF は黄色の被覆が一般的）を確認しない。OM1 では 10G-SR は 33m までしか届きません。`,
-      `端面を清掃せずにモジュールを交換して回る。光の不具合の多くはコネクタの汚れです。`,
-    ],
-    ref: `<ul><li><code>show interfaces transceiver detail</code>、<code>show inventory</code>、<code>show interfaces Te1/0/1 status</code></li>
-<li>IEEE 802.3ae（10GBASE-SR/LR）、ISO/IEC 11801（OM3/OM4/OS2）</li>
-<li>光パワーメーターと端面検査スコープ（現地作業員に依頼）</li></ul>`,
-  },
 
   'ipv6-ra-missing': {
     why: `<p>SLAAC では、ルータが RA（Router Advertisement、ICMPv6 タイプ 134）でプレフィックス（2001:db8:10:10::/64）を配り、ホストはそのプレフィックスにインタフェース ID を付けて自分のアドレスを作ります。デフォルトゲートウェイも RA の送信元（ルータのリンクローカル fe80::1）になります。</p>

@@ -94,7 +94,7 @@ end`,
   // ---------------------------------------------------------------- Port Security err-disabled
   const portsec = {
     id: 'l2-portsec-errdisable', stage: 1, level: 1, type: 'trouble', time: '15分',
-    title: 'PC を交換したらネットワークにつながらない（ポートが err-disabled）',
+    title: 'PC を交換したらネットワークにつながらない',
     skills: ['Port Security', 'err-disabled', 'sticky MAC'],
     scenario: `
       <p>経理部の PC-ACC05 が故障したため、キッティング済みの代替機と交換しました。ケーブルはそのまま差し替えたのに「リンクランプが点かない」と連絡がありました。</p>
@@ -165,90 +165,10 @@ end`,
         fixes: ['up'], verify: { device: 'ACC-SW02', cmd: /^show (interfaces gi0\/7 status|port-security interface gi0\/7|interfaces status err-disabled|port-security address)$/, label: '<code>show port-security interface Gi0/7</code> で Secure-up を確認' }, save: 'ACC-SW02', noTrap: ['nops'],
         failMsg: 'まだ err-disabled です。旧 MAC の登録を消す（<code>clear port-security sticky interface Gi0/7</code>）→ ポートを <code>shutdown</code> / <code>no shutdown</code> の順で行います。登録を消さずにポートを上げても、すぐ再び違反になります。',
         explain: '<pre>ACC-SW02# clear port-security sticky interface Gi0/7\nACC-SW02(config)# interface Gi0/7\nACC-SW02(config-if)# shutdown\nACC-SW02(config-if)# no shutdown\nACC-SW02# write memory</pre>sticky で学習した MAC は running-config に書き込まれるため、保存しないと再起動後に旧 MAC に戻ります。' },
-      { kind: 'choice', title: '運用の改善', q: '端末交換のたびに同じ連絡が来ないようにする運用として、最も適切なものは？',
-        options: ['Port Security をやめる', '端末交換の作業手順に「旧 MAC の削除と新 MAC の登録」を入れ、交換作業とセットで実施する', 'Maximum を 100 にする', 'errdisable recovery で 30 秒ごとに自動復旧させる'],
-        answer: 1, explain: '自動復旧は違反を繰り返すだけで、Maximum を増やすと制限の意味がなくなります。端末交換の手順に組み込むのが基本です。台数が多い場合は 802.1X（認証）への移行も検討します。' },
     ],
     debrief: `<h3>err-disabled の基本</h3><ul><li>原因は <code>show interfaces status err-disabled</code> の Reason 列で分かる（psecure-violation、bpduguard、link-flap など）。</li><li>原因を取り除かずに shutdown / no shutdown しても再発する。</li><li>Port Security の sticky MAC は running-config に入るので、変更後は保存する。</li></ul>`,
   };
 
-  // ---------------------------------------------------------------- 光モジュールの種別違い
-  const fiber = {
-    id: 'l1-fiber-mismatch', stage: 1, level: 1, type: 'trouble', time: '15分',
-    title: '新設の 10G 光リンクがリンクアップしない',
-    skills: ['SFP/トランシーバ', 'SMF/MMF', '光パワー', 'IF 状態'],
-    scenario: `
-      <p>サーバ室の増設ラックに DIST-SW02 を設置し、CORE-SW01 との間を 10G の光で結線しました。結線したのは協力会社で、作業報告書には「構内 MMF (OM3) パッチで結線済み」とあります。ところが <b>Te1/1/1 がリンクアップしません</b>。</p>
-      <p>CORE-SW01 と DIST-SW02 にログインできます。ケーブルやモジュールの交換は現地の作業員に依頼できるので、何を交換すべきか特定してください。</p>`,
-    topology: `
-   [CORE-SW01] Te1/0/1 ── (構内 MMF OM3 パッチ 25m) ── Te1/1/1 [DIST-SW02]`,
-    cli: {
-      devices: {
-        'CORE-SW01': {
-          suggest: ['show interfaces Te1/0/1 status', 'show interfaces transceiver detail', 'show inventory', 'show interfaces Te1/0/1 | include line protocol|CRC'],
-          outputs: {
-            'show interfaces Te1/0/1 status': `Port         Name               Status       Vlan       Duplex  Speed Type
-Te1/0/1      DL-DIST-SW02       notconnect   trunk        full    10G SFP-10GBase-LR`,
-            'show interfaces transceiver detail': `mA: milliamperes, dBm: decibels (milliwatts), NA or N/A: not applicable.
-                                High Alarm  High Warn  Low Warn   Low Alarm
-           Temperature          Threshold   Threshold  Threshold  Threshold
-Port       (Celsius)            (Celsius)   (Celsius)  (Celsius)  (Celsius)
----------  -----------------  ----------  ---------  ---------  ---------
-Te1/0/1      31.2                 75.0        70.0        0.0       -5.0
-
-                                High Alarm  High Warn  Low Warn   Low Alarm
-           Transmit Power       Threshold   Threshold  Threshold  Threshold
-Port       (dBm)                (dBm)       (dBm)      (dBm)      (dBm)
----------  -----------------  ----------  ---------  ---------  ---------
-Te1/0/1      -2.1                  1.5         0.5       -7.3       -8.2
-
-                                High Alarm  High Warn  Low Warn   Low Alarm
-           Receive Power        Threshold   Threshold  Threshold  Threshold
-Port       (dBm)                (dBm)       (dBm)      (dBm)      (dBm)
----------  -----------------  ----------  ---------  ---------  ---------
-Te1/0/1     -21.4      --         1.5         0.5      -14.4      -18.4`,
-            'show inventory': `NAME: "Te1/0/1", DESCR: "SFP-10GBase-LR"
-PID: SFP-10G-LR          , VID: V02  , SN: FNS21330ABC`,
-            'show interfaces Te1/0/1 | include line protocol|CRC': `TenGigabitEthernet1/0/1 is down, line protocol is down (notconnect)
-     0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored`,
-          },
-        },
-        'DIST-SW02': {
-          suggest: ['show interfaces Te1/1/1 status', 'show interfaces transceiver detail', 'show inventory'],
-          outputs: {
-            'show interfaces Te1/1/1 status': `Port         Name               Status       Vlan       Duplex  Speed Type
-Te1/1/1      UL-CORE-SW01       notconnect   trunk        full    10G SFP-10GBase-SR`,
-            'show interfaces transceiver detail': `                                High Alarm  High Warn  Low Warn   Low Alarm
-           Transmit Power       Threshold   Threshold  Threshold  Threshold
-Port       (dBm)                (dBm)       (dBm)      (dBm)      (dBm)
----------  -----------------  ----------  ---------  ---------  ---------
-Te1/1/1      -2.6                 -1.3        -1.3       -7.3       -9.5
-
-                                High Alarm  High Warn  Low Warn   Low Alarm
-           Receive Power        Threshold   Threshold  Threshold  Threshold
-Port       (dBm)                (dBm)       (dBm)      (dBm)      (dBm)
----------  -----------------  ----------  ---------  ---------  ---------
-Te1/1/1     -25.9      --          0.5         -1.0      -9.9      -11.9`,
-            'show inventory': `NAME: "Te1/1/1", DESCR: "SFP-10GBase-SR"
-PID: SFP-10G-SR          , VID: V03  , SN: AVD2211XYZ`,
-          },
-        },
-      },
-    },
-    tasks: [
-      { kind: 'multi', title: '事実の確認', q: '確認できる事実をすべて選んでください。',
-        options: ['CORE-SW01 側は SFP-10G-LR（シングルモード用 1310nm）', 'DIST-SW02 側は SFP-10G-SR（マルチモード用 850nm）', '両側とも受信パワーが Low Alarm を下回っている', 'CRC エラーが大量に出ている'],
-        answer: [0, 1, 2], hint: '両方の機器で <code>show inventory</code> と <code>show interfaces transceiver detail</code>',
-        explain: '両端のモジュール種別が違います。SR は 850nm・MMF 用、LR は 1310nm・SMF 用で、波長も対応ファイバも異なるため対向できません。リンクが上がらないので CRC はカウントされません。' },
-      { kind: 'choice', title: '交換するもの', q: '構内配線は MMF (OM3) 25m です。現地に依頼する作業として正しいものは？',
-        options: ['DIST-SW02 の SFP を LR に交換する', 'CORE-SW01 の SFP を SR に交換する', 'パッチケーブルを OM4 に交換する', '両側の SFP を抜き差しする'],
-        answer: 1, explain: 'ファイバが MMF なので、MMF 用の SR に揃えます。LR に揃えると 1310nm を MMF に通すことになり、規格外です（距離が短いと偶然リンクすることもありますが、品質は保証されません）。' },
-      { kind: 'input', title: '受信レベルの判断', q: 'SR に交換後、CORE-SW01 の受信パワーは -3.2 dBm、DIST-SW02 の送信パワーは -2.6 dBm でした。この区間の損失は何 dB ？（小数第1位）',
-        placeholder: '例: 1.5', check: v => Math.abs(parseFloat(v) - 0.6) < 0.05 ? true : '損失 = 送信パワー − 受信パワー（dBm の差）です。',
-        answerText: '0.6 dB', explain: '-2.6 − (-3.2) = 0.6 dB。OM3 25m とコネクタ 2 個なら妥当な値です。受信パワーが Low Warn に近い場合は、コネクタ端面の汚れ（清掃）、曲げ、パッチの種別違いを疑います。' },
-    ],
-    debrief: `<h3>光リンクの確認ポイント</h3><ul><li>モジュール種別: SR（MMF, 850nm）/ LR（SMF, 1310nm）/ ER など。<b>両端で揃える</b>のが前提。</li><li>ファイバ種別: SMF (OS2) / MMF (OM3/OM4)。コネクタ（LC/SC）も確認。</li><li><code>show interfaces transceiver detail</code> の Tx/Rx とアラームしきい値で、レベル不足か無信号かを判断する。</li><li>Tx/Rx の取り違え（クロス）も多い。両端の Rx がどちらも無信号なら疑う。</li></ul>`,
-  };
 
   // ---------------------------------------------------------------- IPv6 RA が出ない
   const v6Out = (a) => a.has('v6') ? `
@@ -343,9 +263,13 @@ No       Manual    256  fe80::/64                  12  Ethernet`,
       fixes: [{ id: 'v6', device: 'CORE-SW01', any: [P('ipv6 unicast-routing')] }],
     },
     tasks: [
-      { kind: 'choice', title: '原因', q: 'PC にグローバルアドレスが付かない原因は？',
-        options: ['Vlan10 のプレフィックス長が /64 ではない', 'CORE-SW01 で ipv6 unicast-routing が有効でなく、ルータとして RA を送信していない', 'PC が DHCPv6 を使う設定になっている', 'IPv6 では GW がリンクローカルなので通信できない'],
-        answer: 1, hint: '<code>show ipv6 interface vlan 10</code> に「ND router advertisements are sent ...」の行があるか、<code>show running-config | include ipv6</code>',
+      { kind: 'locate',
+        title: '原因の特定',
+        q: 'CORE-SW01 と PC-10 で調べ、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
+        device: 'CORE-SW01',
+        where: [/unicast-routing|ルーティング|routing/i],
+        answerText: 'CORE-SW01 で ipv6 unicast-routing が有効でなく、ルータとして RA を送信していない',
+        hint: '<code>show ipv6 interface vlan 10</code> に「ND router advertisements are sent ...」の行があるか、<code>show running-config | include ipv6</code>',
         explain: 'IOS ではインターフェースに IPv6 アドレスを付けても、<code>ipv6 unicast-routing</code> がないとホストとして動作し、RA を送りません（FF02::2 にも参加しない）。SLAAC は RA のプレフィックス情報を元にアドレスを作るので、RA がないとリンクローカルだけになります。' },
       { kind: 'fix', title: '修正と確認', q: '修正し、PC-10 にグローバルアドレスとデフォルトゲートウェイ（fe80::1）が付いたことを確認してください。',
         fixes: ['v6'], verify: { device: 'PC-10', cmd: /^(ipconfig|ping -6 2001:db8:10:10::1|netsh interface ipv6 show route)$/, label: 'PC-10 で <code>ipconfig</code>' },
@@ -360,7 +284,7 @@ No       Manual    256  fe80::/64                  12  Ethernet`,
   // ---------------------------------------------------------------- MAC フラッピング（ループ）
   const loop = {
     id: 'l2-mac-flap-loop', stage: 2, level: 2, type: 'trouble', time: '25分',
-    title: '3F 全体が断続的に通信できない（MAC フラッピング）',
+    title: '3F 全体が数秒おきに通信できなくなる',
     skills: ['ループ検出', 'MAC フラッピング', 'BPDU Filter/Guard', 'ブロードキャストストーム'],
     scenario: `
       <p>10 時過ぎから「3F の全員が数秒おきに通信できなくなる」と申告が相次いでいます。CORE-SW01 のログに大量のメッセージが出ています。3F の会議室では午前中にレイアウト変更があったそうです。</p>
@@ -424,12 +348,20 @@ CORE-SW01        Gig 0/1           151            R S I   C9300-48  Gig 1/0/7`,
       fixes: [{ id: 'stop', test: s => s.vars.shut }, { id: 'guard', test: s => !s.vars.filter && s.vars.guard }],
     },
     tasks: [
-      { kind: 'choice', title: 'ループ箇所の特定', q: 'CORE-SW01 のログとカウンタから分かることは？',
-        options: ['Po1（コア間）でループしている', 'Gi1/0/7 の先（ACC-SW07 配下）でループが起き、同じ MAC が Gi1/0/7 と Po1 を行き来している', 'CORE-SW01 の CPU 故障', 'DHCP サーバの障害'],
-        answer: 1, explain: '同じ MAC が複数ポートで交互に学習されるのはループの典型的な症状です。ブロードキャストが Gi1/0/7 から異常に多く入っているので、ACC-SW07 配下を調べます。' },
-      { kind: 'multi', title: '原因', q: 'ACC-SW07 で確認できる原因をすべて選んでください。',
-        options: ['会議室の Gi0/15 と Gi0/16 に大量のブロードキャストが入っている（2 ポートが会議室の先でつながっている）', 'BPDU Filter が既定で有効になっていて、エッジポートで BPDU を送受信していない', 'BPDU Guard が有効になっている', 'アップリンクのデュプレックス不一致'],
-        answer: [0, 1], hint: '<code>show interfaces counters</code>、<code>show spanning-tree summary</code>、<code>show spanning-tree interface Gi0/15 detail</code>',
+      { kind: 'locate',
+        title: 'ループしている場所',
+        q: 'CORE-SW01 のログとカウンタから、ループが起きている方向（どの IF の先か）を答えてください。',
+        device: ['CORE-SW01', 'ACC-SW07'],
+        where: [/1\/0\/7|ACC-SW07|0\/15|0\/16/i],
+        answerText: 'CORE-SW01 Gi1/0/7 の先（ACC-SW07 配下）。同じ MAC が Gi1/0/7 と Po1 の間を行き来している',
+        explain: '同じ MAC が複数ポートで交互に学習されるのはループの典型的な症状です。ブロードキャストが Gi1/0/7 から異常に多く入っているので、ACC-SW07 配下を調べます。' },
+      { kind: 'locate',
+        title: '原因の特定',
+        q: 'ACC-SW07 で調べ、ループしているポートと、STP がループを止められなかった理由を書いてください。',
+        device: 'ACC-SW07',
+        where: [/15/, /16/, /bpdu|filter|フィルタ/i],
+        answerText: '会議室の Gi0/15 と Gi0/16 が会議室の先でつながってループしている。BPDU Filter が既定で有効なため、エッジポートで BPDU を送受信せず STP がループを検出できない',
+        hint: '<code>show interfaces counters</code>、<code>show spanning-tree summary</code>、<code>show spanning-tree interface Gi0/15 detail</code>',
         explain: 'レイアウト変更で、会議室の床下ハブ等を介して 2 つの壁ポートがつながったと考えられます。通常は BPDU を受けて STP がブロックしますが、<b>BPDU Filter</b> が有効だと BPDU を送らず受けた BPDU も無視するため、ループが止まりません。' },
       { kind: 'fix', title: 'ループを止める', q: 'ループしている 2 ポートのうち 1 ポートを shutdown して、ストームを止めてください。',
         fixes: ['stop'], verify: { device: 'CORE-SW01', cmd: /^show (logging \| include macflap|interfaces gi1\/0\/7 \| include rate\|broadcast|processes cpu \| include cpu)$/, label: 'CORE-SW01 でログやブロードキャスト数が落ち着いたことを確認' }, noTrap: ['up'],
@@ -501,9 +433,13 @@ Non-IP: Source XOR Destination MAC address
       { kind: 'input', title: '現状の測定', q: 'BK-SRV01 で <code>iperf3 -s</code> を起動し、NAS-01 から <b>並列 4 ストリーム</b>（<code>-P 4</code>）で測ってください。[SUM] の sender は約何 Mbps でしたか？（整数、±10% で判定）',
         placeholder: '例: 1500', check: v => { const n = parseFloat(v); return n > 850 && n < 1050 ? true : '測定結果の [SUM] 行（sender）の Bitrate を入力します。iperf3 -c 10.20.0.50 -P 4'; },
         answerText: '約 940〜970 Mbps（1G 1 本分）', explain: '並列 4 本にしても 1G 分しか出ていません。DIST-SW01 の各メンバーの rate を見ると、片方の Gi だけに流れていることが分かります。' },
-      { kind: 'choice', title: '原因', q: '原因として正しいものは？',
-        options: ['LACP のメンバーが 1 本 suspended になっている', 'ハッシュが送信元/宛先 IP のみ（src-dst-ip）で、NAS→BK の通信は IP の組が 1 つしかないため全ストリームが同じメンバーに載る', 'BK-SRV01 の NIC が 1G', 'iperf3 の不具合'],
-        answer: 1, hint: '<code>show etherchannel load-balance</code>',
+      { kind: 'locate',
+        title: '原因の特定',
+        q: '3 台で調べ、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
+        device: 'DIST-SW01',
+        where: [/hash|ハッシュ|load-balance|src-dst|分散/i],
+        answerText: 'ハッシュが送信元/宛先 IP のみ（src-dst-ip）で、NAS→BK の通信は IP の組が 1 つしかないため全ストリームが同じメンバーに載る',
+        hint: '<code>show etherchannel load-balance</code>',
         explain: 'LAG は 1 フローを分割しません。ハッシュに使う要素（IP / ポート）が同じなら同じメンバーに載ります。サーバ間の 1 対 1 通信では、IP だけのハッシュでは分散しません。' },
       { kind: 'fix', title: '改善と再測定', q: 'L4 ポート番号もハッシュに含めるよう変更し、もう一度 <code>-P 4</code> で測って 2 本とも使われることを確認してください。',
         fixes: ['hash'], verify: { device: 'NAS-01', cmd: /^iperf3 -c 10\.20\.0\.50 .*-p [2-9]/i, label: 'NAS-01 で <code>iperf3 -c 10.20.0.50 -P 4</code> を再実行' },
@@ -554,5 +490,5 @@ Non-IP: Source XOR Destination MAC address
     debrief: `<h3>方式選定の考え方</h3><ul><li>「管理のしやすさ（スタック）」と「無停止更新・障害の独立性（MC-LAG）」はトレードオフ。要件の優先度で決める。</li><li>選ばなかった方式とその理由も設計書に残すと、レビューや将来の更改で役に立つ。</li><li>MC-LAG は、ピアリンク断・キープアライブ断・片系再起動の組み合わせ試験が必須。</li></ul>`,
   };
 
-  NW.addLabs([findPort, portsec, fiber, ipv6, loop, lagHash, stackDesign]);
+  NW.addLabs([findPort, portsec, ipv6, loop, lagHash, stackDesign]);
 })();

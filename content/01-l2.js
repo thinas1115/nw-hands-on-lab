@@ -195,9 +195,13 @@ PING: transmit failed. General failure.
       { kind: 'choice', title: '症状から原因を推定する', q: 'PC-NEW で <code>ipconfig</code> を実行してください。表示内容から言えることとして最も適切なものは？',
         options: ['IP アドレスは取れているが、デフォルトゲートウェイが誤っている', 'DHCP サーバから応答が得られず、APIPA（リンクローカル）アドレスが自動設定されている', 'NIC が無効化されておりリンクダウンしている', 'IP アドレスが他の端末と重複している'],
         answer: 1, explain: '169.254.0.0/16 は APIPA。DHCP で取得できなかったときに Windows が自動付与します。「L1 はリンクアップしているが、DHCP の Discover/Offer が届いていない（＝L2 の所属 or リレー or DHCP サーバ側）」まで絞り込めます。' },
-      { kind: 'choice', title: '原因の特定', q: 'ACCESS-SW03 で調査し、原因として最も適切なものを選んでください。',
-        options: ['Gi0/12 がリンクダウンしている', 'Gi0/12 が VLAN 1（デフォルト）に所属しており、VLAN 20 の DHCP リレー／GW に到達できない', 'アップリンク Gi0/1 のトランクで VLAN 20 が許可されていない', 'PC の MAC アドレスがポートセキュリティでブロックされている'],
-        answer: 1, hint: '<code>show interfaces status</code> の Vlan 列と、正常な Gi0/11 の設定を比べてみましょう。',
+      { kind: 'locate',
+        title: '原因の特定',
+        q: 'ACCESS-SW03 と PC-NEW で調べ、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
+        device: 'ACCESS-SW03',
+        where: [/0\/12/, /vlan/i],
+        answerText: 'Gi0/12 が VLAN 1（デフォルト）に所属しており、VLAN 20 の DHCP リレー／GW に到達できない',
+        hint: '<code>show interfaces status</code> の Vlan 列と、正常な Gi0/11 の設定を比べてみましょう。',
         explain: '正常ポート Gi0/11 と比較すると <code>switchport access vlan 20</code> / <code>switchport mode access</code> が無く、未設定ポートの既定である VLAN 1 に入っています。MAC アドレステーブルでも VLAN 1 で学習されています。' },
       { kind: 'fix', title: '復旧と確認', q: 'Gi0/12 を正しい VLAN に設定し、<b>PC 側で IP アドレスの再取得と GW への疎通</b>を確認したうえで、ACCESS-SW03 の設定を保存してください。',
         fixes: ['vlan'], verify: { device: 'PC-NEW', cmd: /^ping 10\.3\.20\.1$/, when: s => s.vars.renewed, label: 'PC-NEW で <code>ipconfig /renew</code> の後、GW (10.3.20.1) へ ping' }, save: 'ACCESS-SW03',
@@ -239,85 +243,6 @@ Ethernet adapter Ethernet:
    Autoconfiguration IPv4 Address. . : 169.254.83.21
    Subnet Mask . . . . . . . . . . . : 255.255.0.0
    Default Gateway . . . . . . . . . :`;
-
-  // ---------------------------------------------------------------- Lab 2 VLSM 設計
-  const segs = [
-    { k: 'SALES', name: '営業部 (VLAN10)', need: 200 },
-    { k: 'GUEST', name: '来客Wi-Fi (VLAN50)', need: 120 },
-    { k: 'DEV', name: '開発部 (VLAN20)', need: 100 },
-    { k: 'SERVER', name: 'サーバ (VLAN100)', need: 50 },
-    { k: 'MGMT', name: '機器管理 (VLAN99)', need: 20 },
-    { k: 'WAN1', name: 'WAN 回線1 (対向ルータとの P2P)', need: 2 },
-    { k: 'WAN2', name: 'WAN 回線2 (対向ルータとの P2P)', need: 2 },
-  ];
-  function checkVlsm(text) {
-    const { ip2n, n2ip } = ACL;
-    const block = ip2n('10.20.0.0'), bmask = 22;
-    const got = {};
-    for (const raw of text.split(/\r?\n/)) {
-      const line = raw.trim(); if (!line) continue;
-      const m = line.match(/^(\w+)\s+(\d+\.\d+\.\d+\.\d+)\s*\/\s*(\d+)$/);
-      if (!m) return `書式が不正な行があります: "${esc(line)}"（例: SALES 10.20.0.0/24）`;
-      const k = m[1].toUpperCase();
-      if (!segs.find(s => s.k === k)) return `未知のセグメント名です: ${esc(m[1])}`;
-      const n = ip2n(m[2]), p = +m[3];
-      if (n == null || p < 8 || p > 32) return `アドレス/プレフィックスが不正です: ${esc(line)}`;
-      got[k] = { n, p, size: 2 ** (32 - p) };
-    }
-    for (const s of segs) if (!got[s.k]) return `${s.k}（${s.name}）が未割り当てです。`;
-    const list = [];
-    for (const s of segs) {
-      const g = got[s.k];
-      if (g.n % g.size !== 0) return `${s.k}: ${n2ip(g.n)} は /${g.p} のネットワーク境界ではありません（ブロックサイズ ${g.size} の倍数にする）。`;
-      if (g.n < block || g.n + g.size > block + 1024) return `${s.k}: 割り当て範囲 10.20.0.0/22 の外に出ています。`;
-      const usable = g.p >= 31 ? (g.p === 31 ? 2 : 1) : g.size - 2;
-      if (usable < s.need) return `${s.k}: /${g.p} の使用可能アドレスは ${usable} 個で、必要数 ${s.need} に足りません。`;
-      if (s.need > 2 && g.size > nextPow(s.need + 2)) return `${s.k}: 必要数に対して大きすぎます（/${g.p}）。最小のサブネットを選んでください。`;
-      if (s.need === 2 && g.p < 30) return `${s.k}: P2P 回線は /30（または /31）にしましょう。`;
-      list.push({ k: s.k, a: g.n, b: g.n + g.size });
-    }
-    list.sort((x, y) => x.a - y.a);
-    for (let i = 1; i < list.length; i++) if (list[i].a < list[i - 1].b) return `${list[i - 1].k} と ${list[i].k} のアドレスが重複しています。`;
-    return true;
-  }
-  function nextPow(n) { let p = 1; while (p < n) p *= 2; return p; }
-  function esc(s) { return String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
-
-  const lab2 = {
-    id: 'ip-vlsm-design', stage: 1, level: 1, type: 'design', time: '25分',
-    title: '新拠点の IP アドレス設計（VLSM）',
-    skills: ['IP設計', 'VLSM', 'サブネット'],
-    scenario: `
-      <p>大阪に新拠点を開設します。全社のアドレス管理台帳から、この拠点には <code>10.20.0.0/22</code> が払い出されました。
-      各セグメントの必要アドレス数（GW・機器・<b>3年後の増分込み</b>）は情シスと合意済みです。</p>
-      <table class="t"><tr><th>キー</th><th>セグメント</th><th>必要なホスト用アドレス数</th></tr>
-      ${segs.map(s => `<tr><td><code>${s.k}</code></td><td>${s.name}</td><td>${s.need}</td></tr>`).join('')}</table>
-      <p>設計方針（社内標準）:</p>
-      <ul><li>各セグメントは要件を満たす<b>最小</b>のサブネットとする（将来分は要件に含まれている）</li>
-      <li>重複なし・ネットワーク境界に整列させること</li>
-      <li>P2P 回線は /30 を使用（/31 も可）</li></ul>`,
-    tasks: [
-      { kind: 'text', title: 'アドレス割り当て表の作成', q: '1行に1セグメント、<code>キー ネットワーク/プレフィックス</code> の形式で割り当てを書いてください。',
-        placeholder: 'SALES 10.20.0.0/24\nGUEST ...\nDEV ...\nSERVER ...\nMGMT ...\nWAN1 ...\nWAN2 ...',
-        check: checkVlsm,
-        answerText: 'SALES 10.20.0.0/24, GUEST 10.20.1.0/25, DEV 10.20.1.128/25, SERVER 10.20.2.0/26, MGMT 10.20.2.64/27, WAN1 10.20.2.96/30, WAN2 10.20.2.100/30（一例）',
-        explain: '大きいセグメントから順に、先頭から詰めて割り当てるのが基本です（<b>大きい順に詰める</b>と境界の不整合が起きず、残りが連続した大きな空きとして残る）。一例: <pre>SALES  10.20.0.0/24     (254)\nGUEST  10.20.1.0/25     (126)\nDEV    10.20.1.128/25   (126)\nSERVER 10.20.2.0/26     (62)\nMGMT   10.20.2.64/27    (30)\nWAN1   10.20.2.96/30    (2)\nWAN2   10.20.2.100/30   (2)\n空き   10.20.2.104 〜 10.20.3.255</pre>' },
-      { kind: 'input', title: '空き領域の把握', q: '上の模範解答の割り当てを行った場合、残りの空きの中で<b>確保できる最大のサブネット</b>はどれですか？（例: 10.20.9.0/24）',
-        accept: [/^10\.20\.3\.0\s*\/\s*24$/], answerText: '10.20.3.0/24',
-        hint: '空きは 10.20.2.104〜10.20.3.255。境界に整列した最大ブロックを探します。',
-        explain: '10.20.2.104〜10.20.2.255 は /29, /28 ... の細切れですが、10.20.3.0〜10.20.3.255 は丸ごと空いているので /24 が取れます。将来の新規セグメント（例えば IP 電話）用にまとまった空きを残せるのが「大きい順に詰める」利点です。' },
-      { kind: 'choice', title: '設計判断', q: '営業部が想定以上に増え、<b>2年後に 400 台</b>必要になる可能性が出てきました。今の時点で取る設計として最も現実的なものは？',
-        options: ['今は /24 で割り当て、足りなくなったら DHCP のリース期間を短くして凌ぐ', 'SALES を最初から /23 (10.20.0.0/23) で確保し、他セグメントは 10.20.2.0/24 以降に配置しなおす', '400 台を超えたら営業部用にセカンダリアドレスを追加する', '営業部を /22 全体に割り当て、他のセグメントは別ブロックを申請する'],
-        answer: 1, explain: 'アドレスの再設計（リナンバリング）は端末・ACL・FW・監視などに影響し非常に高コストです。将来要件が見えているなら最初から確保しておきます。セカンダリアドレスはブロードキャストドメインが広がり、DHCP やトラブルシュートを複雑にするため恒久策としては避けます。' },
-    ],
-    debrief: `
-      <h3>設計のチェックリスト</h3>
-      <ul><li>必要数には GW（FHRP なら仮想IP＋実IP×2 で 3 つ）、ネットワーク機器、プリンタ、将来増分を含めたか</li>
-      <li>大きい順に詰め、境界整列・重複なしを確認したか</li>
-      <li>拠点単位で集約できる（本ラボなら 10.20.0.0/22 一本で本社に広告できる）ブロック設計になっているか</li>
-      <li>来客用などセキュリティレベルの違うセグメントは分け、ACL/FW で書きやすい境界にしているか</li></ul>
-      <p>計算に自信がなければ「計算ドリル」の <a href="#/drill/hosts">必要ホスト数→プレフィックス</a>、<a href="#/drill/subnet">サブネット計算</a> で練習しましょう。</p>`,
-  };
 
   // ---------------------------------------------------------------- Lab 3 trunk allowed vlan
   const allowedStr = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s.join(',') : 'none'; };
@@ -481,17 +406,17 @@ end`,
       ],
     },
     tasks: [
-      { kind: 'choice', title: '原因の特定', q: '両スイッチを調査し、原因として正しいものを選んでください。',
-        options: ['FLOOR2-SW に VLAN 30 が作成されていない', 'CORE-SW01 側のトランク Gi1/0/2 で VLAN 30 が許可されていない', 'ネイティブ VLAN が両端で不一致', 'CORE-SW01 に VLAN 30 の SVI が無い'],
-        answer: 1, hint: '<code>show interfaces trunk</code> の「Vlans allowed on trunk」を両端で比べましょう。',
+      { kind: 'locate',
+        title: '原因の特定',
+        q: '両スイッチで調べ、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
+        device: 'CORE-SW01',
+        where: [/1\/0\/2/, /allow|許可|30/i],
+        answerText: 'CORE-SW01 側のトランク Gi1/0/2 で VLAN 30 が許可されていない',
+        hint: '<code>show interfaces trunk</code> の「Vlans allowed on trunk」を両端で比べましょう。',
         explain: 'FLOOR2-SW 側は 10,20,30,99 を許可していますが、CORE-SW01 側は 10,20,99 のみ。トランクは<b>両端で許可</b>されて初めてその VLAN が通ります。2F 内の電話同士が通信できたのは、同じスイッチ内で完結していたためです。' },
       { kind: 'fix', title: '既存VLANを止めずに復旧', q: 'CORE-SW01 の設定を修正し、CORE-SW01 から 2F の電話 <code>10.1.30.21</code> への ping で確認してください。',
         fixes: ['trunk'], verify: { device: 'CORE-SW01', cmd: /^ping 10\.1\.30\.21$/, label: 'CORE-SW01 から <code>ping 10.1.30.21</code>' }, noTrap: ['cut'],
         explain: '正解は <code>switchport trunk allowed vlan <b>add</b> 30</code>。<code>add</code> を付けずに <code>switchport trunk allowed vlan 30</code> と打つと<b>リストが置き換わり</b>、既存の VLAN 10/20/99 が一瞬で切れます。現場で非常に多い事故です。' },
-      { kind: 'multi', title: '再発防止', q: '同種の事故（VLAN 追加漏れ・既存 VLAN 断）を防ぐ施策として<b>有効なもの</b>をすべて選んでください。',
-        options: ['作業手順書にトランクの設定コマンドを全文記載し、<code>add</code> の有無をレビュー観点にする', '作業後確認で「新 VLAN の end-to-end 疎通」を必須にする（各フロアの端末→GW / サーバ）', '全トランクを <code>allowed vlan all</code> に統一し、許可リスト管理をやめる', '作業前後で <code>show interfaces trunk</code> を取得し差分比較する'],
-        answer: [0, 1, 3],
-        explain: '<code>allowed vlan all</code> は運用は楽ですが、不要な VLAN のブロードキャストや STP の影響範囲が広がり、セキュリティ的にもよくありません。<b>手順書レビュー・事前事後のスナップショット比較・E2E 確認</b>で防ぎます。' },
     ],
     debrief: `
       <h3>ポイント</h3>
@@ -751,9 +676,13 @@ end`,
       },
     },
     tasks: [
-      { kind: 'choice', title: '状況の判断', q: 'SRV-SW01 の Gi0/12 と FS01 の eth0 の状態から、何が起きていると判断できますか？',
-        options: ['ケーブル不良で CRC エラーが多発している', 'デュプレックス不一致：サーバは 100/Full 固定、スイッチはオートネゴ失敗により 100/Half にフォールバック', 'スイッチのポートが err-disabled になっている', 'MTU 不一致でフラグメントが発生している'],
-        answer: 1, hint: 'スイッチの Duplex 表示と、late collision の数、サーバ側の Auto-negotiation に注目しましょう。',
+      { kind: 'locate',
+        title: '原因の特定',
+        q: 'SRV-SW01 と FS01 で調べ、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
+        device: ['FS01', 'SRV-SW01'],
+        where: [/duplex|デュプレックス|半二重|全二重|half|オートネゴ|auto|固定/i],
+        answerText: 'FS01 の eth0 が 100M/Full 固定、SRV-SW01 Gi0/12 はオートネゴに失敗して 100M/Half になり、デュプレックスが一致していない',
+        hint: 'スイッチの Duplex 表示と、late collision の数、サーバ側の Auto-negotiation に注目しましょう。',
         explain: '片側を固定にするともう片側のオートネゴは相手の duplex を検知できず、規格上 <b>Half</b> にフォールバックします。Half 側では late collision、Full 側では CRC/受信エラー（Linux の RX errors）が増えるのが典型症状です。ping のような小さいパケットは通るため発見が遅れがちです。' },
       { kind: 'fix', title: '恒久対策', q: 'FS01 の eth0 をオートネゴシエーションに戻してください（<code>ethtool -s ...</code>）。その後、スイッチでカウンタをクリアしてから、エラーが増えていないことを確認してください。',
         fixes: ['fix'], verify: { device: 'SRV-SW01', cmd: /^show interfaces gi0\/12( counters errors)?$/, when: s => (s.vars.clearedAt || 0) > (s.fixAt.fix || 0), label: '<code>clear counters Gi0/12</code> 後に <code>show interfaces Gi0/12</code>' },
@@ -772,5 +701,5 @@ end`,
       <p>交換作業者が善意で入れた「念のための固定設定」が原因でした。<b>標準から外れた設定は作業手順書に書き、レビューを通す</b>のが大事です。</p>`,
   };
 
-  NW.addLabs([lab1, lab2, lab3, lab4, lab5]);
+  NW.addLabs([lab1, lab3, lab4, lab5]);
 })();
