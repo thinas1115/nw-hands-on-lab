@@ -169,83 +169,6 @@ end`,
     debrief: `<h3>err-disabled の基本</h3><ul><li>原因は <code>show interfaces status err-disabled</code> の Reason 列で分かる（psecure-violation、bpduguard、link-flap など）。</li><li>原因を取り除かずに shutdown / no shutdown しても再発する。</li><li>Port Security の sticky MAC は running-config に入るので、変更後は保存する。</li></ul>`,
   };
 
-  // ---------------------------------------------------------------- 光モジュールの種別違い
-  const fiber = {
-    id: 'l1-fiber-mismatch', stage: 1, level: 1, type: 'trouble', time: '15分',
-    title: '新設の 10G 光リンクがリンクアップしない',
-    skills: ['SFP/トランシーバ', 'SMF/MMF', '光パワー', 'IF 状態'],
-    scenario: `
-      <p>サーバ室の増設ラックに DIST-SW02 を設置し、CORE-SW01 との間を 10G の光で結線しました。結線したのは協力会社で、作業報告書には「構内 MMF (OM3) パッチで結線済み」とあります。ところが <b>Te1/1/1 がリンクアップしません</b>。</p>
-      <p>CORE-SW01 と DIST-SW02 にログインできます。ケーブルやモジュールの交換は現地の作業員に依頼できるので、何を交換すべきか特定してください。</p>`,
-    topology: `
-   [CORE-SW01] Te1/0/1 ── (構内 MMF OM3 パッチ 25m) ── Te1/1/1 [DIST-SW02]`,
-    cli: {
-      devices: {
-        'CORE-SW01': {
-          suggest: ['show interfaces Te1/0/1 status', 'show interfaces transceiver detail', 'show inventory', 'show interfaces Te1/0/1 | include line protocol|CRC'],
-          outputs: {
-            'show interfaces Te1/0/1 status': `Port         Name               Status       Vlan       Duplex  Speed Type
-Te1/0/1      DL-DIST-SW02       notconnect   trunk        full    10G SFP-10GBase-LR`,
-            'show interfaces transceiver detail': `mA: milliamperes, dBm: decibels (milliwatts), NA or N/A: not applicable.
-                                High Alarm  High Warn  Low Warn   Low Alarm
-           Temperature          Threshold   Threshold  Threshold  Threshold
-Port       (Celsius)            (Celsius)   (Celsius)  (Celsius)  (Celsius)
----------  -----------------  ----------  ---------  ---------  ---------
-Te1/0/1      31.2                 75.0        70.0        0.0       -5.0
-
-                                High Alarm  High Warn  Low Warn   Low Alarm
-           Transmit Power       Threshold   Threshold  Threshold  Threshold
-Port       (dBm)                (dBm)       (dBm)      (dBm)      (dBm)
----------  -----------------  ----------  ---------  ---------  ---------
-Te1/0/1      -2.1                  1.5         0.5       -7.3       -8.2
-
-                                High Alarm  High Warn  Low Warn   Low Alarm
-           Receive Power        Threshold   Threshold  Threshold  Threshold
-Port       (dBm)                (dBm)       (dBm)      (dBm)      (dBm)
----------  -----------------  ----------  ---------  ---------  ---------
-Te1/0/1     -21.4      --         1.5         0.5      -14.4      -18.4`,
-            'show inventory': `NAME: "Te1/0/1", DESCR: "SFP-10GBase-LR"
-PID: SFP-10G-LR          , VID: V02  , SN: FNS21330ABC`,
-            'show interfaces Te1/0/1 | include line protocol|CRC': `TenGigabitEthernet1/0/1 is down, line protocol is down (notconnect)
-     0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored`,
-          },
-        },
-        'DIST-SW02': {
-          suggest: ['show interfaces Te1/1/1 status', 'show interfaces transceiver detail', 'show inventory'],
-          outputs: {
-            'show interfaces Te1/1/1 status': `Port         Name               Status       Vlan       Duplex  Speed Type
-Te1/1/1      UL-CORE-SW01       notconnect   trunk        full    10G SFP-10GBase-SR`,
-            'show interfaces transceiver detail': `                                High Alarm  High Warn  Low Warn   Low Alarm
-           Transmit Power       Threshold   Threshold  Threshold  Threshold
-Port       (dBm)                (dBm)       (dBm)      (dBm)      (dBm)
----------  -----------------  ----------  ---------  ---------  ---------
-Te1/1/1      -2.6                 -1.3        -1.3       -7.3       -9.5
-
-                                High Alarm  High Warn  Low Warn   Low Alarm
-           Receive Power        Threshold   Threshold  Threshold  Threshold
-Port       (dBm)                (dBm)       (dBm)      (dBm)      (dBm)
----------  -----------------  ----------  ---------  ---------  ---------
-Te1/1/1     -25.9      --          0.5         -1.0      -9.9      -11.9`,
-            'show inventory': `NAME: "Te1/1/1", DESCR: "SFP-10GBase-SR"
-PID: SFP-10G-SR          , VID: V03  , SN: AVD2211XYZ`,
-          },
-        },
-      },
-    },
-    tasks: [
-      { kind: 'multi', title: '事実の確認', q: '確認できる事実をすべて選んでください。',
-        options: ['CORE-SW01 側は SFP-10G-LR（シングルモード用 1310nm）', 'DIST-SW02 側は SFP-10G-SR（マルチモード用 850nm）', '両側とも受信パワーが Low Alarm を下回っている', 'CRC エラーが大量に出ている'],
-        answer: [0, 1, 2], hint: '両方の機器で <code>show inventory</code> と <code>show interfaces transceiver detail</code>',
-        explain: '両端のモジュール種別が違います。SR は 850nm・MMF 用、LR は 1310nm・SMF 用で、波長も対応ファイバも異なるため対向できません。リンクが上がらないので CRC はカウントされません。' },
-      { kind: 'choice', title: '交換するもの', q: '構内配線は MMF (OM3) 25m です。現地に依頼する作業として正しいものは？',
-        options: ['DIST-SW02 の SFP を LR に交換する', 'CORE-SW01 の SFP を SR に交換する', 'パッチケーブルを OM4 に交換する', '両側の SFP を抜き差しする'],
-        answer: 1, explain: 'ファイバが MMF なので、MMF 用の SR に揃えます。LR に揃えると 1310nm を MMF に通すことになり、規格外です（距離が短いと偶然リンクすることもありますが、品質は保証されません）。' },
-      { kind: 'input', title: '受信レベルの判断', q: 'SR に交換後、CORE-SW01 の受信パワーは -3.2 dBm、DIST-SW02 の送信パワーは -2.6 dBm でした。この区間の損失は何 dB ？（小数第1位）',
-        placeholder: '例: 1.5', check: v => Math.abs(parseFloat(v) - 0.6) < 0.05 ? true : '損失 = 送信パワー − 受信パワー（dBm の差）です。',
-        answerText: '0.6 dB', explain: '-2.6 − (-3.2) = 0.6 dB。OM3 25m とコネクタ 2 個なら妥当な値です。受信パワーが Low Warn に近い場合は、コネクタ端面の汚れ（清掃）、曲げ、パッチの種別違いを疑います。' },
-    ],
-    debrief: `<h3>光リンクの確認ポイント</h3><ul><li>モジュール種別: SR（MMF, 850nm）/ LR（SMF, 1310nm）/ ER など。<b>両端で揃える</b>のが前提。</li><li>ファイバ種別: SMF (OS2) / MMF (OM3/OM4)。コネクタ（LC/SC）も確認。</li><li><code>show interfaces transceiver detail</code> の Tx/Rx とアラームしきい値で、レベル不足か無信号かを判断する。</li><li>Tx/Rx の取り違え（クロス）も多い。両端の Rx がどちらも無信号なら疑う。</li></ul>`,
-  };
 
   // ---------------------------------------------------------------- IPv6 RA が出ない
   const v6Out = (a) => a.has('v6') ? `
@@ -567,5 +490,5 @@ Non-IP: Source XOR Destination MAC address
     debrief: `<h3>方式選定の考え方</h3><ul><li>「管理のしやすさ（スタック）」と「無停止更新・障害の独立性（MC-LAG）」はトレードオフ。要件の優先度で決める。</li><li>選ばなかった方式とその理由も設計書に残すと、レビューや将来の更改で役に立つ。</li><li>MC-LAG は、ピアリンク断・キープアライブ断・片系再起動の組み合わせ試験が必須。</li></ul>`,
   };
 
-  NW.addLabs([findPort, portsec, fiber, ipv6, loop, lagHash, stackDesign]);
+  NW.addLabs([findPort, portsec, ipv6, loop, lagHash, stackDesign]);
 })();

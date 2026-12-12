@@ -277,5 +277,30 @@
     };
   } });
 
+  drills.push({ id: 'optloss', name: '光の損失と受信パワーの判定', desc: '両端の送信・受信パワーから区間の損失を出し、閾値と比べて判定する', gen() {
+    const mod = pick([
+      { name: 'SFP-10G-SR（MMF）', warn: -9.9, alarm: -11.9, tx: [-3.0, -1.5] },
+      { name: 'SFP-10G-LR（SMF）', warn: -14.4, alarm: -16.4, tx: [-3.0, -1.0] },
+    ]);
+    const r1 = x => Math.round(x * 10) / 10;
+    const tx = r1(mod.tx[0] + Math.random() * (mod.tx[1] - mod.tx[0]));
+    const kind = pick(['ok', 'ok', 'warn', 'alarm']);
+    const loss = kind === 'ok' ? r1(0.5 + Math.random() * 3) : kind === 'warn' ? r1(tx - mod.warn + 0.3 + Math.random() * 1.2) : r1(tx - mod.alarm + 0.5 + Math.random() * 2);
+    const rx = r1(tx - loss);
+    const judge = rx > mod.warn ? '正常' : rx > mod.alarm ? 'Warn' : 'Alarm';
+    return {
+      q: `${mod.name} の区間です。A 側の送信パワー（Tx）は <b>${tx} dBm</b>、B 側の受信パワー（Rx）は <b>${rx} dBm</b> でした。B 側モジュールの閾値は Low Warn ${mod.warn} dBm、Low Alarm ${mod.alarm} dBm です。`,
+      fields: [
+        { label: '区間の損失（dB、小数第 1 位）', answer: loss.toFixed(1), eq: (a, b) => Math.abs(parseFloat(a) - parseFloat(b)) < 0.05 },
+        { label: '判定（正常 / Warn / Alarm）', answer: judge, eq: (a, b) => a.trim().toLowerCase() === b.toLowerCase() },
+      ],
+      explain: steps('計算手順', [
+        `損失 = 送信側の Tx − 受信側の Rx = ${tx} − (${rx}) = <b>${loss.toFixed(1)} dB</b>。向きをそろえる（A の Tx と B の Rx の組）`,
+        `受信パワー ${rx} dBm を閾値と比べる: Low Warn ${mod.warn} より${rx > mod.warn ? '大きい' : '小さい'}、Low Alarm ${mod.alarm} より${rx > mod.alarm ? '大きい' : '小さい'} → <b>${judge}</b>`,
+        judge === '正常' ? '正常でも、設置時の値として記録しておく（後で下がったときに比べられる）' : 'コネクタの汚れ・曲げ・パッチの本数を疑う。片方向だけ悪いなら、その向きの光の通り道（送信側コネクタ → パッチパネル → 受信側コネクタ）を順に見る',
+      ]) + '<div class="small">dBm は 1mW を基準にした対数なので、損失は引き算で出せます。−40 dBm 前後は「光が届いていない」値です。</div>',
+    };
+  } });
+
   NW.drills = drills;
 })();

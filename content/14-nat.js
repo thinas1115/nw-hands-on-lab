@@ -26,39 +26,55 @@
   const aclEval = (s, key, pkt) => ACL.evaluate(aclEntries(s, key), pkt).action;
   const aclShow = (s, key, title, counts) => `Extended IP access list ${title}\n` + s.vars[key].map(e => `    ${e.seq} ${e.text}${counts && counts(e) ? ` (${counts(e)} matches)` : ''}`).join('\n');
 
-  // ================================================================ 1. ポートフォワード（Lv1）
-  const pf = {
-    id: 'nat-portforward-static', stage: 5, level: 1, type: 'trouble', time: '20分',
-    title: 'Web サーバを入れ替えたら、社外から自社サイトが見られなくなった',
-    skills: ['静的 NAT', 'ポートフォワード', 'show ip nat translations の読み方'],
+  // ================================================================ 1. サーバ入れ替え＋外側 ACL（ポートフォワードと処理順、原因 2 つ）（Lv2）
+  const ORD_PKT = {
+    https: { proto: 'tcp', src: '198.51.100.77', dst: '203.0.113.5', dport: 443 },
+    ssh: { proto: 'tcp', src: '198.51.100.77', dst: '203.0.113.5', dport: 22 },
+    other: { proto: 'tcp', src: '198.51.100.77', dst: '203.0.113.2', dport: 23 },
+  };
+  const ordOk = s => aclEval(s, 'acl', ORD_PKT.https) === 'permit';   // ACL を通るか
+  const pfOk = s => s.vars.neu && !s.vars.old;                       // 転送先が WEB02 か
+  const ord = {
+    id: 'nat-acl-order', stage: 5, level: 2, type: 'trouble', time: '30分',
+    title: 'Web サーバの入れ替えと外側 ACL の追加のあと、社外から自社サイトが見られない',
+    skills: ['静的 NAT（ポートフォワード）', 'NAT と ACL の処理順', 'show ip nat translations の読み方', 'ACL のマッチ数', '原因が 2 つある障害'],
     scenario: `
-      <p>自社サイト <code>https://www.example.co.jp</code>（グローバル IP <code>203.0.113.5</code>）を、昨夜、旧サーバ WEB01（<code>192.168.10.10</code>、停止済み）から新サーバ WEB02（<code>192.168.10.20</code>）へ移しました。今朝から「社外から自社サイトが開けない」と連絡がありました。社内から WEB02 に直接アクセスすると表示されます。</p>
-      <p>インターネットからの HTTPS は、エッジルータ EDGE-RT01 のポートフォワード（静的 NAT）で Web サーバへ転送しています。EDGE-RT01 と、インターネット側の試験端末 EXT-PC にログインできます。</p>`,
+      <p>自社サイト <code>https://www.example.co.jp</code>（グローバル IP <code>203.0.113.5</code>）について、昨夜の作業枠で 2 つの作業をしました。</p>
+      <ul><li>サーバ担当: Web サーバを旧サーバ WEB01（<code>192.168.10.10</code>）から新サーバ WEB02（<code>192.168.10.20</code>）へ移し、WEB01 を停止</li>
+      <li>NW 担当: セキュリティ強化のため、EDGE-RT01 の外側（Gi0/0）に受信用の ACL <code>OUTSIDE-IN</code> を追加。「公開 Web サーバ WEB02 への HTTPS だけを許可し、他は拒否する」という意図</li></ul>
+      <p>今朝から「社外から自社サイトが開けない」と連絡がありました。社内から WEB02 に直接アクセスすると表示されます。インターネットからの HTTPS は、EDGE-RT01 のポートフォワード（静的 NAT）で Web サーバへ転送しています。</p>
+      <p>EDGE-RT01 と、インターネット側の試験端末 EXT-PC にログインできます。</p>`,
     topology: `
-   [EXT-PC 198.51.100.77] ── Internet ── Gi0/0 203.0.113.2/29 (outside) [EDGE-RT01] Gi0/1 192.168.10.1/24 (inside)
-                                         公開用 203.0.113.5:443                    ├── WEB01 192.168.10.10（停止済み）
-                                                                                   └── WEB02 192.168.10.20（新）`,
+   [EXT-PC 198.51.100.77] ── Internet ── Gi0/0 203.0.113.2/29 (outside, ACL OUTSIDE-IN in) [EDGE-RT01] Gi0/1 192.168.10.1/24 (inside)
+                                         公開用 203.0.113.5:443                                     ├── WEB01 192.168.10.10（停止済み）
+                                                                                                   └── WEB02 192.168.10.20（新）`,
     cli: {
-      vars: { old: true, neu: false },
+      vars: { old: true, neu: false, acl: [{ seq: 10, text: 'permit tcp any host 192.168.10.20 eq 443' }, { seq: 20, text: 'deny ip any any log' }] },
       devices: {
         'EDGE-RT01': {
-          suggest: ['show ip nat translations', 'show running-config | include ip nat', 'show ip nat statistics', 'ping 192.168.10.10', 'ping 192.168.10.20'],
+          suggest: ['show access-lists OUTSIDE-IN', 'show ip interface Gi0/0 | include access list', 'show logging | include SEC-6', 'show ip nat translations', 'show running-config | include ip nat', 'ping 192.168.10.10', 'ping 192.168.10.20'],
           outputs: {
-            'show ip nat translations': (a, s) => `Pro Inside global         Inside local          Outside local         Outside global
-${s.vars.old ? 'tcp 203.0.113.5:443       192.168.10.10:443     ---                   ---' : ''}${s.vars.neu ? 'tcp 203.0.113.5:443       192.168.10.20:443     ---                   ---' : ''}
-${s.vars.neu && !s.vars.old ? 'tcp 203.0.113.5:443       192.168.10.20:443     198.51.100.77:51544   198.51.100.77:51544\n' : ''}tcp 203.0.113.2:4021      192.168.10.31:50122   142.250.196.110:443   142.250.196.110:443
-tcp 203.0.113.2:4022      192.168.10.44:61022   13.107.42.14:443      13.107.42.14:443
-Total number of translations: ${s.vars.neu && !s.vars.old ? 5 : 3}`,
+            'show access-lists OUTSIDE-IN': (a, s) => aclShow(s, 'acl', 'OUTSIDE-IN', e => {
+              const r = ACL.evaluate(aclEntries(s, 'acl'), ORD_PKT.https);
+              if (r.entry && r.entry.seq === e.seq && r.action === 'permit') return 1822;
+              if (/^deny ip any any/.test(e.text)) return r.action === 'deny' ? 2911 : 214;
+              return 0;
+            }),
+            'show ip interface Gi0/0 | include access list': '  Outgoing access list is not set\n  Inbound  access list is OUTSIDE-IN',
+            'show logging | include SEC-6': (a, s) => ordOk(s) ? '*Dec 11 09:20:44: %SEC-6-IPACCESSLOGP: list OUTSIDE-IN denied tcp 192.0.2.66(40211) -> 203.0.113.5(22), 1 packet' : `*Dec 11 08:58:02: %SEC-6-IPACCESSLOGP: list OUTSIDE-IN denied tcp 198.51.100.77(51544) -> 203.0.113.5(443), 1 packet
+*Dec 11 08:58:31: %SEC-6-IPACCESSLOGP: list OUTSIDE-IN denied tcp 203.0.113.200(60122) -> 203.0.113.5(443), 4 packets`,
+            'show ip nat translations': (a, s) => {
+              const st = s.vars.old ? '192.168.10.10' : s.vars.neu ? '192.168.10.20' : null;
+              const rows = ['Pro Inside global         Inside local          Outside local         Outside global'];
+              if (st) rows.push(`tcp 203.0.113.5:443       ${st}:443     ---                   ---`);
+              if (st && ordOk(s)) rows.push(`tcp 203.0.113.5:443       ${st}:443     198.51.100.77:51544   198.51.100.77:51544`);
+              rows.push('tcp 203.0.113.2:4021      192.168.10.31:50122   142.250.196.110:443   142.250.196.110:443', 'tcp 203.0.113.2:4022      192.168.10.44:61022   13.107.42.14:443      13.107.42.14:443');
+              return rows.join('\n') + `\nTotal number of translations: ${rows.length - 1}`;
+            },
             'show running-config | include ip nat': (a, s) => ` ip nat outside
  ip nat inside
 ip nat inside source list NAT-SRC interface GigabitEthernet0/0 overload
 ${s.vars.old ? 'ip nat inside source static tcp 192.168.10.10 443 203.0.113.5 443 extendable\n' : ''}${s.vars.neu ? 'ip nat inside source static tcp 192.168.10.20 443 203.0.113.5 443 extendable' : ''}`,
-            'show ip nat statistics': (a, s) => `Total active translations: ${s.vars.neu && !s.vars.old ? 5 : 3} (1 static, ${s.vars.neu && !s.vars.old ? 4 : 2} dynamic; ${s.vars.neu && !s.vars.old ? 5 : 3} extended)
-Outside interfaces:
-  GigabitEthernet0/0
-Inside interfaces:
-  GigabitEthernet0/1
-Hits: 1823311  Misses: 0`,
             'ping 192.168.10.10': '.....\nSuccess rate is 0 percent (0/5)',
             'ping 192.168.10.20': '!!!!!\nSuccess rate is 100 percent (5/5), round-trip min/avg/max = 1/1/1 ms',
           },
@@ -66,41 +82,50 @@ Hits: 1823311  Misses: 0`,
         'EXT-PC': {
           type: 'linux', prompt: 'user@ext-pc:~', label: 'EXT-PC（インターネット側の試験端末 198.51.100.77）',
           outputs: {
-            'curl -I https://www.example.co.jp': (a, s) => s.vars.neu && !s.vars.old ? 'HTTP/2 200\nserver: nginx\ncontent-type: text/html; charset=utf-8' : 'curl: (28) Failed to connect to www.example.co.jp port 443 after 21004 ms: Connection timed out',
+            'curl -I https://www.example.co.jp': (a, s) => ordOk(s) && pfOk(s) ? 'HTTP/2 200\nserver: nginx\ncontent-type: text/html; charset=utf-8' : 'curl: (28) Failed to connect to www.example.co.jp port 443 after 21004 ms: Connection timed out',
+            'nc -vz -w 3 203.0.113.5 443': (a, s) => ordOk(s) && pfOk(s) ? 'Connection to 203.0.113.5 443 port [tcp/https] succeeded!' : 'nc: connect to 203.0.113.5 port 443 (tcp) timed out: Operation now in progress',
+            'nc -vz -w 3 203.0.113.5 22': (a, s) => aclEval(s, 'acl', ORD_PKT.ssh) === 'permit' ? 'Connection to 203.0.113.5 22 port [tcp/ssh] succeeded!  ← ⚠ SSH まで公開されています' : 'nc: connect to 203.0.113.5 port 22 (tcp) timed out: Operation now in progress',
             'nslookup www.example.co.jp': 'Server:\t\t8.8.8.8\nAddress:\t8.8.8.8#53\n\nNon-authoritative answer:\nName:\twww.example.co.jp\nAddress: 203.0.113.5',
             'ping -c 3 203.0.113.5': '3 packets transmitted, 0 received, 100% packet loss\n（ICMP は公開していないので応答しないのが正常です）',
           },
         },
       },
-      onConfig(sim, dev, full) {
+      onConfig(sim, dev, full, line, ctx) {
         if (dev !== 'EDGE-RT01') return;
+        if (/^no ip acc\S* ext\S* outside-in$/.test(full)) { sim.vars.acl = []; if (!sim.trapsHit.includes('rm')) sim.trapsHit.push('rm'); return 'ACL を丸ごと削除しました。Gi0/0 に付いた access-group は「存在しない ACL」となり、インターネットからの全通信が許可された状態です。'; }
+        if (/^int\S* gi\S*0\/0 \/ no ip access-group/.test(full)) { if (!sim.trapsHit.includes('rm')) sim.trapsHit.push('rm'); return 'ACL を外しました。インターネットからの全通信が許可された状態です。'; }
         const m = full.match(/^(no )?ip nat inside source static tcp (192\.168\.10\.(?:10|20)) 443 203\.0\.113\.5 443( extendable)?$/);
-        if (!m) return;
-        const which = m[2].endsWith('.10') ? 'old' : 'neu';
-        if (m[1]) { sim.vars[which] = false; return ''; }
-        const other = which === 'old' ? 'neu' : 'old';
-        if (sim.vars[other]) return { text: '% similar static entry (203.0.113.5:443 → ' + (other === 'old' ? '192.168.10.10' : '192.168.10.20') + ':443) already exists', cls: 'err' };
-        sim.vars[which] = true; return '';
+        if (m) {
+          const which = m[2].endsWith('.10') ? 'old' : 'neu';
+          if (m[1]) { sim.vars[which] = false; return ''; }
+          const other = which === 'old' ? 'neu' : 'old';
+          if (sim.vars[other]) return { text: '% similar static entry (203.0.113.5:443 → ' + (other === 'old' ? '192.168.10.10' : '192.168.10.20') + ':443) already exists', cls: 'err' };
+          sim.vars[which] = true; return '';
+        }
+        return aclEdit(sim, ctx, line, 'acl', 'outside-in');
       },
-      fixes: [{ id: 'pf', test: s => s.vars.neu && !s.vars.old }],
+      fixes: [
+        { id: 'acl', test: s => ordOk(s) && aclEval(s, 'acl', ORD_PKT.ssh) === 'deny' && aclEval(s, 'acl', ORD_PKT.other) === 'deny' },
+        { id: 'pf', test: pfOk },
+      ],
     },
     tasks: [
-      { kind: 'choice', title: '表の読み方', q: '<code>show ip nat translations</code> の 4 つの列のうち、<b>社内の機器に実際に設定されているアドレス</b>はどれですか？',
+      { kind: 'choice', title: '変換テーブルの列', q: '<code>show ip nat translations</code> の 4 つの列のうち、<b>社内の機器に実際に設定されているアドレス</b>はどれですか？',
         options: ['Inside global', 'Inside local', 'Outside local', 'Outside global'], answer: 1,
         hint: '「inside / outside」は機器が NAT のどちら側にいるか、「local / global」はそのアドレスがどちら側から見たものかを表します。',
-        explain: 'Inside local は社内の機器に実際に付いているアドレス（192.168.10.10 など）、Inside global はそれをインターネット側から見たアドレス（203.0.113.5）です。Outside local / global は相手側（インターネットの機器）のアドレスで、宛先も変換する特殊な構成でなければ同じ値になります。' },
-      { kind: 'locate',
-        title: '原因の特定',
-        q: 'EDGE-RT01 と EXT-PC で調べ、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
-        device: 'EDGE-RT01',
-        where: [/192\.168\.10\.10|WEB01|転送|static|静的|ポートフォワード/i],
-        answerText: 'ポートフォワードの設定が旧サーバ 192.168.10.10 のままで、停止済みの WEB01 に転送されている',
-        hint: 'EDGE-RT01 で <code>show ip nat translations</code> と <code>show running-config | include ip nat</code>',
-        explain: '静的 NAT のエントリは <code>tcp 203.0.113.5:443 ↔ 192.168.10.10:443</code> のままです。WEB01 は停止しているので、転送されたパケットに応答がありません。他の利用者のインターネット通信（PAT）は動いているので、inside/outside の指定や ISP の経路は正常です。' },
-      { kind: 'fix', title: '修正と確認', q: 'ポートフォワードの転送先を WEB02 に変更し、EXT-PC から <code>curl -I https://www.example.co.jp</code> で応答が返ることを確認してください。設定は保存します。',
-        fixes: ['pf'], verify: { device: 'EXT-PC', cmd: /^curl -i https:\/\/www\.example\.co\.jp$/, label: 'EXT-PC で <code>curl -I https://www.example.co.jp</code>' }, save: 'EDGE-RT01',
-        failMsg: '旧サーバ向けのエントリが残っているか、新サーバ向けのエントリがありません。同じグローバル IP・ポートの静的エントリは 2 つ持てないので、先に旧エントリを <code>no</code> で消します。',
-        explain: '<pre>no ip nat inside source static tcp 192.168.10.10 443 203.0.113.5 443 extendable\nip nat inside source static tcp 192.168.10.20 443 203.0.113.5 443 extendable</pre>サーバ入れ替えの手順書には「ポートフォワード（静的 NAT）の転送先変更」と「社外からの接続確認」を入れておきます。社内からの確認だけでは、NAT の設定は試験されません。' },
+        explain: 'Inside local は社内の機器に実際に付いているアドレス（192.168.10.x）、Inside global はそれをインターネット側から見たアドレス（203.0.113.5）です。Outside local / global は相手側（インターネットの機器）のアドレスで、宛先も変換する特殊な構成でなければ同じ値になります。' },
+      { kind: 'locate', title: '1 つ目の原因', q: 'EDGE-RT01 と EXT-PC で調べ、社外からの HTTPS が最初に止められている箇所について、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
+        device: 'EDGE-RT01', where: [/OUTSIDE-IN|ACL|アクセスリスト/i, /192\.168\.10\.20|203\.0\.113\.5|宛先/i],
+        answerText: '外側の受信 ACL OUTSIDE-IN が宛先 192.168.10.20 で書かれている。受信 ACL は NAT で宛先を変換する前に評価されるので、宛先 203.0.113.5 のパケットは 10 行目に一致せず、20 行目で拒否される',
+        hint: '<code>show access-lists OUTSIDE-IN</code> の行ごとのマッチ数と、<code>show logging | include SEC-6</code> の宛先アドレスを比べましょう。',
+        explain: 'ログの宛先は 203.0.113.5（変換前）です。外側で受信したパケットは、まず受信 IF の ACL で評価され、その後で NAT が宛先を変換します。ACL が評価する時点ではまだ 203.0.113.5 なので、10 行目には一致しません。ACL で止まっている間は NAT まで届かないので、NAT 側に別の問題があっても見えません。' },
+      { kind: 'order', title: '外 → 内の処理順', q: 'インターネットから公開サーバ宛てのパケットが EDGE-RT01 を通るときの処理順（IOS）を並べてください。',
+        items: ['Gi0/0（outside）の受信 ACL で評価（宛先 203.0.113.5 のまま）', 'NAT で宛先を変換（203.0.113.5 → 内側の実アドレス）', 'ルーティング（変換後の宛先で出口を決める）', 'Gi0/1（inside）の送信 ACL で評価（変換後の宛先）'],
+        explain: '外 → 内では「ACL → NAT → ルーティング」の順なので、外側の受信 ACL は<b>グローバル側のアドレス</b>で書きます。内 → 外では「内側の受信 ACL → ルーティング → NAT → 外側の送信 ACL」です。ASA など機種によって考え方が違う（ASA 8.3 以降は実アドレスで書く）ので、機種ごとに確認します。' },
+      { kind: 'fix', title: 'すべての原因を直す', q: 'ACL を<b>削除・付け外しせずに</b>修正し、社外から自社サイトが開ける状態にしてください。ACL を直してもまだ開けない場合は、続けて調べて直します。確認は EXT-PC の <code>curl -I https://www.example.co.jp</code> と、SSH（22）が引き続き拒否されること。設定は保存します。',
+        fixes: ['acl', 'pf'], verify: { device: 'EXT-PC', cmd: /^curl -i https:\/\/www\.example\.co\.jp$/, label: 'EXT-PC で <code>curl -I https://www.example.co.jp</code>' }, save: 'EDGE-RT01', noTrap: ['rm'],
+        failMsg: 'まだ社外から HTTPS が通らないか、拒否すべき通信（22 番、203.0.113.2 宛てなど）が通ります。ACL を直したあとは、ACL のマッチ数・拒否ログ・NAT の変換テーブルがどう変わったかを見て、次に止まっている箇所を探します。',
+        explain: '<pre>ip access-list extended OUTSIDE-IN\n 5 permit tcp any host 203.0.113.5 eq 443\n no 10\n!\nno ip nat inside source static tcp 192.168.10.10 443 203.0.113.5 443 extendable\nip nat inside source static tcp 192.168.10.20 443 203.0.113.5 443 extendable</pre>ACL を直すと拒否ログは止まり、変換テーブルに EXT-PC の行が出ますが、Inside local が 192.168.10.10（停止済みの WEB01）です。2 つ目の原因は、サーバ入れ替えでポートフォワードの転送先を変えていなかったことでした。同じグローバル IP・ポートの静的エントリは 2 つ持てないので、旧エントリを先に消します。' },
       { kind: 'table', title: '変換テーブルを読む', q: '修正後、EXT-PC（198.51.100.77、送信元ポート 51544）から接続したときの変換エントリを、<code>show ip nat translations</code> の列に合わせて記入してください（アドレス:ポート）。',
         rowHead: '列', cols: [{ key: 'v', label: 'アドレス:ポート', placeholder: 'a.b.c.d:port' }],
         rows: [{ label: 'Inside global' }, { label: 'Inside local' }, { label: 'Outside local' }, { label: 'Outside global' }],
@@ -110,77 +135,6 @@ Hits: 1823311  Misses: 0`,
           return Object.keys(errors).length ? { errors } : true;
         },
         answerText: '203.0.113.5:443 / 192.168.10.20:443 / 198.51.100.77:51544 / 198.51.100.77:51544' },
-    ],
-  };
-
-  // ================================================================ 2. NAT と ACL の処理順（Lv2）
-  const ORD_PKT = {
-    https: { proto: 'tcp', src: '198.51.100.77', dst: '203.0.113.5', dport: 443 },
-    ssh: { proto: 'tcp', src: '198.51.100.77', dst: '203.0.113.5', dport: 22 },
-    other: { proto: 'tcp', src: '198.51.100.77', dst: '203.0.113.2', dport: 23 },
-  };
-  const ord = {
-    id: 'nat-acl-order', stage: 5, level: 2, type: 'trouble', time: '25分',
-    title: '外部向け ACL を入れたら、公開 Web サーバに社外から届かなくなった',
-    skills: ['NAT と ACL の処理順', 'inside local / inside global', 'ACL のマッチ数'],
-    scenario: `
-      <p>セキュリティ強化のため、昨夜 EDGE-RT01 の外側（Gi0/0）に受信用の ACL <code>OUTSIDE-IN</code> を入れました。「公開 Web サーバ WEB02 への HTTPS だけを許可し、他は拒否する」という意図です。WEB02 は静的 NAT で <code>203.0.113.5:443</code> → <code>192.168.10.20:443</code> に公開しています。</p>
-      <p>今朝から社外の利用者が自社サイトにつながりません。EDGE-RT01 と EXT-PC にログインできます。</p>`,
-    topology: `
-   [EXT-PC 198.51.100.77] ── Internet ── Gi0/0 (outside, ACL OUTSIDE-IN in) [EDGE-RT01] Gi0/1 (inside) ── WEB02 192.168.10.20
-                                          203.0.113.2/29、公開用 203.0.113.5`,
-    cli: {
-      vars: { acl: [{ seq: 10, text: 'permit tcp any host 192.168.10.20 eq 443' }, { seq: 20, text: 'deny ip any any log' }] },
-      devices: {
-        'EDGE-RT01': {
-          suggest: ['show access-lists OUTSIDE-IN', 'show ip interface Gi0/0 | include access list', 'show ip nat translations', 'show logging | include SEC-6'],
-          outputs: {
-            'show access-lists OUTSIDE-IN': (a, s) => aclShow(s, 'acl', 'OUTSIDE-IN', e => {
-              const r = ACL.evaluate(aclEntries(s, 'acl'), ORD_PKT.https);
-              if (r.entry && r.entry.seq === e.seq && r.action === 'permit') return 1822;
-              if (/^deny ip any any/.test(e.text)) return r.action === 'deny' ? 2911 : 214;
-              return 0;
-            }),
-            'show ip interface Gi0/0 | include access list': '  Outgoing access list is not set\n  Inbound  access list is OUTSIDE-IN',
-            'show ip nat translations': (a, s) => `Pro Inside global         Inside local          Outside local         Outside global
-tcp 203.0.113.5:443       192.168.10.20:443     ---                   ---${aclEval(s, 'acl', ORD_PKT.https) === 'permit' ? '\ntcp 203.0.113.5:443       192.168.10.20:443     198.51.100.77:51544   198.51.100.77:51544' : ''}
-tcp 203.0.113.2:4021      192.168.10.31:50122   142.250.196.110:443   142.250.196.110:443`,
-            'show logging | include SEC-6': (a, s) => aclEval(s, 'acl', ORD_PKT.https) === 'permit' ? '*Dec 11 09:20:44: %SEC-6-IPACCESSLOGP: list OUTSIDE-IN denied tcp 192.0.2.66(40211) -> 203.0.113.5(22), 1 packet' : `*Dec 11 08:58:02: %SEC-6-IPACCESSLOGP: list OUTSIDE-IN denied tcp 198.51.100.77(51544) -> 203.0.113.5(443), 1 packet
-*Dec 11 08:58:31: %SEC-6-IPACCESSLOGP: list OUTSIDE-IN denied tcp 203.0.113.200(60122) -> 203.0.113.5(443), 4 packets`,
-          },
-        },
-        'EXT-PC': {
-          type: 'linux', prompt: 'user@ext-pc:~', label: 'EXT-PC（インターネット側の試験端末）',
-          outputs: {
-            'curl -I https://www.example.co.jp': (a, s) => aclEval(s, 'acl', ORD_PKT.https) === 'permit' ? 'HTTP/2 200\nserver: nginx' : 'curl: (28) Failed to connect to www.example.co.jp port 443 after 21004 ms: Connection timed out',
-            'nc -vz -w 3 203.0.113.5 22': (a, s) => aclEval(s, 'acl', ORD_PKT.ssh) === 'permit' ? 'Connection to 203.0.113.5 22 port [tcp/ssh] succeeded!  ← ⚠ SSH まで公開されています' : 'nc: connect to 203.0.113.5 port 22 (tcp) timed out: Operation now in progress',
-          },
-        },
-      },
-      onConfig(sim, dev, full, line, ctx) {
-        if (dev !== 'EDGE-RT01') return;
-        if (/^no ip acc\S* ext\S* outside-in$/.test(full)) { sim.vars.acl = []; if (!sim.trapsHit.includes('rm')) sim.trapsHit.push('rm'); return 'ACL を丸ごと削除しました。Gi0/0 に付いた access-group は「存在しない ACL」となり、インターネットからの全通信が許可された状態です。'; }
-        if (/^int\S* gi\S*0\/0 \/ no ip access-group/.test(full)) { if (!sim.trapsHit.includes('rm')) sim.trapsHit.push('rm'); return 'ACL を外しました。インターネットからの全通信が許可された状態です。'; }
-        return aclEdit(sim, ctx, line, 'acl', 'outside-in');
-      },
-      fixes: [{ id: 'acl', test: s => aclEval(s, 'acl', ORD_PKT.https) === 'permit' && aclEval(s, 'acl', ORD_PKT.ssh) === 'deny' && aclEval(s, 'acl', ORD_PKT.other) === 'deny' }],
-    },
-    tasks: [
-      { kind: 'locate',
-        title: '原因の特定',
-        q: 'ACL のマッチ数とログを調べ、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
-        device: 'EDGE-RT01',
-        where: [/OUTSIDE-IN|ACL/i, /192\.168\.10\.20|203\.0\.113\.5|宛先/i],
-        answerText: '外側の受信 ACL OUTSIDE-IN が宛先 192.168.10.20 で書かれている。受信 ACL は NAT で宛先を変換する前に評価されるので、宛先 203.0.113.5 で書く必要がある',
-        hint: '10 行目のマッチ数と、<code>show logging | include SEC-6</code> の宛先アドレスを比べましょう。',
-        explain: 'ログの宛先は 203.0.113.5（変換前）です。外側で受信したパケットは、まず受信 IF の ACL で評価され、その後で NAT が宛先を 192.168.10.20 に変換します。ACL を書いた時点ではまだ 203.0.113.5 なので、10 行目には一致しません。' },
-      { kind: 'order', title: '外 → 内の処理順', q: 'インターネットから公開サーバ宛てのパケットが EDGE-RT01 を通るときの処理順（IOS）を並べてください。',
-        items: ['Gi0/0（outside）の受信 ACL で評価（宛先 203.0.113.5 のまま）', 'NAT で宛先を変換（203.0.113.5 → 192.168.10.20）', 'ルーティング（変換後の宛先 192.168.10.20 で出口を決める）', 'Gi0/1（inside）の送信 ACL で評価（宛先 192.168.10.20）'],
-        explain: '外 → 内では「ACL → NAT → ルーティング」の順なので、外側の受信 ACL は<b>グローバル側のアドレス</b>で書きます。内 → 外では「内側の受信 ACL → ルーティング → NAT → 外側の送信 ACL」なので、外側の送信 ACL は変換後（グローバル）、内側の受信 ACL は変換前（プライベート）のアドレスで書きます。ASA など機種によって考え方が違う（ASA 8.3 以降は実アドレスで書く）ので、機種ごとに確認します。' },
-      { kind: 'fix', title: '修正と確認', q: 'ACL を<b>削除・付け外しせずに</b>修正し、EXT-PC から HTTPS が通ること、SSH（22）は引き続き拒否されることを確認してください。設定は保存します。',
-        fixes: ['acl'], verify: { device: 'EXT-PC', cmd: /^curl -i https:\/\/www\.example\.co\.jp$/, label: 'EXT-PC で <code>curl -I https://www.example.co.jp</code>' }, save: 'EDGE-RT01', noTrap: ['rm'],
-        failMsg: '203.0.113.5 宛ての TCP 443 だけを許可し、それ以外（22 番や 203.0.113.2 宛てなど）は拒否する必要があります。',
-        explain: '<pre>ip access-list extended OUTSIDE-IN\n 5 permit tcp any host 203.0.113.5 eq 443\n no 10</pre>役に立たない 10 行目は消しておきます。残すと、後から読む人が「プライベートアドレスで書いてよい」と誤解します。修正後は <code>nc -vz 203.0.113.5 22</code> などで、拒否されるべき通信が拒否されることも確認します。' },
       { kind: 'choice', title: '内 → 外の ACL', q: '社内の利用者のインターネット通信を、EDGE-RT01 の Gi0/0 の<b>送信方向（out）</b>の ACL で制限したい。送信元はどう書きますか？（PAT で 203.0.113.2 に変換している）',
         options: ['社内のプライベートアドレス（192.168.10.0/24）', 'NAT 後のアドレス（203.0.113.2）。送信元ごとに制御したいなら、内側 IF の受信 ACL でプライベートアドレスを使って書く', 'どちらでも一致する', 'outbound の ACL は NAT 環境では使えない'],
         answer: 1, explain: '内 → 外では NAT がルーティングの後、外側の送信 ACL の前に行われるので、外側の送信 ACL が見るのは変換後のアドレスです。PAT では全員が 203.0.113.2 になるので、利用者ごとの制御は内側の受信 ACL で行います。' },
@@ -544,44 +498,6 @@ udp 198.51.100.20:16384   192.168.30.31:16384   203.0.113.50:30000    203.0.113.
     ],
   };
 
-  // ================================================================ 8. CGNAT の設計（Lv4）
-  const cgn = {
-    id: 'cgnat-design', stage: 5, level: 4, type: 'design', time: '35分',
-    title: 'グループ会社の地域 ISP に CGNAT を導入する設計',
-    skills: ['CGNAT（NAT444）', 'ポートブロック割当', '共有アドレス 100.64.0.0/10', 'ログ設計'],
-    scenario: `
-      <p>グループ会社の地域 ISP（光回線の契約者 12,000 件）では、新規契約者に割り当てるグローバル IPv4 アドレスが足りなくなりました。今後は契約者ごとにグローバルアドレスを割り当てず、ISP 側の大規模 NAT（CGNAT）で共有させます。</p>
-      <ul><li>契約者の家庭用ルータ（CPE）の WAN 側には、ISP から CGNAT 内側用のアドレスを配る（CPE でも NAT するので NAT が 2 段になる）</li>
-      <li>契約者 1 件あたり<b>ポートを 1,024 個ずつのブロック</b>で割り当てる（ポートブロック割当）</li>
-      <li>1 グローバルアドレスで使うポートは 1024〜65535（64,512 個）</li>
-      <li>警察などからの照会に「日時・グローバルアドレス・ポート」から契約者を特定して回答できること</li></ul>`,
-    tasks: [
-      { kind: 'input', title: '1 アドレスあたりの契約者数', q: '1 グローバルアドレスを何件の契約者で共有できますか？（1 件 1,024 ポートのブロック、端数は切り捨て）',
-        placeholder: '件数', check: v => near(v, 63, 0) || '64,512 ÷ 1,024 を切り捨てます。',
-        answerText: '63 件（64,512 ÷ 1,024 = 63）' },
-      { kind: 'input', title: '必要なグローバルアドレス数', q: '12,000 件をすべて CGNAT に収容するのに必要なグローバルアドレスはいくつですか？（切り上げ）',
-        placeholder: '個数', check: v => near(v, 191, 0) || '12,000 ÷ 63 を切り上げます。',
-        answerText: '191 個（12,000 ÷ 63 = 190.5 → 191）。/24（256 個）で収まる',
-        explain: '従来の 1 契約 1 アドレスなら 12,000 個必要だったものが 191 個になります。ただし 1,024 ポートで足りない契約者（オンラインゲーム、ブラウザのタブを大量に開く使い方など）の対策として、ブロックを追加で割り当てる設定も検討します。' },
-      { kind: 'choice', title: 'CPE の WAN 側に配るアドレス', q: 'CGNAT の内側（契約者の CPE の WAN 側）に使うアドレスとして適切なのは？',
-        options: ['192.168.0.0/16（RFC 1918）', '100.64.0.0/10（RFC 6598 の共有アドレス空間）', '契約者ごとにグローバルアドレス', '169.254.0.0/16'],
-        answer: 1, explain: 'RFC 1918 のアドレスは契約者の家庭の LAN でも使われているので、CPE の WAN 側と LAN 側が重なると通信できなくなります。100.64.0.0/10 はこのために予約された共有アドレス空間です（インターネットには広告しない）。' },
-      { kind: 'multi', title: 'ログと要件', q: 'CGNAT の設計で必要なものをすべて選んでください。',
-        options: ['ポートブロックの割当・解放のたびに「日時・内側アドレス・グローバルアドレス・ポート範囲」を記録し、保存期間を決める（セッションごとに記録するより量が大幅に少ない）', 'サーバのログには、送信元ポートと正確な時刻も記録してもらう必要がある（アドレスだけでは契約者を特定できない）ことを、照会窓口や関係者に周知する', 'EIM / EIF（同じ内側の通信元には同じ外側のアドレス・ポートを使い、外からの着信も受ける）など、RFC 4787 / 6888 の要件を満たす装置を選ぶ', 'CGNAT 配下の契約者でも、自宅のサーバを外部に公開できる'],
-        answer: [0, 1, 2],
-        explain: 'CGNAT 配下では、契約者は自宅のサーバをそのままでは公開できません（ポートフォワードができない）。公開が必要な契約者には固定グローバルアドレスのオプションや IPv6 を案内します。IPv6（IPoE）を併用すると、IPv6 で通信できる宛先の分は CGNAT を通らず、ポートの消費も減ります。' },
-      { kind: 'design', title: '設計のまとめ', q: 'CGNAT の設計の要点（アドレス、ポート割当、冗長化、ログ、制約と案内、IPv6）を箇条書きでまとめてください。',
-        points: [
-          { label: 'アドレス（内側 100.64.0.0/10、外側 /24 で 191 個以上）', kw: /(100\.64|191|\/24)/ },
-          { label: 'ポートブロック割当（1,024 ポート、不足時の追加ブロック）', kw: /(ブロック|1024|1,024|ポート)/ },
-          { label: '冗長化（装置 2 台、状態同期または切替時の影響）', kw: /(冗長|2台|二台|同期)/ },
-          { label: 'ログ（割当・解放の記録、保存期間、照会手順）', kw: /(ログ|記録|保存|照会)/ },
-          { label: '制約（自宅サーバ公開不可、一部アプリ）と契約者への案内', kw: /(公開|制約|案内|ゲーム)/ },
-          { label: 'IPv6 の併用', kw: /ipv6/i },
-        ],
-        model: `<ul><li>アドレス: CPE の WAN 側は 100.64.0.0/10 から払い出し。外側は /24（256 個）を用意し、191 個を使用、残りは増加分と予備。</li><li>ポート: 1 契約 1,024 ポートのブロック、使用率が高い契約者には最大 4 ブロックまで追加。</li><li>冗長化: CGNAT 装置 2 台。セッション同期がない場合、切替時に通信が切れることを前提に、切替の頻度と影響を評価。</li><li>ログ: ブロックの割当・解放を syslog で保存（保存期間は社内規程と照会対応から決める）。照会手順書を作成。</li><li>制約と案内: 自宅サーバ公開やポート開放が必要な契約者には固定 IP オプションを案内。対戦ゲーム機の NAT タイプ判定に影響することを FAQ に記載。</li><li>IPv6: IPoE で IPv6 を提供し、IPv6 対応サイト（大手動画・SNS など）の通信を CGNAT から外す。</li></ul>` },
-    ],
-  };
 
-  NW.addLabs([pf, ord, hp, vpn, exh, sip, ovl, cgn]);
+  NW.addLabs([ord, hp, vpn, exh, sip, ovl]);
 })();

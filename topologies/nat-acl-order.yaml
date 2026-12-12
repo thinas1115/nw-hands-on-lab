@@ -7,9 +7,11 @@ devices:
     site: hq
     role: router
     interfaces:
-      - {name: Gi0/0, ipv4: 203.0.113.2/29, description: "ip nat outside / ACL OUTSIDE-IN in"}
+      - {name: Gi0/0, ipv4: 203.0.113.2/29, description: "ip nat outside / 公開 203.0.113.5:443"}
       - {name: Gi0/1, ipv4: 192.168.10.1/24, segment: lan, description: ip nat inside}
-  - {id: WEB02, site: hq, role: server, interfaces: [{name: eth0, ipv4: 192.168.10.20/24, segment: lan}]}
+  - {id: L2-SW, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/10}, {name: Gi0/20}]}
+  - {id: WEB01, site: hq, role: server, platform: 旧（停止済み）, interfaces: [{name: eth0, ipv4: 192.168.10.10/24, segment: lan}]}
+  - {id: WEB02, site: hq, role: server, platform: 新, interfaces: [{name: eth0, ipv4: 192.168.10.20/24, segment: lan}]}
 segments:
   - {id: lan, site: hq, name: サーバ LAN, ipv4: 192.168.10.0/24}
 clouds: [{id: inet, name: インターネット, kind: internet}]
@@ -17,7 +19,9 @@ circuits: [{id: c0, provider: 試験用回線, service: インターネット}, 
 links:
   - {type: wan-circuit, endpoints: ["EXT-PC:eth0", inet], circuit: c0}
   - {type: wan-circuit, endpoints: ["EDGE-RT01:Gi0/0", inet], circuit: c1}
-  - {type: lan-cable, endpoints: ["EDGE-RT01:Gi0/1", "WEB02:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["EDGE-RT01:Gi0/1", "L2-SW:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["L2-SW:Gi0/10", "WEB01:eth0"], speed: 1G, media: UTP Cat6, status: down}
+  - {type: lan-cable, endpoints: ["L2-SW:Gi0/20", "WEB02:eth0"], speed: 1G, media: UTP Cat6}
 views:
-  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "間のスイッチは省略"}
-  - {id: logical, title: 論理構成 (サブネット / NAT / ACL), layers: [logical], show_l3: all, order: declared, note: "静的 NAT 203.0.113.5:443 ↔ 192.168.10.20:443"}
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared}
+  - {id: logical, title: 論理構成 (サブネット / NAT), layers: [logical], show_l3: all, order: declared, note: "インターネットからの HTTPS は 203.0.113.5:443 → Web サーバ:443 にポートフォワード"}

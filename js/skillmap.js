@@ -78,7 +78,6 @@
 
   const labMap = {
     'l2-access-vlan': ['l2-vlan', 'ts-method', 'svc-dhcp'],
-    'ip-vlsm-design': ['ip-subnet', 'ip-plan'],
     'l2-trunk-allowed': ['l2-trunk', 'ops-change', 'ts-method'],
     'l2-default-gateway': ['l2-arp', 'ts-method'],
     'l2-duplex-mismatch': ['l1-duplex', 'l1-counters'],
@@ -110,7 +109,6 @@
     // 拡充分
     'l2-find-port-by-mac': ['l2-arp', 'ts-method', 'l2-vlan'],
     'l2-portsec-errdisable': ['l2-sec', 'ts-logs'],
-    'l1-fiber-mismatch': ['l1-media', 'l1-counters'],
     'ipv6-ra-missing': ['ip-v6', 'ts-method'],
     'l2-mac-flap-loop': ['l2-stp', 'l2-sec', 'ts-logs', 'l1-counters'],
     'lag-hash-iperf': ['l2-lag', 'test-perf'],
@@ -134,7 +132,6 @@
     'ssh-hardening': ['sec-harden', 'test-opsec'],
     'ansible-playbook-review': ['ops-auto', 'ops-change', 'test-coverage'],
     'design-floor-vlan-ports': ['l2-vlan', 'ops-config'],
-    'design-naming-rules': ['ops-config', 'ops-monitor'],
     'design-branch-ip-plan': ['ip-subnet', 'ip-plan', 'svc-dhcp'],
     'design-wan-bandwidth': ['req-nfr', 'test-perf', 'svc-qos'],
     'snmp-monitor-design': ['ops-monitor', 'ops-log'],
@@ -150,19 +147,17 @@
     'capture-ospf-hello': ['ops-capture', 'rt-ospf-adj'],
     'capture-tcp-mtu-blackhole': ['ops-capture', 'base-model', 'sec-vpn', 'sec-fw', 'ts-complex'],
     'rfc2544-router-throughput': ['test-perf', 'req-nfr'],
-    'nat-portforward-static': ['sec-nat', 'mig-design'],
-    'nat-acl-order': ['sec-nat', 'sec-acl', 'ts-logs'],
+    'nat-acl-order': ['sec-nat', 'sec-acl', 'ts-logs', 'ts-complex', 'mig-design'],
     'nat-hairpin-dns': ['sec-nat', 'svc-dns'],
     'nat-vpn-exemption': ['sec-nat', 'sec-vpn', 'ops-change'],
     'nat-pat-exhaustion': ['sec-nat', 'ts-logs', 'ops-monitor'],
     'nat-sip-alg-capture': ['sec-nat', 'ops-capture', 'ts-logs'],
     'nat-overlap-merge': ['sec-nat', 'ip-plan', 'mig-design'],
-    'cgnat-design': ['sec-nat', 'ip-plan', 'req-nfr'],
     'l1-module-install-check': ['l1-media', 'ts-logs', 'ops-change'],
-    'l1-fiber-txrx-swap': ['l1-media', 'ts-method'],
+    'l1-fiber-txrx-swap': ['l1-media', 'ts-method', 'l1-counters'],
     'l1-fiber-dirty-connector': ['l1-media', 'l1-counters', 'ops-monitor'],
   };
-  NW.drillSkills = { subnet: ['ip-subnet'], hosts: ['ip-subnet'], wildcard: ['sec-acl', 'ip-subnet'], summary: ['ip-plan', 'rt-ospf-design'], lpm: ['rt-principle'], acl: ['sec-acl'] };
+  NW.drillSkills = { subnet: ['ip-subnet'], hosts: ['ip-subnet'], wildcard: ['sec-acl', 'ip-subnet'], summary: ['ip-plan', 'rt-ospf-design'], lpm: ['rt-principle'], acl: ['sec-acl'], optloss: ['l1-media'] };
   NW.skillIndex = {};
   for (const a of NW.skillmap) for (const s of a.skills) NW.skillIndex[s.id] = Object.assign(s, { area: a });
   for (const l of NW.labs) {

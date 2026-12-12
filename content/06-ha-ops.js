@@ -112,9 +112,6 @@ Trace complete.` : `Tracing route to 8.8.8.8 over a maximum of 30 hops
         fixes: ['track', 'preempt'], verify: { device: 'USER-PC', cmd: /^(tracert -d|ping) 8\.8\.8\.8$/, label: 'USER-PC で <code>tracert -d 8.8.8.8</code>' },
         failMsg: 'まだ切り替わっていません。<code>show standby brief</code> を両コアで確認しましょう。priority が下がっても、相手が<b>アクティブを奪いに行く設定</b>が無いと…？',
         explain: '<pre>! CORE-SW01\ntrack 1 interface GigabitEthernet1/0/48 line-protocol\ninterface Vlan10\n standby 10 track 1 decrement 20\n! CORE-SW02\ninterface Vlan10\n standby 10 preempt</pre>CORE-SW01 が 90 に下がっても、CORE-SW02 に <b>preempt</b> が無いと「アクティブが生きている限り奪わない」ため切り替わりません。preempt は両側に設定するのが基本です。' },
-      { kind: 'multi', title: '試験の続き', q: 'この修正後、試験として追加で実施すべきものをすべて選んでください。',
-        options: ['Gi1/0/48 を復旧し、CORE-SW01 がアクティブに戻ること（切り戻り）と断時間を計測', 'CORE-SW01 自体の電源断で CORE-SW02 がアクティブになること', '切替中の USER-PC の連続 ping 断時間が設計値以内であること', '今回変更した設定を本番環境の他 VLAN（20,30…）にも同様に入れ、同じ試験を全 VLAN で行う'],
-        answer: [0, 1, 2, 3], explain: 'すべて必要です。特に<b>修正した設定の水平展開と再試験</b>は漏れがち。今回 VLAN10 だけで発見できたなら、他 VLAN にも同じ欠陥がある可能性が高いです。' },
     ],
     debrief: `<h3>FHRP 設計のポイント</h3><ul><li>トラッキング対象は「その経路の出口」（アップリンク、あるいは IP SLA で上流の到達性）。</li><li>decrement は「相手の priority を確実に下回る値」に。</li><li>preempt は両側に。preempt delay（起動直後のルーティング収束待ち）も検討。</li><li>STP ルート / LAG / ルーティングとの整合（Stage 2 参照）。</li></ul>`,
   };

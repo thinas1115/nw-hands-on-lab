@@ -16,7 +16,8 @@
         <li>VLAN ID = <b>フロア番号 × 100 + 用途番号</b>（用途番号: 業務PC 10、IP電話 20、プリンタ 30、無線AP 40、管理 99）</li>
         <li>ポートは用途ごとに連続した範囲で割り当てる。<b>Gi1/0/1〜2 はアップリンク予約</b>、<b>Gi1/0/48 は保守用</b>で使わない</li>
         <li>業務PCは IP 電話経由で接続（同じポートに音声 VLAN も設定）。台数: 業務席 32、プリンタ 4、無線AP 6</li>
-        <li>用途の並びは「業務PC → プリンタ → 無線AP」の順に若い番号から詰め、残りは未使用</li></ul></div>`,
+        <li>用途の並びは「業務PC → プリンタ → 無線AP」の順に若い番号から詰め、残りは未使用</li>
+        <li>IF の description は <code>接続種別_対向ホスト名_対向IF</code>（種別: UL=上位へ、AP=無線AP）</li></ul></div>`,
     tasks: [
       { kind: 'table', title: 'VLAN ID', q: '5F の各用途の VLAN ID を記入してください。', rowHead: '用途',
         cols: [{ key: 'vlan', label: 'VLAN ID', placeholder: '例: 410' }],
@@ -34,6 +35,12 @@
         },
         answerText: '業務PC Gi1/0/3-34 / プリンタ Gi1/0/35-38 / 無線AP Gi1/0/39-44 / 未使用 Gi1/0/45-47（48 は保守用）',
         explain: '未使用ポートは shutdown し、どこにもつながらない未使用 VLAN に入れておきます。' },
+      { kind: 'table', title: 'インターフェースの description', q: '設計ルールの description（<code>接続種別_対向ホスト名_対向IF</code>、種別: UL=上位へ、AP=無線AP、対向 IF は省略形）に沿って、ACC-SW51 の次の IF に付ける description を記入してください。', rowHead: 'IF と接続先',
+        cols: [{ key: 'd', label: 'description' }],
+        rows: [{ label: 'Gi1/0/1 → CORE-SW01 の Gi1/0/15' }, { label: 'Gi1/0/39 → 無線 AP「AP-5F-01」の Gi0' }],
+        check: rows => { const want = ['UL_CORE-SW01_Gi1/0/15', 'AP_AP-5F-01_Gi0']; const errors = {}; rows.forEach((r, i) => { if (r.d.trim() !== want[i]) errors[i] = '接続種別_対向ホスト名_対向IF'; }); return Object.keys(errors).length ? { errors } : true; },
+        answerText: 'UL_CORE-SW01_Gi1/0/15 / AP_AP-5F-01_Gi0',
+        explain: 'description に対向を書いておくと、<code>show interfaces description</code> で配線先をたどれ、障害時に影響範囲をすぐ言えます。監視のアラートやログにもこの文字列が出ます。' },
       { kind: 'multi', title: 'ポート設定のテンプレート', q: '業務PC用ポート（IP 電話経由）の設定として正しいものをすべて選んでください。',
         options: ['switchport mode access / switchport access vlan 510', 'switchport voice vlan 520', 'spanning-tree portfast edge と bpduguard', 'switchport mode trunk で全 VLAN を許可'],
         answer: [0, 1, 2], explain: 'IP 電話はアクセスポートの音声 VLAN（voice vlan）で収容します。トランクにすると、PC 側から任意の VLAN に入れてしまいます。' },
@@ -41,33 +48,6 @@
     debrief: `<h3>設計ルールの役割</h3><ul><li>ルール化された設計は、担当者が変わっても同じ結果になり、レビューも「ルールどおりか」で済む。</li><li>例外（保守ポート、予約ポート）もルールに明記しておく。</li><li>決めた値はパラメータシート（設計書の表）にまとめ、設定はそこから作る。</li></ul>`,
   };
 
-  // ---------------------------------------------------------------- Lv1: 命名規則・description
-  const naming = {
-    id: 'design-naming-rules', stage: 8, level: 1, type: 'design', time: '15分',
-    title: '命名規則に沿ってホスト名とインターフェースの説明を付ける',
-    skills: ['命名規則', 'description', 'パラメータシート'],
-    scenario: `
-      <div class="card" style="background:#f8fafc"><b>命名規則（抜粋）</b><ul>
-        <li>ホスト名: <code>拠点コード-種別-フロア番号2桁-連番2桁</code>（拠点: 東京本社 TKY、大阪 OSA ／ 種別: コア CS、アクセス AS、ルータ RT）。英大文字</li>
-        <li>拠点にフロアの概念がない機器（WAN ルータ）はフロア番号を <code>00</code></li>
-        <li>IF の description: <code>接続種別_対向ホスト名_対向IF</code>（種別: UL=上位へ、DL=下位へ、PC=端末席、AP=無線AP）。対向 IF は省略形（Gi1/0/1）</li></ul></div>`,
-    tasks: [
-      { kind: 'table', title: 'ホスト名', q: '次の機器のホスト名を記入してください。', rowHead: '機器',
-        cols: [{ key: 'name', label: 'ホスト名', placeholder: 'XXX-XX-00-00' }],
-        rows: [{ label: '東京本社 3F の 2 台目のアクセススイッチ' }, { label: '大阪の 1 台目の WAN ルータ' }, { label: '東京本社 B1F（地下は 00 とする）の 1 台目のコアスイッチ' }],
-        check: rows => { const want = ['TKY-AS-03-02', 'OSA-RT-00-01', 'TKY-CS-00-01']; const errors = {}; rows.forEach((r, i) => { if (r.name.trim() !== want[i]) errors[i] = r.name.trim().toUpperCase() === want[i] ? '英大文字で' : 'ルールを確認'; }); return Object.keys(errors).length ? { errors } : true; },
-        answerText: 'TKY-AS-03-02 / OSA-RT-00-01 / TKY-CS-00-01' },
-      { kind: 'table', title: 'インターフェースの description', q: 'TKY-AS-03-02 の次の IF に付ける description を記入してください。', rowHead: 'IF と接続先',
-        cols: [{ key: 'd', label: 'description' }],
-        rows: [{ label: 'Gi1/0/1 → TKY-CS-00-01 の Gi1/0/12' }, { label: 'Gi1/0/40 → 無線 AP「TKY-AP-03-05」の Gi0' }],
-        check: rows => { const want = ['UL_TKY-CS-00-01_Gi1/0/12', 'AP_TKY-AP-03-05_Gi0']; const errors = {}; rows.forEach((r, i) => { if (r.d.trim() !== want[i]) errors[i] = '接続種別_対向ホスト名_対向IF'; }); return Object.keys(errors).length ? { errors } : true; },
-        answerText: 'UL_TKY-CS-00-01_Gi1/0/12 / AP_TKY-AP-03-05_Gi0' },
-      { kind: 'multi', title: '命名規則の効果', q: '命名規則と description を揃えることの効果として正しいものをすべて選んでください。',
-        options: ['監視のアラート名やログから、場所と機器の役割がすぐ分かる', 'show interfaces description で配線先をたどれる（構成図と照合できる）', '自動化のスクリプトで、名前から種別・拠点を判定できる', '通信速度が上がる'],
-        answer: [0, 1, 2], explain: '名前は監視・ログ・自動化・台帳の「キー」になります。後から変えるのは大変なので、最初の設計で決めておきます。' },
-    ],
-    debrief: `<h3>命名規則のポイント</h3><ul><li>長さ・使える文字（DNS で使える英数字とハイフン）・大文字小文字を決める。</li><li>拠点・種別・場所・連番など、運用で必要な情報を入れる。</li><li>description は「対向」を書くと、配線確認と障害時の影響範囲の特定が速くなる。</li></ul>`,
-  };
 
   // ---------------------------------------------------------------- Lv2: 拠点の IP アドレス設計（自動採点）
   const segs = [
@@ -120,6 +100,9 @@
       { kind: 'input', title: 'DHCP の除外範囲', q: '業務PC セグメント（10.64.20.0/24）では、GW と HSRP 用に先頭 10 アドレス（.1〜.10）を DHCP で配らないことにします。<code>ip dhcp excluded-address</code> の行を書いてください。',
         placeholder: 'ip dhcp excluded-address ...', check: v => /^ip dhcp excluded-address 10\.64\.20\.1 10\.64\.20\.10$/i.test(v.trim().replace(/\s+/g, ' ')) ? true : '書式: ip dhcp excluded-address <開始> <終了>',
         answerText: 'ip dhcp excluded-address 10.64.20.1 10.64.20.10' },
+      { kind: 'choice', title: '増加への備え', q: '業務PC が想定以上に増え、<b>2 年後に 400 台</b>になる見込みが出てきました。今の時点で取る設計として最も現実的なものは？',
+        options: ['今は /24 のまま割り当て、足りなくなったら DHCP のリース期間を短くして凌ぐ', '業務PC を最初から /23（10.64.20.0/23）で確保し、他のセグメントは 10.64.22.0 以降に詰め直す', '400 台を超えたら業務PC の VLAN にセカンダリアドレスを追加する', '業務PC に /22 全体を割り当て、他のセグメントは別のブロックを申請する'],
+        answer: 1, explain: 'アドレスの付け直しは端末・ACL・FW・監視に影響し、手間がかかります。増える見込みが分かっているなら最初から確保します。リース期間を短くしても同時に使えるアドレスの数は増えません。セカンダリアドレスは 1 つの VLAN に 2 つのサブネットが乗り、DHCP や切り分けが複雑になるので恒久策には向きません。/23 にしても無線（/24）・電話（/25）などは 10.64.22.0〜10.64.23.255 に収まり、/22 の集約も崩れません。' },
       { kind: 'choice', title: '集約', q: 'この拠点の経路を本社へ 1 本で広告するときの集約経路は？',
         options: ['10.64.20.0/24', '10.64.20.0/22', '10.64.0.0/16', '10.64.20.0/23'], answer: 1,
         explain: '払い出された /22 をそのまま集約経路にできるのが、拠点単位のブロック払い出しの利点です（将来用の範囲を含めても他拠点と重ならない）。' },
@@ -394,15 +377,6 @@
       { kind: 'multi', title: 'BFD 導入時の注意', q: 'BFD を導入するときの注意点をすべて選んでください。',
         options: ['対向（DC 側）でも BFD を有効にし、間隔を合わせる（ネゴシエーションで遅い方に合う）', 'キャリア網で BFD パケットが通過・遅延なく届くか確認する（短い間隔は網の揺らぎで誤検知することがある）', '機器が BFD をハードウェアで処理できるか（CPU 処理だと負荷時に誤検知する）', 'BFD を入れれば OSPF は不要'],
         answer: [0, 1, 2], explain: 'BFD は検知だけを担い、経路の切替は OSPF が行います。' },
-      { kind: 'design', title: '試験計画', q: '切替時間 1 秒未満を確認する試験の方法（どこをどう壊すか、何で測るか、合否基準、切り戻りの確認）を箇条書きでまとめてください。',
-        points: [
-          { label: '障害の作り方（IF が落ちない障害を再現: キャリア側の作業、または対向側で BFD/IF を止める）', kw: /(対向|キャリア|ifが落ちない|ダウンしない|shutdown|フィルタ)/i },
-          { label: '測定方法（短い間隔の連続 ping / トラフィックジェネレータの損失パケット数 × 送信間隔）', kw: /(ping|ジェネレータ|損失|パケット数)/i },
-          { label: '合否基準（1 秒未満を数値で）', kw: /(1秒|1000|ms|合否)/i },
-          { label: '切り戻り（主回線復旧時）の断時間も測る', kw: /(切り戻|復旧)/ },
-          { label: '複数回の測定（ばらつき）', kw: /(複数回|回数|ばらつき|平均|最大)/ },
-        ],
-        model: `<ul><li>障害の作り方: DC 側ルータで主回線 IF に BFD/OSPF のパケットを落とす ACL を入れる（拠点側 IF はアップのまま）。可能ならキャリアに網内での切断試験を依頼。</li><li>測定: トラフィックジェネレータで 1 ms 間隔のストリームを流し、損失パケット数 × 1 ms を断時間とする（連続 ping は 1 秒間隔だと精度不足）。</li><li>合否: 断時間 1,000 ms 未満（目標 500 ms）。</li><li>切り戻り: 主回線復旧時の断時間も測定（経路が戻る瞬間の損失）。</li><li>回数: 5 回測定し最大値で判定。</li></ul>` },
     ],
     debrief: `<h3>収束時間の内訳</h3><p>収束時間 = 検知（IF ダウン / BFD / Dead タイマ）+ 伝搬（LSA）+ 計算（SPF）+ 反映（FIB 更新）。どこが支配的かを把握して対策します。IF が落ちない回線では検知時間が最も大きくなるため、BFD が有効です。</p>`,
   };
@@ -439,5 +413,5 @@
     debrief: `<h3>IPv6 導入のポイント</h3><ul><li>アドレス計画は「分かりやすさ」優先（拠点・VLAN を埋め込む）。</li><li>セキュリティ・監視・ログを IPv4 と同等にそろえる。</li><li>段階導入と切り戻しを前提にする。</li></ul>`,
   };
 
-  NW.addLabs([floorVlan, naming, branchIp, bw, monitor, wanSel, fw, haCore, basic, migration, bfd, v6]);
+  NW.addLabs([floorVlan, branchIp, bw, monitor, wanSel, fw, haCore, basic, migration, bfd, v6]);
 })();
