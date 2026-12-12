@@ -5,7 +5,7 @@
   // ---------------------------------------------------------------- NTP 未同期でログ時刻がずれる
   const ntp = {
     id: 'ntp-log-timestamp', stage: 6, level: 1, type: 'trouble', time: '15分',
-    title: '障害調査でログの時刻が合わない（NTP 未同期）',
+    title: '障害調査で、1 台だけログの時刻がずれている',
     skills: ['NTP', 'syslog タイムスタンプ', '時刻同期の確認'],
     scenario: `
       <p>昨日の障害の振り返りで、各機器のログを時系列に並べようとしたところ、ACC-SW09 のログだけ時刻が <code>*Mar 1 00:12:33</code> のようになっていて突き合わせられませんでした。</p>
@@ -145,9 +145,13 @@ end`,
       fixes: [{ id: 'pre', device: 'CORE-SW01', any: [/^int\S* vlan10 \/ st\S* 10 pree\S*( delay min\S* \d+)?$/] }],
     },
     tasks: [
-      { kind: 'choice', title: '原因', q: 'なぜ CORE-SW01 がアクティブに戻らないのですか？',
-        options: ['CORE-SW01 のプライオリティが低い', 'CORE-SW01 に preempt が設定されていないため、優先度が高くても、既にアクティブな CORE-SW02 から役割を奪わない', 'HSRP のバージョンが違う', 'Vlan10 がダウンしている'],
-        answer: 1, hint: '<code>show standby brief</code> の P 列',
+      { kind: 'locate',
+        title: '原因の特定',
+        q: 'CORE-SW01 で調べ、アクティブが戻らない原因について、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
+        device: 'CORE-SW01',
+        where: [/preempt|プリエンプト/i],
+        answerText: 'CORE-SW01 に preempt が設定されていないため、優先度が高くても、既にアクティブな CORE-SW02 から役割を奪わない',
+        hint: '<code>show standby brief</code> の P 列',
         explain: 'HSRP は既定で preempt しません。再起動で一度スタンバイ側に移ったアクティブは、preempt がないと戻りません。' },
       { kind: 'choice', title: 'Po1 の使用率が上がった理由', q: 'アクティブが CORE-SW02 のままだと、なぜ Po1 の使用率が上がるのですか？',
         options: ['HSRP の Hello が増えるため', 'STP のルート（＝アクセスからの L2 経路）は CORE-SW01 なので、端末→GW の通信が CORE-SW01 を経由して Po1 を渡り、CORE-SW02 で L3 処理されるため', 'CORE-SW02 の性能が低いため', 'ARP が増えるため'],
@@ -210,9 +214,6 @@ ip access-list extended VLAN30-IN
       { kind: 'fix', title: '必要な行だけ戻す', q: '印刷に必要な行（TCP 9100）だけを元の行番号で戻し、ACL にヒットすることを確認してください。設定は保存します。',
         fixes: ['acl'], verify: { device: 'CORE-SW01', cmd: /^show access-lists vlan30-in$/, label: '<code>show access-lists VLAN30-IN</code>' }, save: 'CORE-SW01', noTrap: ['replace'],
         explain: '<pre>ip access-list extended VLAN30-IN\n 40 permit tcp 10.30.0.0 0.0.0.255 host 10.0.5.20 eq 9100</pre>SNMP（プリンタの状態監視）は印刷サーバが使っている可能性もあるため、印刷担当に確認するよう報告に書き添えます。' },
-      { kind: 'choice', title: '再発防止', q: '「不要な行の整理」作業の手順として足りなかったものは？',
-        options: ['ACL の行番号を付け直すこと', '削除前に各行のヒット数・ログを確認し、利用者（システム担当）に使用有無を確認すること、および事後の疎通確認', 'ACL を使わないこと', '作業を昼間に行うこと'],
-        answer: 1, explain: 'ヒット数が 0 でない行は使われている可能性があります。「使っていない」根拠（ヒット数、通信ログ、システム担当の確認）を手順書に残してから消します。' },
     ],
     debrief: `<h3>archive の活用</h3><pre>archive\n path flash:archive-\n write-memory\n log config\n  logging enable\n  hidekeys</pre><ul><li><code>show archive log config all</code>: 投入コマンドの履歴（誰が・どの行から）</li><li><code>show archive config differences A B</code>: 2 つの設定の差分</li><li><code>configure replace</code>: 設定全体の切り戻し。一部だけ戻したいときは使わない。</li></ul>`,
   };

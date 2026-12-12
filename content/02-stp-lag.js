@@ -158,9 +158,13 @@ spanning-tree extend system-id${[10, 20].filter(v => s.vars.prio1[v] !== 32768).
       ],
     },
     tasks: [
-      { kind: 'multi', title: '事実の確認', q: 'CORE-SW01 で確認できる事実をすべて選んでください。',
-        options: ['VLAN 10 / 20 のルートブリッジが WH-SW01（0011.2133.5e00）になっている', 'CORE-SW01 には STP プライオリティが設定されていない（既定値のまま）', 'CORE-SW01 の Gi1/0/24（倉庫方向）がルートポートになり、大量のトラフィックが流れている', 'STP が無効化されている'],
-        answer: [0, 1, 2], hint: '<code>show spanning-tree vlan 10</code>、<code>show running-config | include spanning-tree</code>、<code>show logging | include SPANTREE</code>',
+      { kind: 'input',
+        title: 'いまのルートブリッジ',
+        q: 'CORE-SW01 で調べ、いま VLAN 10 のルートブリッジになっている機器のブリッジ ID（MAC アドレス）を答えてください。',
+        accept: [/0011\.2133\.5e00/i, /WH-SW01/i],
+        answerText: '0011.2133.5e00（倉庫に持ち込まれた WH-SW01）',
+        placeholder: '例: aaaa.bbbb.cccc',
+        hint: '<code>show spanning-tree vlan 10</code>、<code>show running-config | include spanning-tree</code>、<code>show logging | include SPANTREE</code>',
         explain: '設計書では CORE-SW01 がルートのはずが、<b>実機には設定が入っていなかった</b>（設計と実装の乖離）。そこへ MAC の小さい中古スイッチが接続され、ルートを奪いました。全フロアのトラフィックが倉庫経由で流れ、1G のリンクが飽和しています。' },
       { kind: 'fix', title: 'ルートの奪還', q: 'CORE-SW01 を VLAN 10 / 20 の確実なルートにしてください（値は直接指定）。投入後、ルートが戻ったことを確認してください。',
         fixes: ['root'], verify: { device: 'CORE-SW01', cmd: /^show spanning-tree (root|vlan (10|20))$/, label: '<code>show spanning-tree root</code> などでルートを確認' },
@@ -182,7 +186,7 @@ spanning-tree extend system-id${[10, 20].filter(v => s.vars.prio1[v] !== 32768).
   // ---------------------------------------------------------------- LACP suspended
   const lacp = {
     id: 'lag-member-suspended', stage: 2, level: 2, type: 'trouble', time: '20分',
-    title: 'LAG の片側メンバーが suspended のまま帯域が半分',
+    title: 'フロアスイッチのアップリンク帯域が設計の半分しか出ていない',
     skills: ['EtherChannel/LACP', 'メンバー設定の整合'],
     scenario: `
       <p>監視システムで「ACC-SW03 のアップリンク Po1 の帯域が 1Gbps しかない（設計は 2Gbps）」とアラートが出ました。
@@ -283,9 +287,13 @@ end`,
       ],
     },
     tasks: [
-      { kind: 'choice', title: '原因', q: 'Gi0/2 が束ねられない原因は？',
-        options: ['LACP モードが片側 on、片側 active で不一致', 'Gi0/2 のトランク許可 VLAN が Po1 / Gi0/1 と異なり、互換性なしとして suspended', 'Gi0/2 の速度が 100Mbps', '対向の DIST-SW01 で LACP が無効'],
-        answer: 1, hint: '<code>show logging | include EC</code> と、メンバーごとの running-config を比較しましょう。',
+      { kind: 'locate',
+        title: '原因の特定',
+        q: 'DIST-SW01 と ACC-SW03 で調べ、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
+        device: 'ACC-SW03',
+        where: [/0\/2/, /vlan|allowed|許可/i],
+        answerText: 'Gi0/2 のトランク許可 VLAN が Po1 / Gi0/1 と異なり、互換性なしとして suspended',
+        hint: '<code>show logging | include EC</code> と、メンバーごとの running-config を比較しましょう。',
         explain: 'EtherChannel はメンバー間で速度・duplex・モード・許可 VLAN・ネイティブ VLAN などが一致している必要があります。1 本だけ設定変更すると、そのポートは suspended になります。' },
       { kind: 'fix', title: '修正', q: 'ACC-SW03 の設定を修正し、<code>show etherchannel summary</code> で 2 本とも (P) になったことを確認してください。',
         fixes: ['fix'], verify: { device: 'ACC-SW03', cmd: /^show etherchannel summary$/, label: 'ACC-SW03 で <code>show etherchannel summary</code>' },

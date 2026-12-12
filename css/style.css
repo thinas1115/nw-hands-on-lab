@@ -200,3 +200,8 @@ details.fig[open] > summary { border-bottom: 1px solid #e2e8f0; }
 .fig-body { padding: 8px; overflow-x: auto; background: #fff; }
 .fig-body svg { display: block; max-width: 100%; height: auto; }
 .fig-card { margin-bottom: 14px; }
+.locate { display: grid; grid-template-columns: minmax(160px, 1fr) 3fr; gap: 8px; margin: 6px 0; }
+.locate select.txt { padding: 7px 9px; border: 1px solid #c4cad4; border-radius: 6px; font-size: 14px; background: #fff; }
+@media (max-width: 700px) { .locate { grid-template-columns: 1fr; } }
+details > summary.section-title { cursor: pointer; }
+.spoiler { display: inline-block; } .spoiler > summary { cursor: pointer; color: var(--muted, #667); }

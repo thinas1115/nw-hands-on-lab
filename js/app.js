@@ -51,7 +51,7 @@
           ${isDone ? '<span class="check">✓</span>' : ''}
           ${badge(l.type)} ${lvBadge(l.level)} <span class="small">${l.time || ''}</span>
           <div class="title">${esc(l.title)}</div>
-          <div class="meta">${(l.skills || []).map(s => `<span class="tag">${esc(s)}</span>`).join('')}</div></a>`;
+          <div class="meta">${l.type === 'trouble' && !isDone ? '' : (l.skills || []).map(s => `<span class="tag">${esc(s)}</span>`).join('')}</div></a>`;
       }
       html += `</div></section>`;
     }
@@ -79,8 +79,12 @@
       <div class="small"><a href="#/">ロードマップ</a> › ${esc(NW.stages.find(s => s.id === lab.stage).name)}</div>
       <h1>${badge(lab.type)} ${lvBadge(lab.level)} ${esc(lab.title)}</h1>
       ${NW.levels[lab.level] ? `<div class="small lv-note">Lv${lab.level} の目安: ${esc(NW.levels[lab.level].name)}（${esc(NW.levels[lab.level].years)}）— ${esc(NW.levels[lab.level].image)} <a href="#/guide">レベル定義</a></div>` : ''}
-      <div class="small" style="margin-bottom:12px">${lab.time ? '目安 ' + lab.time + '　' : ''}${(lab.skills || []).map(s => `<span class="tag">${esc(s)}</span>`).join('')}
-        ${(lab.skillIds || []).length ? `<br>スキルマップ: ${lab.skillIds.map(id => `<a class="skill-link" href="#/skills/${id}">${esc(NW.skillIndex[id].area.name)} › ${esc(NW.skillIndex[id].name)}</a>`).join('')}` : ''}</div>
+      <div class="small" style="margin-bottom:12px">${lab.time ? '目安 ' + lab.time + '　' : ''}${(() => {
+        const tags = (lab.skills || []).map(s => `<span class="tag">${esc(s)}</span>`).join('')
+          + ((lab.skillIds || []).length ? `<br>スキルマップ: ${lab.skillIds.map(id => `<a class="skill-link" href="#/skills/${id}">${esc(NW.skillIndex[id].area.name)} › ${esc(NW.skillIndex[id].name)}</a>`).join('')}` : '');
+        // トラブル課題は扱う技術が原因の答えになるので、完了するまで畳む
+        return lab.type === 'trouble' && !labP(lab.id).done ? `<details class="spoiler"><summary>この課題で扱う技術（原因の答えになります）</summary>${tags}</details>` : tags;
+      })()}</div>
       <div id="doneBanner"></div>
       <div class="lab-layout ${lab.cli ? '' : 'nocli'}">
         <div class="lab-left">
@@ -223,6 +227,26 @@
       };
       btn.querySelector('button').onclick = go;
       if (t.kind === 'input') inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    } else if (t.kind === 'locate') {
+      // 原因の箇所を答える。機器を選び、箇所（IF・設定）と内容を自分の言葉で書く。
+      // t.device: 正解の機器名（配列可）、t.where: 記述に含まれるべき語の正規表現（すべて一致で正解）
+      const devs = Object.keys(lab.cli.devices).filter(n => n !== 'ONSITE');
+      const sel = h(`<select class="txt"><option value="">機器を選択</option>${devs.map(n => `<option value="${esc(n)}">${esc(lab.cli.devices[n].label || n)}</option>`).join('')}</select>`);
+      const inp = h(`<input class="txt" placeholder="${esc(t.placeholder || '箇所と内容（例: Gi0/3 の description が台帳と違う）')}">`);
+      body.appendChild(h(`<div class="locate"></div>`)).append(sel, inp);
+      const btn = h(`<div class="row"><button class="primary">回答する</button></div>`);
+      body.appendChild(btn);
+      const go = () => {
+        const d = sel.value, v = inp.value.replace(/\s+/g, ' ').trim();
+        if (!d || !v) return;
+        const okDev = [].concat(t.device).includes(d);
+        const okWhere = (t.where || []).every(re => re.test(v));
+        if (okDev && okWhere) pass();
+        else if (!okDev) fail('原因の設定・状態がある機器が違います。症状が出ている範囲と、各機器の show の結果をもう一度見比べてください。');
+        else fail('機器は合っています。どの IF・設定が、どうなっているのかを具体的に書いてください。');
+      };
+      btn.querySelector('button').onclick = go;
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
     } else if (t.kind === 'fix') {
       const btn = h(`<div class="row"><button class="primary">修正・確認が完了したか判定</button></div>`);
       body.appendChild(btn);
@@ -309,7 +333,11 @@
     document.getElementById('termBody').addEventListener('click', () => { if (!window.getSelection().toString()) focusTerm(); });
     const co = document.getElementById('capOpen'); if (co) co.onclick = () => openCapture();
     const cl = document.getElementById('cmdlist');
-    if (lab.cli.hint !== false) {
+    if (lab.cli.hint !== false && lab.type === 'trouble' && lab.level >= 2) {
+      // Lv2 以上のトラブル課題は、どこを見るかも自分で決める。候補コマンドは畳んでおく
+      cl.innerHTML = `<details><summary class="section-title">よく使うコマンド（行き詰まったら開く）</summary><div id="cmdItems"></div></details><p class="small" style="margin:6px 0 0">機器ごとの全コマンドはターミナルで <code>help</code>。設定変更は <code>conf t</code> から実機と同様に投入します。</p>`;
+      drawCmdList();
+    } else if (lab.cli.hint !== false) {
       cl.innerHTML = `<div class="section-title">よく使うコマンド（クリックで入力欄へ）</div><div id="cmdItems"></div><p class="small" style="margin:6px 0 0">機器ごとの全コマンドはターミナルで <code>help</code>。設定変更は <code>conf t</code> から実機と同様に投入します。</p>`;
       drawCmdList();
     } else cl.style.display = 'none';

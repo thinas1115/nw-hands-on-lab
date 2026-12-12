@@ -58,7 +58,6 @@ SERVER  50 → /26 (62)     MGMT   20 → /27 (30)     WAN    2 → /30 (2)
     qa: [
       `<b>設問1（原因の特定）</b> 正解は「CORE-SW01 側のトランクで VLAN 30 が許可されていない」です。FLOOR2-SW の <code>show vlan brief</code> に VLAN 30 はあり、ポートにも voice vlan 30 が入っています。ネイティブ VLAN は両端 99 で一致しており、不一致なら CDP の native VLAN mismatch のログが出ます。CORE-SW01 には Vlan30 10.1.30.1 の SVI が up/up であります。`,
       `<b>設問2（既存 VLAN を止めずに復旧）</b> <code>switchport trunk allowed vlan add 30</code> が正解です。<code>allowed vlan 10,20,30,99</code> と全部書き直すのも結果は同じですが、書き間違えると既存 VLAN が切れるので、追加は add、削除は remove の差分コマンドを使います。確認は CORE-SW01 から 2F の電話（10.1.30.21）への ping と、<code>show mac address-table vlan 30</code> で電話の MAC が Gi1/0/2 で学習されたことで見ます。ping の 1 発目が落ちる（.!!!!）のは ARP 解決のためで、問題ありません。`,
-      `<b>設問3（再発防止）</b> 有効なのは「手順書に全文記載して add の有無をレビュー」「新 VLAN の end-to-end 疎通確認」「作業前後の show interfaces trunk の差分比較」です。<code>allowed vlan all</code> に統一すると追加漏れは起きなくなりますが、不要な VLAN のブロードキャストや STP の影響がすべてのトランクに広がり、障害の影響範囲も大きくなるので採りません。`,
     ],
     field: `<ol><li>「同じスイッチ内は通る、スイッチをまたぐと通らない」なら、まずスイッチ間（トランク）を疑います。</li>
 <li><code>show interfaces trunk</code> を両端で取り、「allowed」「allowed and active」「forwarding and not pruned」の 3 段を見ます。allowed にあって active にない場合は VLAN 自体が未作成、forwarding にない場合は STP でブロックされています。</li>

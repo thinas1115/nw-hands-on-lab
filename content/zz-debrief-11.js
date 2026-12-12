@@ -90,7 +90,6 @@ preempt delay minimum 60 → 起動後 60 秒は奪わない（OSPF・STP・ア�
     qa: [
       `<b>設問1（変更内容の特定）</b> 削除されたのは 30（SNMP）、40（TCP 9100）、60（telnet）の 3 行です。50（TCP 515 / LPR）は残っています。印刷ジョブが届かないのは、プリンタが RAW 印刷（9100）を使っているためです。`,
       `<b>設問2（必要な行だけ戻す）</b> <code>ip access-list extended VLAN30-IN</code> → <code>40 permit tcp 10.30.0.0 0.0.0.255 host 10.0.5.20 eq 9100</code> を元の番号で入れ、マッチ数が増えることを確認して保存します。番号を省略すると末尾（80）に入り、70 の deny の後ろになって効きません。SNMP（30）はプリンタの状態監視に使われている可能性があるので、印刷担当に確認するよう報告に書きます。`,
-      `<b>設問3（再発防止）</b> 正解は「削除前に各行のヒット数・ログを確認し、利用者に使用有無を確認する。事後の疎通確認も行う」です。行番号の付け直しは見た目の整理で、原因と関係ありません。昼間に作業しても、確認不足なら同じことが起きます。`,
     ],
     field: `<ol><li>全機器で archive と log config を有効にしておきます（<code>path</code>、<code>write-memory</code>、<code>time-period</code>、<code>log config</code> / <code>logging enable</code> / <code>hidekeys</code>）。</li>
 <li>「昨夜の作業のあとから」という申告では、まず archive log で変更内容を確認し、症状と結び付く変更を探します。</li>

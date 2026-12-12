@@ -78,7 +78,7 @@ rtt min/avg/max/mdev = 18.1/18.2/18.4/0.1 ms`,
   const pcMac = '3c:52:82:4a:11:07', prMac = '00:80:92:5c:33:a1', gwMac = '00:1e:7a:10:30:01';
   const dupIp = {
     id: 'capture-arp-duplicate-ip', stage: 9, level: 2, type: 'trouble', time: '25分',
-    title: '新しい PC が時々つながらない（IP アドレス重複を ARP で見つける）',
+    title: '新しい PC が数分おきにつながらなくなる（キャプチャで確認）',
     skills: ['ARP', 'IP アドレス重複', 'DHCP 除外範囲', 'パケットキャプチャ'],
     scenario: `
       <p>経理フロア（VLAN 30、10.30.0.0/24）に新しい PC（PC-ACC12）を設置したところ、「数分おきに通信が途切れる」と連絡がありました。同じ頃から、フロアの複合機でも「スキャンの送信が時々失敗する」という声が出ています。</p>
@@ -194,9 +194,13 @@ Vlan    Mac Address       Type        Ports
       }],
     },
     tasks: [
-      { kind: 'choice', title: 'キャプチャで原因を見る', q: '📡 キャプチャを取り、フィルタ <code>arp.src.proto_ipv4==10.30.0.25</code> で見てください。分かることは？',
-        options: ['10.30.0.25 として応答している MAC アドレスが 2 つある（PC と 00:80:92:5c:33:a1）', 'GW が ARP に応答していない', 'DHCP の Offer が返ってきていない', 'ARP が大量に出ていてループしている'],
-        answer: 0, hint: 'PC が IP を取った直後の Gratuitous ARP（自分の IP を問い合わせる ARP）への応答を見ます。',
+      { kind: 'input',
+        title: 'キャプチャで原因を見る',
+        q: '📡 キャプチャを取り、PC-ACC12 のアドレス 10.30.0.25 に関係する ARP を見てください。PC-ACC12 以外に、10.30.0.25 として応答している機器の MAC アドレスを答えてください。',
+        accept: [/00[:\-]?80[:\-]?92[:\-]?5c[:\-]?33[:\-]?a1|0080\.925c\.33a1/i],
+        answerText: '00:80:92:5c:33:a1（PC-ACC12 とは別の機器が 10.30.0.25 を使っている）',
+        placeholder: '例: 00:11:22:33:44:55',
+        hint: 'PC が IP を取った直後の Gratuitous ARP（自分の IP を問い合わせる ARP）への応答を見ます。',
         explain: 'PC が IP 取得直後に出す Gratuitous ARP に、別の MAC（00:80:92 から始まる＝複合機メーカーの OUI）が応答しています。Wireshark は「duplicate use of 10.30.0.25 detected!」と表示します。' },
       { kind: 'multi', title: 'スイッチ側の裏付け', q: 'CORE-SW01 で確認できることをすべて選んでください。',
         options: ['<code>show ip arp 10.30.0.25</code> を繰り返すと MAC アドレスが入れ替わる', 'DUPADDR のログが出ている', 'DHCP は 10.30.0.25 を PC-ACC12 に割り当てている', 'DHCP の除外範囲に 10.30.0.25 が含まれている'],
@@ -212,7 +216,7 @@ Vlan    Mac Address       Type        Ports
   const r1Mac = '00:1e:7a:a0:00:01', r2Mac = '50:0f:80:b2:11:02';
   const ospfHello = {
     id: 'capture-ospf-hello', stage: 9, level: 2, type: 'trouble', time: '25分',
-    title: 'ルータ交換後に OSPF のネイバーが上がらない（Hello をキャプチャで確認）',
+    title: 'ルータ交換後に OSPF のネイバーが上がらない（キャプチャで確認）',
     skills: ['OSPF ネイバー', 'Hello/Dead タイマー', 'パケットキャプチャ'],
     scenario: `
       <p>拠点 BR07 のルータを新機種 BR-RT07 に交換しました。設定は他拠点のテンプレートを元に作成しています。交換後、本社側 HQ-RT02 との OSPF ネイバーが確立せず、拠点の経路が本社に載りません。</p>
@@ -309,7 +313,7 @@ end`,
   const mtuModel = (s) => ({ mbps: 50, rtt: 12, server: 'FILE-SRV02', pmtuBlackhole: s.applied.has('mss') ? null : 1400, mss: s.applied.has('mss') ? 1360 : undefined });
   const mtu = {
     id: 'capture-tcp-mtu-blackhole', stage: 9, level: 4, type: 'trouble', time: '40分',
-    title: 'VPN 経由で小さいページは開くのにファイル転送が止まる（MTU）',
+    title: 'VPN 経由で小さいページは開くのにファイル転送が止まる',
     skills: ['MTU / MSS', 'PMTUD', 'TCP 再送', 'パケットキャプチャ', 'iperf3', 'IPsec'],
     scenario: `
       <p>拠点 BR09 は、インターネット VPN（GRE over IPsec、トンネルの IP MTU 1400）で本社とつながっています。先週、本社のファイアウォール FW-HQ のポリシーを整理しました。その後から「社内 Web の一覧画面は出るが、添付ファイルのダウンロードやファイルサーバのコピーが途中で止まる」と連絡がありました。</p>
@@ -421,9 +425,13 @@ end`,
         options: ['3 ウェイハンドシェイクと TLS のハンドシェイク（小さいパケット）は成功している', 'サーバは 1460 バイトのセグメントを何度も再送しているが、PC 側には届いていない', 'PC 側には ICMP Fragmentation needed（type 3 code 4）が届いている', 'SYN で双方が通知している MSS は 1460'],
         answer: [0, 1, 3], hint: 'サーバ側で <code>tcp.analysis.retransmission</code>、PC 側で <code>tcp.len>1300</code> や <code>icmp</code> を試します。',
         explain: '小さいパケットは通り、大きいパケットだけが消えるのが MTU 問題の典型です。ダウンロード方向では、サーバが送る DF ビット付きの 1500 バイトのパケットが本社側 HQ-VPN のトンネル（IP MTU 1400）に入らず、そこで捨てられます。PC 側には ICMP も届いていません。' },
-      { kind: 'choice', title: '原因', q: 'PMTUD（経路 MTU 探索）が働かない理由として、各機器のログから分かるのは？',
-        options: ['トンネルの ip mtu が 1400 だから', 'トンネル入口が返す ICMP Fragmentation needed を、FW-HQ が先週の整理で拒否するようになった', 'IPsec の鍵交換が失敗している', 'PC の NIC の MTU が 1500 だから'],
-        answer: 1, hint: '<code>show logging | include icmp</code>（FW-HQ）',
+      { kind: 'locate',
+        title: '原因の特定',
+        q: 'PMTUD（経路 MTU 探索）が働かない理由について、各機器のログを調べ、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
+        device: 'FW-HQ',
+        where: [/icmp|fragment|フラグメント|type ?3|unreachable|到達不能/i],
+        answerText: 'トンネル入口が返す ICMP Fragmentation needed を、FW-HQ が先週の整理で拒否するようになった',
+        hint: '<code>show logging | include icmp</code>（FW-HQ）',
         explain: 'ルータは「入らないので MTU を下げて送り直して」という ICMP type 3 code 4 を返しますが、FW がそれを捨てるので、サーバは同じサイズで再送を続けます（PMTU ブラックホール）。' },
       { kind: 'input', title: 'iperf3 で影響を見る', q: 'FILE-SRV02 で <code>iperf3 -s</code> を起動し、PC-BR09 から <code>iperf3 -c 10.0.0.70</code> を実行してください。sender の Bitrate はどうなりましたか？（数値と単位、例: 12 Kbits/sec）',
         placeholder: '例: 12 Kbits/sec', check: v => /kbit|kbps|^\s*[0-9.]+\s*k/i.test(v) || /^0(\.0+)?\s*(m|bit)/i.test(v) || 'ほぼ流れていない（Kbits/sec の桁）はずです。単位まで入力してください。',

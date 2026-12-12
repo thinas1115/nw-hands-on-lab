@@ -28,7 +28,6 @@ NW.setDebriefs({
     qa: [
       `<b>設問1（状況の確認）</b> 正しいのは「psecure-violation で err-disabled」「sticky の MAC は旧 PC のもの」「代替機の MAC が 2 台目として違反」です。ケーブル断なら Status は notconnect で、ログに PSECURE は出ません。`,
       `<b>設問2（復旧）</b> <code>clear port-security sticky interface Gi0/7</code> で旧 MAC を消し、Gi0/7 を shutdown → no shutdown で err-disabled から戻します。代替機の MAC が新たに sticky で登録され、Secure-up になります。sticky の MAC は running-config に入るので、<code>write memory</code> しないと再起動後に旧 MAC に戻ります。Port Security 自体を外すのは、経理部のポートに何でもつなげる状態にするので不可です。`,
-      `<b>設問3（運用の改善）</b> 正解は「端末交換の手順に旧 MAC の削除と新 MAC の登録を入れる」です。Port Security をやめる、Maximum を 100 にする、はどちらも制限の意味がなくなります。errdisable recovery の自動復旧は、旧 MAC が残っている限り違反と復旧を繰り返すだけです。台数が多い職場なら 802.1X への移行を検討します。`,
     ],
     field: `<ol><li>「リンクランプが点かない」と聞いたら、ケーブルより先に <code>show interfaces status err-disabled</code> を見ます。Reason 列で原因が分かります（psecure-violation、bpduguard、link-flap、udld など）。</li>
 <li>psecure なら <code>show port-security interface</code> と <code>show port-security address</code> で、登録済み MAC と違反した MAC を確認します。違反した MAC が本当に正規の代替機か（キッティング記録と照合）を確かめてから登録を消します。</li>
