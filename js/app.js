@@ -177,7 +177,9 @@
   function renderTask(t, i) {
     const { lab } = current; const lp = labP(lab.id);
     const st = lp.tasks[i];
-    const el = h(`<div class="task ${st ? 'ok' : ''}" data-i="${i}"><div class="qhead"><span class="qnum">${st ? '✓' : i + 1}</span><span>${t.title || ''}</span></div><div class="q">${t.q}</div><div class="body"></div><div class="fbbox"></div></div>`);
+    // t.reveal: 時間とともに情報が増える課題。前の設問に答えるまで中身を隠す（値は表示する時刻）
+    const locked = t.reveal && i > 0 && !lp.tasks[i - 1];
+    const el = h(`<div class="task ${st ? 'ok' : ''}${locked ? ' locked' : ''}" data-i="${i}"><div class="qhead"><span class="qnum">${st ? '✓' : i + 1}</span>${t.reveal ? `<span class="tstamp">${esc(t.reveal)}</span>` : ''}<span>${t.title || ''}</span></div>${t.reveal ? `<div class="locknote small">前の設問に答えると、${esc(t.reveal)} の状況が届きます。</div>` : ''}<div class="q">${t.q}</div><div class="body"></div><div class="fbbox"></div></div>`);
     const body = el.querySelector('.body'), fbbox = el.querySelector('.fbbox');
     let attempts = 0;
     const showExplain = (kind) => {
@@ -197,7 +199,7 @@
         fbbox.appendChild(b);
       }
     };
-    const markOk = () => { el.classList.add('ok'); el.querySelector('.qnum').textContent = '✓'; updateDone(); };
+    const markOk = () => { el.classList.add('ok'); el.querySelector('.qnum').textContent = '✓'; const nx = el.nextElementSibling; if (nx) nx.classList.remove('locked'); updateDone(); };
     const pass = () => { lp.tasks[i] = 'ok'; save(); markOk(); showExplain('ok'); };
 
     if (t.kind === 'choice' || t.kind === 'multi') {

@@ -164,6 +164,8 @@
     'bgp-second-isp-no-advert': ['rt-bgp-peer', 'rt-bgp-policy', 'ts-complex'],
     'fw-asymmetric-return': ['sec-fw', 'rt-principle', 'ts-logs'],
     'ops-incident-report': ['ts-logs', 'svc-qos', 'ops-change'],
+    'ops-major-incident-command': ['ts-complex', 'l2-stp', 'ops-change'],
+    'design-wan-proposal-decision': ['req-nfr', 'mig-design', 'sec-vpn'],
     'ops-branch-build': ['l2-vlan', 'l2-trunk', 'svc-dhcp', 'rt-ospf-adj', 'sec-nat', 'test-coverage'],
   };
   NW.drillSkills = { subnet: ['ip-subnet'], hosts: ['ip-subnet'], wildcard: ['sec-acl', 'ip-subnet'], summary: ['ip-plan', 'rt-ospf-design'], lpm: ['rt-principle'], acl: ['sec-acl'], optloss: ['l1-media'] };
