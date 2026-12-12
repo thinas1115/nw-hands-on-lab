@@ -205,3 +205,7 @@ details.fig[open] > summary { border-bottom: 1px solid #e2e8f0; }
 @media (max-width: 700px) { .locate { grid-template-columns: 1fr; } }
 details > summary.section-title { cursor: pointer; }
 .spoiler { display: inline-block; } .spoiler > summary { cursor: pointer; color: var(--muted, #667); }
+.task .tstamp{font:600 12px/1 ui-monospace,monospace;background:#1f2937;color:#fff;border-radius:4px;padding:3px 6px;margin-right:6px}
+.task .locknote{display:none}
+.task.locked .locknote{display:block;color:#6b7280;padding:6px 0}
+.task.locked .q,.task.locked .body,.task.locked .fbbox{display:none}
