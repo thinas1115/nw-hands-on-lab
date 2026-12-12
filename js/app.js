@@ -1,0 +1,547 @@
+(function () {
+  const $app = document.getElementById('app');
+  const KEY = 'nwportal.progress.v1';
+  let P = load();
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || { labs: {}, drills: {} }; } catch (e) { return { labs: {}, drills: {} }; } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} updateMini(); }
+  function labP(id) { return P.labs[id] || (P.labs[id] = { tasks: {}, done: false }); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  function h(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; }
+  function updateMini() {
+    const n = NW.labs.length, d = NW.labs.filter(l => P.labs[l.id] && P.labs[l.id].done).length;
+    document.getElementById('progressMini').textContent = `完了 ${d} / ${n} 課題`;
+  }
+  function badge(type) { const t = NW.types[type]; return `<span class="badge ${t.cls}">${t.label}</span>`; }
+  function lvBadge(lv) { const d = NW.levels[lv]; return `<span class="badge lv" title="${d ? `Lv${lv} ${d.name}（${d.years}）: ${d.image}` : ''}">Lv${lv}</span>`; }
+
+  // ---------- Home ----------
+  function renderHome() {
+    const total = NW.labs.length, done = NW.labs.filter(l => P.labs[l.id]?.done).length;
+    let html = `<h1>ネットワーク実務ハンズオン</h1>
+      <p class="lead">実際の現場で起こる条件のもとで「設計」「試験」「トラブルシュート」を行い、NW エンジニアの実務で必要な判断を練習するためのポータルです。
+      Stage 1 から順に進めるのがおすすめです。CLI はブラウザ内のシミュレータで動作します（IOS 風コマンド）。</p>
+      <div class="card" style="margin-bottom:22px">
+        <b>全体進捗</b> <span class="bar" style="width:240px"><i style="width:${total ? done / total * 100 : 0}%"></i></span>
+        <span class="small">${done} / ${total} 課題完了</span>
+        <div class="small" style="margin-top:6px">レベル: ${Object.entries(NW.levels).map(([k, v]) => `<b>Lv${k}</b> ${esc(v.name)}（${esc(v.years)}）`).join('　')}　<a href="#/guide">定義を見る</a></div>
+        <span class="small" style="margin-left:18px">${badge('design')} 要件から構成・設定値を決める　${badge('test')} 試験項目・期待値・手順の妥当性を判断する　${badge('trouble')} 症状から原因を特定し、修正・確認まで行う</span>
+      </div>`;
+    // 絞り込み（Lv・種別・進捗、複数選択可。選択なし = すべて）
+    const F = P.filter || (P.filter = { lv: [], type: [], st: [] });
+    const match = l => (!F.lv.length || F.lv.includes(l.level)) && (!F.type.length || F.type.includes(l.type)) &&
+      (!F.st.length || F.st.includes(P.labs[l.id]?.done ? 'done' : 'todo'));
+    const cnt = (k, v) => NW.labs.filter(l => (k === 'lv' ? l.level === v : k === 'type' ? l.type === v : (P.labs[l.id]?.done ? 'done' : 'todo') === v)).length;
+    const chip = (k, v, label) => `<button class="chip ${F[k].includes(v) ? 'on' : ''}" data-k="${k}" data-v="${v}">${label} <span class="n">${cnt(k, v)}</span></button>`;
+    const shownLabs = NW.labs.filter(match);
+    html += `<div class="card filters"><b>絞り込み</b>
+      <span class="fgroup"><span class="small">Lv</span>${Object.keys(NW.levels).map(k => chip('lv', +k, 'Lv' + k)).join('')}</span>
+      <span class="fgroup"><span class="small">種別</span>${Object.keys(NW.types).map(k => chip('type', k, NW.types[k].label)).join('')}</span>
+      <span class="fgroup"><span class="small">進捗</span>${chip('st', 'todo', '未完了')}${chip('st', 'done', '完了')}</span>
+      <span class="small">表示 ${shownLabs.length} / ${total} 課題</span>
+      ${F.lv.length || F.type.length || F.st.length ? '<button class="ghost" id="fclear">解除</button>' : ''}</div>`;
+    for (const st of NW.stages) {
+      const labs = NW.labs.filter(l => l.stage === st.id && match(l));
+      if (!labs.length) continue;
+      const d = labs.filter(l => P.labs[l.id]?.done).length;
+      html += `<section class="stage"><div class="stage-head"><h2>${esc(st.name)}</h2><span class="pct">${d}/${labs.length}</span></div>
+        <div class="small">${esc(st.desc)}</div><div class="lab-grid">`;
+      for (const l of labs) {
+        const isDone = P.labs[l.id]?.done;
+        html += `<a class="lab-card ${isDone ? 'done' : ''}" href="#/lab/${l.id}">
+          ${isDone ? '<span class="check">✓</span>' : ''}
+          ${badge(l.type)} ${lvBadge(l.level)} <span class="small">${l.time || ''}</span>
+          <div class="title">${esc(l.title)}</div>
+          <div class="meta">${(l.skills || []).map(s => `<span class="tag">${esc(s)}</span>`).join('')}</div></a>`;
+      }
+      html += `</div></section>`;
+    }
+    html += `<div class="row"><button class="ghost" id="resetAll">進捗をすべてリセット</button></div>`;
+    $app.innerHTML = html;
+    document.querySelectorAll('.filters .chip').forEach(b => b.onclick = () => {
+      const k = b.dataset.k, v = k === 'lv' ? +b.dataset.v : b.dataset.v;
+      F[k] = F[k].includes(v) ? F[k].filter(x => x !== v) : [...F[k], v]; save(); renderHome();
+    });
+    const fc = document.getElementById('fclear'); if (fc) fc.onclick = () => { P.filter = { lv: [], type: [], st: [] }; save(); renderHome(); };
+    document.getElementById('resetAll').onclick = () => { if (confirm('すべての進捗を消去します。よろしいですか？')) { P = { labs: {}, drills: {}, filter: P.filter }; save(); renderHome(); } };
+  }
+
+  // ---------- Lab ----------
+  let current = null; // {lab, sim, active}
+  function renderLab(id) {
+    const lab = NW.labs.find(l => l.id === id);
+    if (!lab) { $app.innerHTML = '<p>課題が見つかりません。</p>'; return; }
+    const lp = labP(id);
+    const sim = lab.cli ? new CLI.Sim(lab.cli, { change: () => { drawTerm(); refreshFixTasks(); } }) : null;
+    current = { lab, sim, active: lab.cli ? Object.keys(lab.cli.devices)[0] : null };
+    const idx = NW.labs.indexOf(lab);
+    const prev = NW.labs[idx - 1], next = NW.labs[idx + 1];
+    $app.innerHTML = `
+      <div class="small"><a href="#/">ロードマップ</a> › ${esc(NW.stages.find(s => s.id === lab.stage).name)}</div>
+      <h1>${badge(lab.type)} ${lvBadge(lab.level)} ${esc(lab.title)}</h1>
+      ${NW.levels[lab.level] ? `<div class="small lv-note">Lv${lab.level} の目安: ${esc(NW.levels[lab.level].name)}（${esc(NW.levels[lab.level].years)}）— ${esc(NW.levels[lab.level].image)} <a href="#/guide">レベル定義</a></div>` : ''}
+      <div class="small" style="margin-bottom:12px">${lab.time ? '目安 ' + lab.time + '　' : ''}${(lab.skills || []).map(s => `<span class="tag">${esc(s)}</span>`).join('')}
+        ${(lab.skillIds || []).length ? `<br>スキルマップ: ${lab.skillIds.map(id => `<a class="skill-link" href="#/skills/${id}">${esc(NW.skillIndex[id].area.name)} › ${esc(NW.skillIndex[id].name)}</a>`).join('')}` : ''}</div>
+      <div id="doneBanner"></div>
+      <div class="lab-layout ${lab.cli ? '' : 'nocli'}">
+        <div class="lab-left">
+          <div class="card scenario"><div class="section-title">状況</div>${lab.scenario}
+            ${topoBlock(lab)}
+            ${lab.material || ''}
+          </div>
+          <div class="card"><div class="section-title">課題</div><div id="tasks"></div></div>
+          <div class="card debrief" id="debrief" style="display:none"></div>
+          <div class="row" style="justify-content:space-between">
+            <span>${prev ? `<a href="#/lab/${prev.id}">← ${esc(prev.title)}</a>` : ''}</span>
+            <span>${next ? `<a href="#/lab/${next.id}">${esc(next.title)} →</a>` : ''}</span>
+          </div>
+          <div class="row"><button class="ghost" id="resetLab">この課題の進捗をリセット</button></div>
+        </div>
+        ${lab.cli ? `<div class="lab-right"><div class="term"><div class="term-tabs" id="termTabs"></div>
+          <div class="term-body" id="termBody"></div>
+          <div class="term-foot"><span>Tab: 補完 / ↑↓: 履歴 / help: コマンド一覧</span><span style="margin-left:auto"></span>
+          ${lab.capture ? '<button id="capOpen" title="Wireshark 風のパケットキャプチャを開く">📡 キャプチャ</button>' : ''}<button id="termReset">機器状態を初期化</button></div></div>
+          <div class="cmdlist card" id="cmdlist"></div></div>` : ''}
+      </div>`;
+    renderTasks();
+    setupTopo(lab);
+    if (lab.cli) setupTerm();
+    document.getElementById('resetLab').onclick = () => { delete P.labs[id]; save(); renderLab(id); };
+    updateDone();
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- 構成図 (nwdsl) ----------
+  function topoBlock(lab) {
+    const t = (window.NW_TOPOLOGIES || {})[lab.id];
+    if (!t) return lab.topology ? `<div class="section-title" style="margin-top:12px">構成</div><pre class="topo">${esc(lab.topology)}</pre>` : '';
+    return `<div class="section-title" style="margin-top:12px">構成図</div>
+      <div class="topo-box">
+        <div class="topo-tabs">${t.views.map((v, i) => `<button data-v="${i}" class="${i ? '' : 'active'}">${esc(v.title)}</button>`).join('')}
+          <span style="margin-left:auto"></span><button class="topo-zoom" title="拡大表示">⤢ 拡大</button></div>
+        <div class="topo-svg">${t.views[0].svg}</div>
+      </div>
+      <details class="topo-more"><summary>nwdsl ソース（この構成図の記述）</summary><pre class="topo">${esc(t.source)}</pre></details>
+      ${lab.topology ? `<details class="topo-more"><summary>テキスト版の構成</summary><pre class="topo">${esc(lab.topology)}</pre></details>` : ''}`;
+  }
+  function setupTopo(lab) {
+    const t = (window.NW_TOPOLOGIES || {})[lab.id]; if (!t) return;
+    const box = document.querySelector('.topo-box'); if (!box) return;
+    let cur = 0;
+    box.querySelectorAll('.topo-tabs button[data-v]').forEach(b => b.onclick = () => {
+      cur = +b.dataset.v;
+      box.querySelectorAll('.topo-tabs button[data-v]').forEach(x => x.classList.toggle('active', x === b));
+      box.querySelector('.topo-svg').innerHTML = t.views[cur].svg;
+    });
+    box.querySelector('.topo-zoom').onclick = () => {
+      const m = h(`<div class="modal"><div class="modal-inner"><div class="row" style="margin:0 0 8px"><b>${esc(t.views[cur].title)}</b><span style="margin-left:auto"></span><button>閉じる (Esc)</button></div><div class="modal-svg">${t.views[cur].svg}</div></div></div>`);
+      const close = () => { m.remove(); document.removeEventListener('keydown', onKey); };
+      const onKey = e => { if (e.key === 'Escape') close(); };
+      m.querySelector('button').onclick = close;
+      m.onclick = e => { if (e.target === m) close(); };
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(m);
+    };
+  }
+
+  function taskOk(lab, i) { const t = labP(lab.id).tasks[i]; return t === 'ok' || t === 'shown'; }
+  function updateDone() {
+    const { lab } = current; const lp = labP(lab.id);
+    const all = lab.tasks.every((_, i) => taskOk(lab, i));
+    if (all && !lp.done) { lp.done = true; save(); }
+    const b = document.getElementById('doneBanner');
+    b.innerHTML = lp.done ? `<div class="done-banner">✓ この課題は完了です。下の「解説」で実務上のポイントを確認しましょう。</div>` : '';
+    const db = document.getElementById('debrief');
+    if (lab.debrief) {
+      db.style.display = '';
+      db.innerHTML = lp.done || lp.debriefOpen ? `<div class="section-title">解説・実務ポイント</div>${lab.debrief}`
+        : `<div class="section-title">解説・実務ポイント</div><p class="small">すべての課題を完了すると表示されます。</p><button id="openDebrief" class="ghost">ネタバレを承知で今すぐ見る</button>`;
+      const ob = document.getElementById('openDebrief');
+      if (ob) ob.onclick = () => { lp.debriefOpen = true; save(); updateDone(); };
+    }
+  }
+
+  function renderTasks() {
+    const { lab } = current; const box = document.getElementById('tasks'); box.innerHTML = '';
+    lab.tasks.forEach((t, i) => box.appendChild(renderTask(t, i)));
+  }
+  function answerText(t) {
+    if (t.answerText) return t.answerText;
+    if (t.kind === 'choice') return t.options[t.answer];
+    if (t.kind === 'multi') return t.answer.map(a => t.options[a]).join(' / ');
+    return '';
+  }
+  function renderTask(t, i) {
+    const { lab } = current; const lp = labP(lab.id);
+    const st = lp.tasks[i];
+    const el = h(`<div class="task ${st ? 'ok' : ''}" data-i="${i}"><div class="qhead"><span class="qnum">${st ? '✓' : i + 1}</span><span>${t.title || ''}</span></div><div class="q">${t.q}</div><div class="body"></div><div class="fbbox"></div></div>`);
+    const body = el.querySelector('.body'), fbbox = el.querySelector('.fbbox');
+    let attempts = 0;
+    const showExplain = (kind) => {
+      fbbox.innerHTML = '';
+      if (kind === 'ok') fbbox.appendChild(h(`<div class="fb ok">正解です。</div>`));
+      if (kind === 'shown') fbbox.appendChild(h(`<div class="fb info">模範解答: ${esc(answerText(t)) || '（下の解説を参照）'}</div>`));
+      if (t.explain) fbbox.appendChild(h(`<div class="explain">${t.explain}</div>`));
+    };
+    const fail = (msg) => {
+      attempts++;
+      fbbox.innerHTML = '';
+      fbbox.appendChild(h(`<div class="fb ng">${msg || '不正解です。もう一度考えてみましょう。'}</div>`));
+      if (t.hint && attempts >= 1) fbbox.appendChild(h(`<div class="hint">💡 ヒント: ${t.hint}</div>`));
+      if (attempts >= 2 && t.kind !== 'fix') {
+        const b = h(`<button class="ghost">答えと解説を見る</button>`);
+        b.onclick = () => { lp.tasks[i] = 'shown'; save(); markOk(); showExplain('shown'); };
+        fbbox.appendChild(b);
+      }
+    };
+    const markOk = () => { el.classList.add('ok'); el.querySelector('.qnum').textContent = '✓'; updateDone(); };
+    const pass = () => { lp.tasks[i] = 'ok'; save(); markOk(); showExplain('ok'); };
+
+    if (t.kind === 'choice' || t.kind === 'multi') {
+      const type = t.kind === 'choice' ? 'radio' : 'checkbox';
+      const opts = h(`<div class="opts">${t.options.map((o, k) => `<label><input type="${type}" name="t${i}" value="${k}">${o}</label>`).join('')}</div>`);
+      body.appendChild(opts);
+      const btn = h(`<div class="row"><button class="primary">回答する</button>${t.kind === 'multi' ? '<span class="small">当てはまるものをすべて選択</span>' : ''}</div>`);
+      body.appendChild(btn);
+      btn.querySelector('button').onclick = () => {
+        const sel = [...opts.querySelectorAll('input:checked')].map(x => +x.value);
+        if (!sel.length) return;
+        const ok = t.kind === 'choice' ? sel[0] === t.answer : (sel.length === t.answer.length && t.answer.every(a => sel.includes(a)));
+        if (ok) pass(); else fail(t.kind === 'multi' ? '選択の組み合わせが違います（過不足あり）。' : (t.wrong && t.wrong[sel[0]]) || null);
+      };
+    } else if (t.kind === 'input' || t.kind === 'text') {
+      const inp = t.kind === 'input' ? h(`<input class="txt mono" placeholder="${esc(t.placeholder || '')}">`) : h(`<textarea class="txt" placeholder="${esc(t.placeholder || '')}"></textarea>`);
+      if (t.initial) inp.value = t.initial;
+      body.appendChild(inp);
+      const btn = h(`<div class="row"><button class="primary">回答する</button></div>`);
+      body.appendChild(btn);
+      const go = () => {
+        const v = inp.value.trim(); if (!v) return;
+        let res;
+        if (t.check) res = t.check(v);
+        else res = (t.accept || []).some(re => re.test(t.kind === 'input' ? v.replace(/\s+/g, ' ').trim() : v)) ? true : null;
+        if (res === true || (res && res.ok)) pass(); else fail(typeof res === 'string' ? res : res && res.msg);
+      };
+      btn.querySelector('button').onclick = go;
+      if (t.kind === 'input') inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    } else if (t.kind === 'fix') {
+      const btn = h(`<div class="row"><button class="primary">修正・確認が完了したか判定</button></div>`);
+      body.appendChild(btn);
+      btn.querySelector('button').onclick = () => {
+        const sim = current.sim;
+        if (!t.fixes.every(id => sim.applied.has(id))) return fail(t.failMsg || 'まだ事象が解消していません。原因箇所の設定を見直してください（show コマンドで現状を確認しましょう）。');
+        if (t.verify && !sim.verified(t.fixes, t.verify)) return fail(`設定は入りました。<b>修正後の正常性確認</b>がまだです：${t.verify.label}`);
+        if (t.save && !sim.savedAfter(t.save, t.fixes)) return fail(`正常性は確認できました。最後に <code>${esc(t.save)}</code> の設定を保存しましょう（再起動で消えます）。`);
+        if (t.noTrap && t.noTrap.some(x => sim.trapsHit.includes(x))) {
+          fbbox.innerHTML = ''; fbbox.appendChild(h(`<div class="fb info">修正は完了しましたが、途中で本番影響のある操作がありました（ターミナルの⚠参照）。解説を読んでおきましょう。</div>`));
+          lp.tasks[i] = 'ok'; save(); markOk(); if (t.explain) fbbox.appendChild(h(`<div class="explain">${t.explain}</div>`)); return;
+        }
+        pass();
+      };
+    } else if (t.kind === 'table') {
+      // 設計表の記入。t.cols: [{key,label,placeholder}], t.rows: [{label, fixed:{key:値}}], t.check(rows) -> true | {errors:{i:msg}, msg}
+      const tbl = h(`<table class="dtable"><tr><th>${esc(t.rowHead || '項目')}</th>${t.cols.map(c => `<th>${esc(c.label)}</th>`).join('')}<th class="small">採点メモ</th></tr>
+        ${t.rows.map((r, ri) => `<tr data-r="${ri}"><td>${r.label}</td>${t.cols.map(c => r.fixed && r.fixed[c.key] != null ? `<td class="mono">${esc(r.fixed[c.key])}</td>` : `<td><input class="txt mono" data-k="${c.key}" placeholder="${esc(c.placeholder || '')}"></td>`).join('')}<td class="err small"></td></tr>`).join('')}</table>`);
+      body.appendChild(tbl);
+      const btn = h(`<div class="row"><button class="primary">採点する</button></div>`);
+      body.appendChild(btn);
+      btn.querySelector('button').onclick = () => {
+        const rows = t.rows.map((r, ri) => { const o = Object.assign({}, r.fixed || {}); tbl.querySelectorAll(`tr[data-r="${ri}"] input`).forEach(x => o[x.dataset.k] = x.value.trim()); return o; });
+        if (rows.some((r, ri) => t.cols.some(c => !(t.rows[ri].fixed && t.rows[ri].fixed[c.key] != null) && !r[c.key]))) return fail('空欄があります。すべて埋めてから採点してください。');
+        const res = t.check(rows);
+        tbl.querySelectorAll('td.err').forEach(td => td.textContent = '');
+        if (res === true) return pass();
+        if (res && res.errors) for (const [ri, msg] of Object.entries(res.errors)) { const td = tbl.querySelector(`tr[data-r="${ri}"] td.err`); if (td) td.textContent = msg; }
+        fail(typeof res === 'string' ? res : (res && res.msg) || '赤字の行を見直してください。');
+      };
+    } else if (t.kind === 'order') {
+      // 手順の並べ替え。t.items は正しい順序。表示は決まった順に並べ替える
+      const n = t.items.length;
+      let ord = t.items.map((_, k) => k).sort((a, b) => ((a * 7 + 3) % n) - ((b * 7 + 3) % n));
+      if (ord.every((v, k) => v === k)) ord.reverse();
+      const list = h(`<ol class="olist"></ol>`);
+      const draw = () => {
+        list.innerHTML = ord.map((k, pos) => `<li><span>${t.items[k]}</span><span class="ob"><button data-u="${pos}" ${pos ? '' : 'disabled'}>↑</button><button data-d="${pos}" ${pos < n - 1 ? '' : 'disabled'}>↓</button></span></li>`).join('');
+        list.querySelectorAll('button').forEach(b => b.onclick = () => {
+          const p = +(b.dataset.u ?? b.dataset.d), q = b.dataset.u != null ? p - 1 : p + 1;
+          [ord[p], ord[q]] = [ord[q], ord[p]]; draw();
+        });
+      };
+      draw(); body.appendChild(list);
+      const btn = h(`<div class="row"><button class="primary">この順序で回答する</button></div>`);
+      body.appendChild(btn);
+      btn.querySelector('button').onclick = () => {
+        const right = ord.filter((v, k) => v === k).length;
+        if (right === n) pass(); else fail(`${n} 手順中 ${right} 手順が正しい位置です。前後関係（何が終わらないと次に進めないか）を見直してください。`);
+      };
+    } else if (t.kind === 'design') {
+      // 記述式の設計。観点ごとのキーワードで自動判定し、模範解答と観点を比較する
+      const ta = h(`<textarea class="txt design" placeholder="${esc(t.placeholder || '設計内容を箇条書きで記入')}"></textarea>`);
+      body.appendChild(ta);
+      const btn = h(`<div class="row"><button class="primary">提出して模範解答と比較</button><span class="small">観点の ${Math.round((t.pass || 0.6) * 100)}% 以上で合格</span></div>`);
+      body.appendChild(btn);
+      const area = h(`<div></div>`); body.appendChild(area);
+      btn.querySelector('button').onclick = () => {
+        const v = ta.value.trim(); if (v.length < 10) return fail('もう少し具体的に記入してください。');
+        const hit = t.points.map(pt => pt.kw.test(v));
+        area.innerHTML = `<div class="vp"><div class="section-title">観点との比較（自動判定。記述していたのに判定されなかった観点は自分でチェック）</div>
+          ${t.points.map((pt, k) => `<label class="${hit[k] ? 'hit' : ''}"><input type="checkbox" ${hit[k] ? 'checked' : ''} data-k="${k}"> <b>${esc(pt.label)}</b>${pt.note ? `<span class="small"> — ${pt.note}</span>` : ''}</label>`).join('')}
+          <div class="row"><button class="primary" id="vpok${i}">判定する</button></div></div>
+          <div class="explain"><b>模範解答</b>${t.model}</div>`;
+        area.querySelector(`#vpok${i}`).onclick = () => {
+          const n = area.querySelectorAll('.vp input:checked').length;
+          if (n / t.points.length >= (t.pass || 0.6)) pass();
+          else fail(`観点 ${t.points.length} 個中 ${n} 個です。模範解答を参考に、抜けている観点を追記して再提出してください。`);
+        };
+      };
+    }
+    if (st) showExplain(st);
+    return el;
+  }
+  function refreshFixTasks() {}
+
+  // ---------- Terminal ----------
+  function setupTerm() {
+    const { lab, sim } = current;
+    const tabs = document.getElementById('termTabs');
+    tabs.innerHTML = Object.keys(lab.cli.devices).map(n => `<button data-d="${n}">${esc(lab.cli.devices[n].label || n)}</button>`).join('');
+    tabs.querySelectorAll('button').forEach(b => b.onclick = () => { current.active = b.dataset.d; drawTerm(); focusTerm(); });
+    document.getElementById('termReset').onclick = () => { if (confirm('全機器の状態とターミナル履歴を初期化します。')) { const keep = current.active; renderLab(lab.id); current.active = keep; drawTerm(); } };
+    document.getElementById('termBody').addEventListener('click', () => { if (!window.getSelection().toString()) focusTerm(); });
+    const co = document.getElementById('capOpen'); if (co) co.onclick = () => openCapture();
+    const cl = document.getElementById('cmdlist');
+    if (lab.cli.hint !== false) {
+      cl.innerHTML = `<div class="section-title">よく使うコマンド（クリックで入力欄へ）</div><div id="cmdItems"></div><p class="small" style="margin:6px 0 0">機器ごとの全コマンドはターミナルで <code>help</code>。設定変更は <code>conf t</code> から実機と同様に投入します。</p>`;
+      drawCmdList();
+    } else cl.style.display = 'none';
+    drawTerm();
+  }
+  function drawCmdList() {
+    const { lab } = current; const box = document.getElementById('cmdItems'); if (!box) return;
+    const d = lab.cli.devices[current.active];
+    const list = d.suggest || Object.keys(d.outputs || {}).filter(k => !/^ping|^traceroute|^tracert/.test(k)).slice(0, 12);
+    box.innerHTML = list.map(c => `<code>${esc(c)}</code>`).join('');
+    box.querySelectorAll('code').forEach(c => c.onclick = () => { const i = document.querySelector('#termBody input'); if (i) { i.value = c.textContent; i.focus(); } });
+  }
+  function focusTerm() { const i = document.querySelector('#termBody input'); if (i) i.focus({ preventScroll: true }); }
+  function drawTerm() {
+    const { sim } = current; const name = current.active; const D = sim.dev[name];
+    document.querySelectorAll('#termTabs button').forEach(b => b.classList.toggle('active', b.dataset.d === name));
+    const body = document.getElementById('termBody');
+    const keepVal = body.querySelector('input')?.value || '';
+    body.innerHTML = D.buf.map(x => `<div class="${x.cls}">${esc(x.text)}</div>`).join('') +
+      `<div class="term-line"><span class="pr">${esc(sim.prompt(name))}</span><input spellcheck="false" autocomplete="off" autocapitalize="off"></div>`;
+    const inp = body.querySelector('input');
+    inp.value = keepVal;
+    let hi = D.hist.length;
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { const v = inp.value; inp.value = ''; sim.exec(name, v); focusTerm(); }
+      else if (e.key === 'ArrowUp') { if (hi > 0) { hi--; inp.value = D.hist[hi]; } e.preventDefault(); }
+      else if (e.key === 'ArrowDown') { if (hi < D.hist.length - 1) { hi++; inp.value = D.hist[hi]; } else { hi = D.hist.length; inp.value = ''; } e.preventDefault(); }
+      else if (e.key === 'Tab') { e.preventDefault(); const c = sim.complete(name, inp.value); if (c) inp.value = c; }
+      else if (e.key === 'z' && e.ctrlKey) { e.preventDefault(); sim.exec(name, 'end'); focusTerm(); }
+    });
+    body.scrollTop = body.scrollHeight;
+    drawCmdList();
+  }
+
+
+  // ---------- パケットキャプチャ (Wireshark 風) ----------
+  function openCapture() {
+    const { lab, sim } = current; const C = lab.capture;
+    const st = current.cap || (current.cap = { point: C.points[0].id, filter: '', pkts: null, sel: null });
+    const m = h(`<div class="modal"><div class="modal-inner cap">
+      <div class="cap-bar"><b>📡 パケットキャプチャ</b>
+        <select id="capPoint">${C.points.map(p => `<option value="${p.id}" ${p.id === st.point ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select>
+        <button class="primary" id="capStart">キャプチャ開始</button>
+        <span style="margin-left:auto"></span><button id="capClose">閉じる (Esc)</button></div>
+      <div class="small" id="capDesc"></div>
+      <div class="cap-filter"><input id="capF" class="mono" placeholder="表示フィルタ（例: dhcp / tcp.analysis.retransmission / ip.addr==10.1.1.0/24 && !arp）" value="${esc(st.filter)}"><button id="capApply">適用</button><button id="capClr" class="ghost">クリア</button><span class="small" id="capCount"></span></div>
+      <div class="cap-list"><table><thead><tr><th>No.</th><th>Time</th><th>Source</th><th>Destination</th><th>Protocol</th><th>Length</th><th>Info</th></tr></thead><tbody id="capRows"></tbody></table></div>
+      <div class="cap-detail" id="capDetail"><span class="small">パケットを選択すると詳細を表示します。</span></div>
+      ${C.hint ? `<div class="small">💡 ${C.hint}</div>` : ''}
+    </div></div>`);
+    const $ = sel => m.querySelector(sel);
+    const close = () => { m.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    $('#capClose').onclick = close; m.onclick = e => { if (e.target === m) close(); };
+    document.addEventListener('keydown', onKey);
+    const desc = () => { const p = C.points.find(x => x.id === st.point); $('#capDesc').textContent = p.desc || ''; };
+    const cls = p => p.f['tcp.analysis.flags'] ? 'bad' : p.f['icmp.type'] === 3 || p.f['icmp.type'] === 11 ? 'icmperr' : p.f.arp ? 'arp' : p.f.dhcp ? 'dhcp' : p.f.dns ? 'dns' : p.f.ospf ? 'ospf' : p.f.icmp ? 'icmp' : p.f.tcp ? (p.f['tcp.flags.syn'] || p.f['tcp.flags.fin'] || p.f['tcp.flags.reset'] ? 'tcpsyn' : 'tcp') : p.f.udp ? 'udp' : '';
+    const tree = nodes => nodes.map(n => Array.isArray(n) ? `<details ${n.open !== false ? '' : ''}><summary>${esc(n[0])}</summary><div class="ct">${tree(n[1])}</div></details>` : `<div class="cl">${esc(n)}</div>`).join('');
+    const draw = () => {
+      const rows = $('#capRows');
+      if (!st.pkts) { rows.innerHTML = `<tr><td colspan="7" class="small">「キャプチャ開始」でこの地点を流れるパケットを取得します（取得時点の機器の状態が反映されます）。</td></tr>`; $('#capCount').textContent = ''; return; }
+      let fn; const fi = $('#capF');
+      try { fn = NW.tools.compileFilter(st.filter); fi.classList.remove('bad'); fi.classList.toggle('good', !!st.filter); }
+      catch (e) { fi.classList.add('bad'); fi.classList.remove('good'); $('#capCount').textContent = 'フィルタ構文エラー: ' + e.message; return; }
+      const shown = st.pkts.filter(fn);
+      $('#capCount').textContent = `表示: ${shown.length} / 取得: ${st.pkts.length}`;
+      rows.innerHTML = shown.map(p => `<tr data-n="${p.no}" class="${cls(p)} ${st.sel === p.no ? 'sel' : ''}"><td>${p.no}</td><td>${p.rel.toFixed(6)}</td><td>${esc(p.src)}</td><td>${esc(p.dst)}</td><td>${esc(p.proto)}</td><td>${p.len}</td><td>${esc(p.info)}</td></tr>`).join('') || `<tr><td colspan="7" class="small">フィルタに一致するパケットはありません。</td></tr>`;
+      rows.querySelectorAll('tr[data-n]').forEach(tr => tr.onclick = () => { st.sel = +tr.dataset.n; draw(); });
+      const p = st.pkts.find(x => x.no === st.sel);
+      $('#capDetail').innerHTML = p ? tree(p.tree) : '<span class="small">パケットを選択すると詳細を表示します。</span>';
+    };
+    const logUse = what => { sim.seq++; sim.log.push({ dev: 'capture', line: what, mode: 'capture', ctx: '', t: sim.seq }); sim.after(current.active); };
+    $('#capPoint').onchange = e => { st.point = e.target.value; st.pkts = null; st.sel = null; desc(); draw(); };
+    $('#capStart').onclick = () => {
+      const p = C.points.find(x => x.id === st.point);
+      const list = (p.packets(sim) || []).slice().sort((a, b) => a.t - b.t);
+      const t0 = list.length ? list[0].t : 0;
+      st.pkts = list.map((x, k) => Object.assign(x, { no: k + 1, rel: x.t - t0 }, { f: Object.assign(x.f, { 'frame.number': k + 1 }) }));
+      st.sel = null; logUse(`capture ${p.id}`); draw();
+    };
+    const apply = () => { st.filter = $('#capF').value.trim(); st.sel = null; draw(); if (st.pkts) logUse(`filter ${st.point} ${st.filter}`); };
+    $('#capApply').onclick = apply; $('#capF').addEventListener('keydown', e => { if (e.key === 'Enter') apply(); });
+    $('#capClr').onclick = () => { $('#capF').value = ''; apply(); };
+    document.body.appendChild(m); desc(); draw();
+  }
+
+  // ---------- Guide ----------
+  function renderParts() {
+    const F = NW.figs || {};
+    $app.innerHTML = `<h1>部品の図解</h1><p class="small">光モジュール・コネクタ・ケーブル・ランプなど、現場で触る部品の見た目と見分け方です。物理層の課題の本文からも開けます。</p>
+      ${Object.values(F).map(f => `<div class="card fig-card"><div class="section-title">${esc(f.title)}</div><div class="fig-body">${f.svg}</div></div>`).join('')}`;
+  }
+  function renderGuide() {
+    $app.innerHTML = `<h1>使い方</h1><div class="card scenario">
+      <h3>進め方</h3>
+      <ul><li>ロードマップの Stage 1 から順に進めると、前の Stage の内容を前提に次へ進める順番になっています。</li>
+      <li>各課題は「状況（実務のシナリオ）」→「課題」→「解説・実務ポイント」の順です。課題をすべて完了すると解説が開きます。</li>
+      <li>2回間違えると「答えと解説を見る」が出ます。見た場合も完了扱いになりますが、後日もう一度解き直すのがおすすめです（課題ページ下部でリセット可）。</li>
+      <li>進捗はこのブラウザの localStorage に保存されます。</li></ul>
+      <h3>CLI シミュレータ</h3>
+      <ul><li>Cisco IOS 風のコマンドで操作します。<code>sh ip int br</code> のような省略形、<span class="kbd">Tab</span> 補完、<span class="kbd">↑</span><span class="kbd">↓</span> 履歴、<code>| include</code> / <code>| section</code> / <code>| begin</code> フィルタが使えます。</li>
+      <li>show / ping などの確認コマンドは、課題ごとに用意された出力を返します。<code>help</code> でその機器で使えるコマンド一覧が出ます。</li>
+      <li>設定は <code>conf t</code> → <code>interface ...</code> → 設定 → <code>end</code> と実機同様に投入します。正しい修正が入ると、show や ping の結果が変化します。</li>
+      <li>トラブルシュート課題は「修正」だけでなく「修正後の確認」（ping や show での確認）と、指示がある場合は「設定保存」までで完了です。実務の作業と同じ流れです。</li>
+      <li>危険な操作（本番なら通信断を招くもの）を投入すると ⚠ で警告します。</li></ul>
+      <h3>測定・解析ツール</h3>
+      <p class="small">課題で用意された機器（Linux の試験機など）で使えます。結果は課題ごとの経路（帯域・RTT・LAG・QoS・MTU など）から計算するので、設定を直すと結果も変わります。数値は目安です。</p>
+      <ul><li><b>iperf3</b>: サーバ側で <code>iperf3 -s</code>、クライアント側で <code>iperf3 -c 宛先</code>。<code>-P 4</code>（並列）、<code>-w 64K</code>（ウィンドウ）、<code>-u -b 90M</code>（UDP）、<code>-R</code>（逆方向）、<code>-M 1360</code>（MSS）、<code>-t</code>（秒数）。1 本の TCP は「ウィンドウ ÷ RTT」が上限になる、LAG は 1 フローを分けない、といった実機と同じ傾向が出ます。</li>
+      <li><b>トラフィックジェネレータ（tgen）</b>: <code>tgen add voice rate=4M size=200 dscp=ef</code> でストリームを作り、<code>tgen run</code> で送信。<code>tgen show</code> / <code>tgen del 名前</code> / <code>tgen clear</code>。<code>tgen rfc2544</code> でフレームサイズごとのスループット試験。</li>
+      <li><b>パケットキャプチャ</b>: キャプチャ付きの課題では、ターミナル下の「📡 キャプチャ」から取得します。取得場所を選んで開始し、表示フィルタで絞り込みます。例: <code>arp</code>、<code>dhcp</code>、<code>tcp.analysis.retransmission</code>、<code>ip.addr==10.0.0.0/24 && !arp</code>、<code>ospf.hello.hello_interval!=10</code>、<code>tcp.len>1300</code>。行を選ぶと詳細ツリーが開きます。</li></ul>
+      <h3>回答の形式</h3>
+      <ul><li>選択式・複数選択・数値入力のほか、<b>表に記入</b>（行ごとに自動採点）、<b>並べ替え</b>（手順の順番）、<b>記述</b>（設計のまとめ。キーワードで観点を自動判定し、模範解答と見比べて足りない観点を自分でチェック）があります。</li>
+      <li>ロードマップは Lv・種別・進捗で絞り込めます（複数選択可）。</li></ul>
+      <h3 id="levels">レベル定義</h3>
+      <p class="small">各課題の Lv は「その課題を自力で解ける人が、現場でどの立場の担当者にあたるか」の目安です。経験年数は一般的な SIer・事業会社のネットワーク担当を想定した目安で、年数そのものより「任せられる業務」を基準にしています。</p>
+      <table class="lv-table"><tr><th>Lv</th><th>エンジニア像</th><th>できること</th><th>任せられる業務</th></tr>
+      ${Object.entries(NW.levels).map(([k, v]) => `<tr><td><span class="badge lv">Lv${k}</span></td><td><b>${esc(v.name)}</b><br><span class="small">${esc(v.years)}</span><br>${esc(v.image)}</td><td><ul>${v.can.map(x => `<li>${esc(x)}</li>`).join('')}</ul></td><td><ul>${v.job.map(x => `<li>${esc(x)}</li>`).join('')}</ul></td></tr>`).join('')}
+      </table>
+      <h3>計算ドリル</h3>
+      <ul><li>サブネット計算・ワイルドカード・経路集約・最長一致・ACL 評価を、ランダム出題で何度でも練習できます。設計・トラブルシュートで毎回使う計算です。</li>
+      <li>答え合わせの後に、通常の計算手順と「別解（暗算向け）」を表示します。例: /23 は /24 と比べて 24 − 23 = 1、2^1 = 2 が第3オクテットのブロックサイズ。</li></ul>
+      </div>`;
+  }
+
+  // ---------- Drills ----------
+  function renderDrills() {
+    const items = NW.drills.map(d => {
+      const s = P.drills[d.id] || { ok: 0, n: 0 };
+      return `<a class="lab-card" href="#/drill/${d.id}"><div class="title">${esc(d.name)}</div><div class="meta">${esc(d.desc)}</div><div class="small">正答 ${s.ok} / ${s.n}</div></a>`;
+    }).join('');
+    $app.innerHTML = `<h1>計算ドリル</h1><p class="lead">設計・切り分けの土台になる計算を、ランダム出題で反復練習します。暗算 or 紙で解くのがおすすめです。</p><div class="drill-grid">${items}</div>`;
+  }
+  function renderDrill(id) {
+    const d = NW.drills.find(x => x.id === id); if (!d) return renderDrills();
+    const q = d.gen();
+    const s = P.drills[id] || (P.drills[id] = { ok: 0, n: 0 });
+    $app.innerHTML = `<div class="small"><a href="#/drills">計算ドリル</a></div><h1>${esc(d.name)}</h1>
+      <div class="card"><div class="drill-q">${q.q}</div>
+      <div class="drill-fields">${q.fields.map((f, k) => `<label>${f.label}</label>${f.options ? `<select class="txt" data-k="${k}">${['', ...f.options].map(o => `<option>${esc(o)}</option>`).join('')}</select>` : `<input class="txt mono" data-k="${k}" placeholder="${esc(f.ph || '')}">`}`).join('')}</div>
+      <div class="row"><button class="primary" id="chk">答え合わせ</button><button id="nxt">次の問題</button><span class="small">正答 ${s.ok} / ${s.n}（Enter で答え合わせ）</span></div>
+      <div id="dfb"></div></div>`;
+    const inputs = [...$app.querySelectorAll('[data-k]')];
+    inputs[0].focus();
+    let checked = false;
+    const check = () => {
+      let all = true;
+      inputs.forEach((inp, k) => {
+        const f = q.fields[k];
+        const ok = (f.eq || ((a, b) => a.trim().toLowerCase().replace(/\s+/g, '') === String(b).toLowerCase().replace(/\s+/g, '')))(inp.value, f.answer);
+        inp.classList.toggle('ok', ok); inp.classList.toggle('ng', !ok); if (!ok) all = false;
+      });
+      if (!checked) { s.n++; if (all) s.ok++; save(); checked = true; }
+      document.getElementById('dfb').innerHTML = `<div class="fb ${all ? 'ok' : 'ng'}">${all ? '正解です。' : '誤りがあります。'}</div><div class="explain"><b>正答:</b> ${q.fields.map(f => `${f.label} = <code>${esc(f.answer)}</code>`).join('　')}<br>${q.explain || ''}</div>${q.alt ? `<div class="explain alt">${q.alt}</div>` : ''}`;
+    };
+    document.getElementById('chk').onclick = check;
+    document.getElementById('nxt').onclick = () => renderDrill(id);
+    $app.querySelectorAll('[data-k]').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { checked ? renderDrill(id) : check(); } }));
+  }
+
+  // ---------- Skill map ----------
+  const ST = {
+    done: { label: '習得済み', cls: 'st-done' },
+    partial: { label: '着手中', cls: 'st-partial' },
+    todo: { label: '未演習', cls: 'st-todo' },
+    none: { label: '演習なし', cls: 'st-none' },
+  };
+  function skillStatus(sk) {
+    const labs = NW.labs.filter(l => (l.skillIds || []).includes(sk.id));
+    const drills = NW.drills.filter(d => (NW.drillSkills[d.id] || []).includes(sk.id));
+    const done = labs.filter(l => P.labs[l.id]?.done).length;
+    const touched = labs.some(l => P.labs[l.id] && Object.keys(P.labs[l.id].tasks || {}).length) || drills.some(d => (P.drills[d.id]?.n || 0) > 0);
+    let st;
+    if (!labs.length && !drills.length) st = 'none';
+    else if (labs.length ? done === labs.length : drills.every(d => (P.drills[d.id]?.ok || 0) >= 10)) st = 'done';
+    else if (done || touched) st = 'partial';
+    else st = 'todo';
+    return { st, labs, drills, done };
+  }
+  function renderSkills(sel) {
+    const all = NW.skillmap.flatMap(a => a.skills);
+    const cnt = { done: 0, partial: 0, todo: 0, none: 0 };
+    const info = {};
+    for (const sk of all) { info[sk.id] = skillStatus(sk); cnt[info[sk.id].st]++; }
+    const pct = k => (cnt[k] / all.length * 100).toFixed(1);
+    const legend = Object.entries(ST).map(([k, v]) => `<span class="legend"><i class="${v.cls}"></i>${v.label} <b>${cnt[k]}</b></span>`).join('');
+    let html = `<h1>スキルマップ</h1>
+      <p class="lead">NW エンジニアに求められるスキルを ${NW.skillmap.length} 領域・${all.length} 項目に整理し、各演習・ドリルと対応付けています。演習を完了すると色が変わります。項目をクリックすると対応する演習が表示されます。</p>
+      <div class="card" style="margin-bottom:16px">
+        <div class="stack big">${['done', 'partial', 'todo', 'none'].map(k => `<i class="${ST[k].cls}" style="width:${pct(k)}%" title="${ST[k].label} ${cnt[k]}"></i>`).join('')}</div>
+        <div class="row" style="gap:18px">${legend}<span class="small">カバー率（演習が用意されている項目）: ${((all.length - cnt.none) / all.length * 100).toFixed(0)}%　習得率: ${(cnt.done / all.length * 100).toFixed(0)}%</span></div>
+      </div>
+      <div id="skillDetail"></div>
+      <div class="skill-grid">`;
+    for (const a of NW.skillmap) {
+      const c = { done: 0, partial: 0, todo: 0, none: 0 };
+      a.skills.forEach(sk => c[info[sk.id].st]++);
+      html += `<div class="card skill-area"><div class="skill-area-head"><b>${esc(a.name)}</b><span class="small">${c.done}/${a.skills.length}</span></div>
+        <div class="stack">${['done', 'partial', 'todo', 'none'].map(k => `<i class="${ST[k].cls}" style="width:${c[k] / a.skills.length * 100}%"></i>`).join('')}</div>
+        <div class="chips">${a.skills.map(sk => {
+          const i = info[sk.id];
+          const n = i.labs.length;
+          return `<button class="chip ${ST[i.st].cls}${sel === sk.id ? ' sel' : ''}" data-s="${sk.id}" title="${esc(sk.desc)}">${esc(sk.name)}<span>${n ? `${i.done}/${n}` : (i.drills.length ? 'ドリル' : '—')}</span></button>`;
+        }).join('')}</div></div>`;
+    }
+    html += `</div>`;
+    $app.innerHTML = html;
+    $app.querySelectorAll('.chip').forEach(b => b.onclick = () => { location.hash = '#/skills/' + b.dataset.s; });
+    if (sel && NW.skillIndex[sel]) {
+      const sk = NW.skillIndex[sel], i = info[sel];
+      const box = document.getElementById('skillDetail');
+      box.innerHTML = `<div class="card skill-detail"><div class="row" style="margin:0"><span class="badge ${ST[i.st].cls}">${ST[i.st].label}</span> <b>${esc(sk.area.name)} › ${esc(sk.name)}</b><span style="margin-left:auto"></span><a href="#/skills">閉じる</a></div>
+        <p class="small" style="margin:4px 0 8px">${esc(sk.desc)}</p>
+        ${i.labs.length ? `<div class="lab-grid">${i.labs.map(l => `<a class="lab-card ${P.labs[l.id]?.done ? 'done' : ''}" href="#/lab/${l.id}">${P.labs[l.id]?.done ? '<span class="check">✓</span>' : ''}${badge(l.type)} ${lvBadge(l.level)}<div class="title">${esc(l.title)}</div></a>`).join('')}</div>` : ''}
+        ${i.drills.length ? `<div class="small" style="margin-top:8px">関連ドリル: ${i.drills.map(d => `<a href="#/drill/${d.id}">${esc(d.name)}</a>（正答 ${P.drills[d.id]?.ok || 0}/${P.drills[d.id]?.n || 0}）`).join('　')}</div>` : ''}
+        ${!i.labs.length && !i.drills.length ? '<p class="small">このスキルに対応する演習はまだありません（今後の追加候補）。</p>' : ''}</div>`;
+      box.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  // ---------- Router ----------
+  function route() {
+    const hsh = location.hash.replace(/^#/, '') || '/';
+    const m = hsh.match(/^\/lab\/(.+)$/), dm = hsh.match(/^\/drill\/(.+)$/), sm = hsh.match(/^\/skills(?:\/(.+))?$/);
+    if (m) renderLab(m[1]);
+    else if (sm) renderSkills(sm[1]);
+    else if (dm) renderDrill(dm[1]);
+    else if (hsh === '/drills') renderDrills();
+    else if (hsh === '/guide') renderGuide();
+    else if (hsh === '/parts') renderParts();
+    else renderHome();
+    updateMini();
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();

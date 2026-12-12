@@ -1,0 +1,12 @@
+nwdsl: "0.1"
+network: {name: ssh-hardening}
+sites: [{id: hq, name: 本社}]
+devices:
+  - {id: 管理端末, site: hq, role: client, platform: 10.99.0.15, interfaces: [{name: eth0}]}
+  - {id: CORE-SW01, site: hq, role: l3switch, interfaces: [{name: Gi1/0/99}, {name: Gi1/0/11}]}
+  - {id: ACC-SW11, site: hq, role: l2switch, platform: 10.11.0.11, interfaces: [{name: Gi0/1}]}
+links:
+  - {type: lan-cable, endpoints: ["管理端末:eth0", "CORE-SW01:Gi1/0/99"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/11", "ACC-SW11:Gi0/1"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "管理端末から telnet で接続して作業する (コンソールはない前提)"}

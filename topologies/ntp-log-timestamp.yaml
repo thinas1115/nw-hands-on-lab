@@ -1,0 +1,16 @@
+nwdsl: "0.1"
+network: {name: ntp-log-timestamp}
+sites: [{id: hq, name: 本社}]
+devices:
+  - {id: ACC-SW09, site: hq, role: l2switch, platform: 10.9.0.9, interfaces: [{name: Gi0/1}]}
+  - {id: CORE-SW01, site: hq, role: l3switch, interfaces: [{name: Gi1/0/9}, {name: Gi1/0/48}]}
+  - {id: NTP01, site: hq, role: server, platform: NTP 10.0.0.123, interfaces: [{name: eth0}]}
+  - {id: SYSLOG01, site: hq, role: server, platform: syslog, interfaces: [{name: eth0}]}
+  - {id: SRV-SW, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/2}, {name: Gi0/3}]}
+links:
+  - {type: lan-cable, endpoints: ["ACC-SW09:Gi0/1", "CORE-SW01:Gi1/0/9"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/48", "SRV-SW:Gi0/1"], speed: 10G, media: DAC}
+  - {type: lan-cable, endpoints: ["SRV-SW:Gi0/2", "NTP01:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SRV-SW:Gi0/3", "SYSLOG01:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable]}

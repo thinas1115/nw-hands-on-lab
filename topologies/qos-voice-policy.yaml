@@ -1,0 +1,21 @@
+nwdsl: "0.1"
+network: {name: qos-voice-policy}
+sites: [{id: br, name: 拠点 BR03}, {id: hq, name: 本社}]
+devices:
+  - {id: IP電話, site: br, role: client, platform: IP電話, interfaces: [{name: lan}, {name: pc}]}
+  - {id: PC-BR03, site: br, role: client, interfaces: [{name: eth0}]}
+  - {id: TGEN-BR03, site: br, role: other, platform: トラフィックジェネレータ, interfaces: [{name: port1}]}
+  - {id: ACC-BR03, site: br, role: l2switch, interfaces: [{name: Gi0/5}, {name: Gi0/24}, {name: Gi0/1}]}
+  - {id: BR-RT03, site: br, role: router, interfaces: [{name: Gi0/1}, {name: Gi0/0}]}
+  - {id: 受信機, site: hq, role: other, platform: TGEN 受信側, interfaces: [{name: port2}]}
+clouds: [{id: wan, name: WAN, kind: wan}]
+circuits: [{id: c1, provider: キャリア, service: 帯域保証 (契約 50M), bandwidth: 1G}, {id: c2, provider: キャリア, service: 帯域保証, bandwidth: 1G}]
+links:
+  - {type: lan-cable, endpoints: ["IP電話:lan", "ACC-BR03:Gi0/5"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["PC-BR03:eth0", "IP電話:pc"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["TGEN-BR03:port1", "ACC-BR03:Gi0/24"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ACC-BR03:Gi0/1", "BR-RT03:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR-RT03:Gi0/0", wan], circuit: c1}
+  - {type: wan-circuit, endpoints: ["受信機:port2", wan], circuit: c2}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "WAN は物理 1G・契約 50M (超過分はキャリアで廃棄)。本社側の機器は省略"}

@@ -1,0 +1,23 @@
+nwdsl: "0.1"
+network: {name: nat-sip-alg-capture}
+sites: [{id: br, name: 拠点 BR20}, {id: cloud, name: クラウド PBX}]
+devices:
+  - {id: PHONE-301, site: br, role: client, platform: IP 電話, interfaces: [{name: eth0, ipv4: 192.168.30.31/24, segment: br}]}
+  - id: BR-RT20
+    site: br
+    role: router
+    interfaces:
+      - {name: Gi0/1, ipv4: 192.168.30.1/24, segment: br, description: ip nat inside}
+      - {name: Gi0/0, ipv4: 198.51.100.20/29, description: "ip nat outside / キャプチャ点"}
+  - {id: PBX, site: cloud, role: server, platform: クラウド PBX, interfaces: [{name: eth0, ipv4: 203.0.113.50/32}]}
+segments:
+  - {id: br, site: br, name: 拠点 LAN, ipv4: 192.168.30.0/24}
+clouds: [{id: inet, name: インターネット, kind: internet}]
+circuits: [{id: c1, provider: ISP, service: インターネット, bandwidth: 1G}, {id: c2, provider: PBX 事業者, service: インターネット}]
+links:
+  - {type: lan-cable, endpoints: ["PHONE-301:eth0", "BR-RT20:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR-RT20:Gi0/0", inet], circuit: c1}
+  - {type: wan-circuit, endpoints: ["PBX:eth0", inet], circuit: c2}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "拠点の PoE スイッチは省略"}
+  - {id: logical, title: 論理構成 (サブネット / NAT), layers: [logical], show_l3: all, order: declared, note: "電話の通信は Gi0/0 の 198.51.100.20 に PAT"}

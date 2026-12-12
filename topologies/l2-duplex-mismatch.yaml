@@ -1,0 +1,16 @@
+nwdsl: "0.1"
+network: {name: l2-duplex-mismatch}
+sites:
+  - {id: dc, name: サーバルーム}
+devices:
+  - {id: CORE, site: dc, role: l3switch, interfaces: [{name: Gi1/0/1}]}
+  - {id: SRV-SW01, site: dc, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/10}, {name: Gi0/11}, {name: Gi0/12}]}
+  - {id: ESX01, site: dc, role: server, platform: 仮想化ホスト, interfaces: [{name: vmnic0}, {name: vmnic1}]}
+  - {id: FS01, site: dc, role: server, platform: "ファイルサーバ 10.0.100.20", interfaces: [{name: eth0}]}
+links:
+  - {type: lan-cable, endpoints: ["CORE:Gi1/0/1", "SRV-SW01:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SRV-SW01:Gi0/10", "ESX01:vmnic0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SRV-SW01:Gi0/11", "ESX01:vmnic1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SRV-SW01:Gi0/12", "FS01:eth0"], speed: 1G, media: UTP Cat6, description: "設定: speed/duplex auto"}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: ユーザ側フロアは省略 (CORE より上流)}

@@ -1,0 +1,25 @@
+nwdsl: "0.1"
+network: {name: pbr-guest-isp2}
+sites: [{id: hq, name: 本社}]
+devices:
+  - id: EDGE-RT01
+    site: hq
+    role: router
+    interfaces: [{name: Gi0/0, ipv4: 203.0.113.2/30}, {name: Gi0/2, ipv4: 198.51.100.2/30}, {name: Gi0/1}, {name: Gi0/1.10, ipv4: 10.10.0.1/24, segment: v10}, {name: Gi0/1.30, ipv4: 10.30.0.1/24, segment: v30}]
+  - {id: L2-SW, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/10}, {name: Gi0/30}]}
+  - {id: 業務PC, site: hq, role: client, interfaces: [{name: eth0, segment: v10}]}
+  - {id: ゲスト端末, site: hq, role: client, interfaces: [{name: eth0, segment: v30}]}
+clouds: [{id: isp1, name: ISP1 (既定経路), kind: internet}, {id: isp2, name: ISP2 (ゲスト用), kind: internet}]
+circuits: [{id: c1, provider: ISP1, service: インターネット, bandwidth: 1G}, {id: c2, provider: ISP2, service: インターネット, bandwidth: 300M}]
+segments:
+  - {id: v10, site: hq, name: VLAN10 業務, vlan: 10, ipv4: 10.10.0.0/24}
+  - {id: v30, site: hq, name: VLAN30 ゲスト, vlan: 30, ipv4: 10.30.0.0/24}
+links:
+  - {type: wan-circuit, endpoints: ["EDGE-RT01:Gi0/0", isp1], circuit: c1}
+  - {type: wan-circuit, endpoints: ["EDGE-RT01:Gi0/2", isp2], circuit: c2}
+  - {type: lan-cable, endpoints: ["EDGE-RT01:Gi0/1", "L2-SW:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["L2-SW:Gi0/10", "業務PC:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["L2-SW:Gi0/30", "ゲスト端末:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit]}
+  - {id: logical, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all, note: "既定経路は ISP1 (203.0.113.1)。ゲスト VLAN だけ PBR で ISP2 (198.51.100.1) へ出す設計"}

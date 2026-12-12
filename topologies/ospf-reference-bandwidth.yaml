@@ -1,0 +1,20 @@
+nwdsl: "0.1"
+network: {name: ospf-reference-bandwidth}
+sites:
+  - {id: c, name: 拠点A 〜 DC（自営光ファイバで直結）}
+devices:
+  - {id: A-RT01, site: c, role: router, platform: 拠点A, interfaces: [{name: Te0/1, ipv4: 10.255.1.1/30}, {name: Gi0/2, ipv4: 10.255.9.1/30}]}
+  - {id: DC-CORE01, site: c, role: l3switch, platform: DC, interfaces: [{name: Te1/0/1, ipv4: 10.255.1.2/30}, {name: Te1/0/2, ipv4: 10.255.2.1/30}]}
+  - {id: DC-CORE02, site: c, role: l3switch, platform: DC, interfaces: [{name: Te1/0/2, ipv4: 10.255.2.2/30}, {name: Gi1/0/48, ipv4: 10.255.9.2/30}, {name: Vlan200, ipv4: 10.200.1.1/24, segment: srv}]}
+segments: [{id: srv, site: c, name: サーバ, vlan: 200, ipv4: 10.200.1.0/24}]
+domains: [{id: area0, name: OSPF Area 0}]
+links:
+  - {type: lan-cable, endpoints: ["A-RT01:Te0/1", "DC-CORE01:Te1/0/1"], speed: 10G, media: SMF}
+  - {type: lan-cable, endpoints: ["DC-CORE01:Te1/0/2", "DC-CORE02:Te1/0/2"], speed: 10G, media: DAC}
+  - {type: lan-cable, endpoints: ["A-RT01:Gi0/2", "DC-CORE02:Gi1/0/48"], speed: 1G, media: SMF}
+  - {type: logical, endpoints: ["A-RT01", "DC-CORE01"], domain: area0, description: "OSPF (10G)"}
+  - {type: logical, endpoints: ["DC-CORE01", "DC-CORE02"], domain: area0, description: "OSPF (10G)"}
+  - {type: logical, endpoints: ["A-RT01", "DC-CORE02"], domain: area0, description: "OSPF (1G バックアップ)"}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], order: declared, note: "1G (A-RT01 Gi0/2 ― DC-CORE02 Gi1/0/48) はバックアップ回線"}
+  - {id: logical, title: 論理構成 (OSPF), layers: [logical], show_l3: all, order: declared}

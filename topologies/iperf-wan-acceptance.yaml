@@ -1,0 +1,17 @@
+nwdsl: "0.1"
+network: {name: iperf-wan-acceptance}
+sites: [{id: br, name: 拠点 BR05}, {id: hq, name: 本社}]
+devices:
+  - {id: TEST-BR05, site: br, role: client, platform: 試験用 PC (Linux), interfaces: [{name: ens192, ipv4: 10.50.0.10/24}]}
+  - {id: BR-RT05, site: br, role: router, interfaces: [{name: Gi0/1}, {name: Gi0/0}]}
+  - {id: HQ-RT01, site: hq, role: router, interfaces: [{name: Gi0/0}, {name: Gi0/1}]}
+  - {id: SRV-PERF, site: hq, role: server, platform: 測定用 (Linux), interfaces: [{name: ens160, ipv4: 10.0.0.60/24}]}
+clouds: [{id: wan, name: WAN (RTT 約18ms), kind: wan}]
+circuits: [{id: c1, provider: キャリア, service: 帯域保証, bandwidth: 100M}, {id: c2, provider: キャリア, service: 帯域保証, bandwidth: 1G}]
+links:
+  - {type: lan-cable, endpoints: ["TEST-BR05:ens192", "BR-RT05:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR-RT05:Gi0/0", wan], circuit: c1}
+  - {type: wan-circuit, endpoints: ["HQ-RT01:Gi0/0", wan], circuit: c2}
+  - {type: lan-cable, endpoints: ["HQ-RT01:Gi0/1", "SRV-PERF:ens160"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "試験用 PC とサーバは直結に近い位置に置き、LAN 側がボトルネックにならないようにする"}

@@ -1,0 +1,27 @@
+nwdsl: "0.1"
+network: {name: nat-vpn-exemption}
+sites: [{id: br, name: 拠点 BR15}, {id: hq, name: 本社}]
+devices:
+  - {id: PC-BR15, site: br, role: client, interfaces: [{name: eth0, segment: br}]}
+  - id: BR-RT15
+    site: br
+    role: router
+    interfaces:
+      - {name: Gi0/1, ipv4: 10.15.0.1/24, segment: br, description: ip nat inside}
+      - {name: Gi0/0, ipv4: 198.51.100.15/29, description: "ip nat outside / crypto map VPN-MAP"}
+  - {id: HQ-VPN, site: hq, role: router, interfaces: [{name: Gi0/0, ipv4: 203.0.113.10/29}, {name: Gi0/1, segment: hq}]}
+  - {id: SRV-HQ, site: hq, role: server, platform: 本社サーバ群, interfaces: [{name: eth0, segment: hq}]}
+segments:
+  - {id: br, site: br, name: 拠点 LAN, ipv4: 10.15.0.0/24}
+  - {id: hq, site: hq, name: 本社, ipv4: 10.0.0.0/16}
+clouds: [{id: inet, name: インターネット, kind: internet}]
+circuits: [{id: c1, provider: ISP, service: インターネット, bandwidth: 1G}, {id: c2, provider: ISP, service: インターネット, bandwidth: 10G}]
+links:
+  - {type: lan-cable, endpoints: ["PC-BR15:eth0", "BR-RT15:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR-RT15:Gi0/0", inet], circuit: c1}
+  - {type: wan-circuit, endpoints: ["HQ-VPN:Gi0/0", inet], circuit: c2}
+  - {type: lan-cable, endpoints: ["HQ-VPN:Gi0/1", "SRV-HQ:eth0"], speed: 10G, media: SFP+ SR}
+  - {type: logical, endpoints: ["BR-RT15", "HQ-VPN"], via: inet, description: "IPsec (暗号化対象 10.15.0.0/24 → 10.0.0.0/16)"}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "拠点のスイッチ、本社のコア・FW は省略"}
+  - {id: logical, title: 論理構成 (サブネット / VPN), layers: [logical], show_l3: all, order: declared, note: "BR-RT15 はインターネット宛てを 198.51.100.15 に PAT（ローカルブレイクアウト）"}

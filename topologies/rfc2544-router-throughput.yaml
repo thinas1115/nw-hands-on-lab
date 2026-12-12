@@ -1,0 +1,11 @@
+nwdsl: "0.1"
+network: {name: rfc2544-router-throughput}
+sites: [{id: lab, name: 検証室}]
+devices:
+  - {id: TGEN-LAB, site: lab, role: other, platform: トラフィックジェネレータ, interfaces: [{name: port1}, {name: port2}]}
+  - {id: RT-CAND, site: lab, role: router, platform: 更改候補, interfaces: [{name: Gi0/0}, {name: Gi0/1}]}
+links:
+  - {type: lan-cable, endpoints: ["TGEN-LAB:port1", "RT-CAND:Gi0/0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["RT-CAND:Gi0/1", "TGEN-LAB:port2"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "port1 から送信し、RT-CAND を通って port2 で受信する"}

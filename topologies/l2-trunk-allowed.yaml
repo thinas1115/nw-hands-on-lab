@@ -1,0 +1,37 @@
+nwdsl: "0.1"
+network: {name: l2-trunk-allowed}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - id: CORE-SW01
+    site: hq
+    role: l3switch
+    interfaces:
+      - {name: Gi1/0/2}
+      - {name: Gi1/0/10}
+      - {name: Vlan10, ipv4: 10.1.10.1/24, segment: v10}
+      - {name: Vlan20, ipv4: 10.1.20.1/24, segment: v20}
+      - {name: Vlan30, ipv4: 10.1.30.1/24, segment: v30}
+      - {name: Vlan100, ipv4: 10.1.100.1/24, segment: v100}
+  - id: FLOOR2-SW
+    site: hq
+    role: l2switch
+    interfaces: [{name: Gi0/1}, {name: Gi0/5}, {name: Gi0/21}]
+  - {id: IP-PHONE-2F05, site: hq, role: other, platform: IP電話, interfaces: [{name: SW, segment: v30}, {name: PC}]}
+  - {id: PC-2F05, site: hq, role: client, platform: 業務PC, interfaces: [{name: eth0, segment: v10}]}
+  - {id: PRINTER-2F, site: hq, role: other, platform: プリンタ, interfaces: [{name: eth0, segment: v20}]}
+  - {id: CALL-MGR, site: hq, role: server, platform: 呼制御サーバ, interfaces: [{name: eth0, ipv4: 10.1.100.20/24, segment: v100}]}
+segments:
+  - {id: v10, site: hq, name: USER, vlan: 10, ipv4: 10.1.10.0/24}
+  - {id: v20, site: hq, name: PRINTER, vlan: 20, ipv4: 10.1.20.0/24}
+  - {id: v30, site: hq, name: VOICE (新設), vlan: 30, ipv4: 10.1.30.0/24}
+  - {id: v100, site: hq, name: SERVER, vlan: 100, ipv4: 10.1.100.0/24}
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/2", "FLOOR2-SW:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/10", "CALL-MGR:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["FLOOR2-SW:Gi0/5", "IP-PHONE-2F05:SW"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["IP-PHONE-2F05:PC", "PC-2F05:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["FLOOR2-SW:Gi0/21", "PRINTER-2F:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "2F は代表席のみ記載 (Gi0/5-20 業務席は電話経由でPC接続、Gi0/21-24 プリンタ)。他フロアは省略"}
+  - {id: logical, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all}

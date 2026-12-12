@@ -1,0 +1,54 @@
+nwdsl: "0.1"
+network: {name: rt-static-return}
+sites:
+  - {id: hq, name: 本社}
+  - {id: fuk, name: 福岡拠点 (新設)}
+  - {id: br2, name: 既存拠点}
+devices:
+  - id: HQ-RT01
+    site: hq
+    role: router
+    interfaces:
+      - {name: Gi0/1, ipv4: 10.0.0.1/24, segment: hq-core}
+      - {name: Gi0/2, ipv4: 10.255.0.1/30, segment: p2p-fuk}
+      - {name: Gi0/3, ipv4: 10.255.0.5/30, segment: p2p-br2}
+  - id: HQ-CORE
+    site: hq
+    role: l3switch
+    interfaces:
+      - {name: Gi1/0/1, ipv4: 10.0.0.254/24, segment: hq-core}
+      - {name: Gi1/0/10}
+      - {name: Vlan100, ipv4: 10.0.100.1/24, segment: srv}
+  - {id: SERVER, site: hq, role: server, interfaces: [{name: eth0, ipv4: 10.0.100.10/24, segment: srv}]}
+  - id: BR-RT01
+    site: fuk
+    role: router
+    interfaces:
+      - {name: Gi0/0, ipv4: 10.255.0.2/30, segment: p2p-fuk}
+      - {name: Gi0/1, ipv4: 172.16.10.1/24, segment: fuk-lan}
+  - {id: FUK-PC, site: fuk, role: client, platform: 拠点PC, interfaces: [{name: eth0, ipv4: 172.16.10.20/24, segment: fuk-lan}]}
+  - id: BR-RT02
+    site: br2
+    role: router
+    interfaces:
+      - {name: Gi0/0, ipv4: 10.255.0.6/30, segment: p2p-br2}
+      - {name: Gi0/1, ipv4: 172.16.20.1/24, segment: br2-lan}
+circuits:
+  - {id: c-fuk, provider: キャリア, service: 専用線 (P2P), bandwidth: 100M}
+  - {id: c-br2, provider: キャリア, service: 専用線 (P2P), bandwidth: 100M}
+segments:
+  - {id: hq-core, site: hq, name: 本社 RT-コア間, ipv4: 10.0.0.0/24}
+  - {id: srv, site: hq, name: サーバ, vlan: 100, ipv4: 10.0.100.0/24}
+  - {id: p2p-fuk, site: hq, name: 専用線 (福岡), ipv4: 10.255.0.0/30}
+  - {id: p2p-br2, site: hq, name: 専用線 (既存拠点), ipv4: 10.255.0.4/30}
+  - {id: fuk-lan, site: fuk, name: 福岡LAN, ipv4: 172.16.10.0/24}
+  - {id: br2-lan, site: br2, name: 既存拠点LAN, ipv4: 172.16.20.0/24}
+links:
+  - {type: wan-circuit, endpoints: ["HQ-RT01:Gi0/2", "BR-RT01:Gi0/0"], circuit: c-fuk}
+  - {type: wan-circuit, endpoints: ["HQ-RT01:Gi0/3", "BR-RT02:Gi0/0"], circuit: c-br2}
+  - {type: lan-cable, endpoints: ["HQ-RT01:Gi0/1", "HQ-CORE:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["HQ-CORE:Gi1/0/10", "SERVER:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["BR-RT01:Gi0/1", "FUK-PC:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: 拠点LAN内のスイッチは省略}
+  - {id: l3, title: 論理構成 (サブネット), layers: [logical], show_l3: all, order: declared}

@@ -1,0 +1,13 @@
+nwdsl: "0.1"
+network: {name: lag-hash-iperf}
+sites: [{id: dc, name: サーバ室}]
+devices:
+  - {id: NAS-01, site: dc, role: server, platform: bond0 10.20.0.11, interfaces: [{name: eno1}, {name: eno2}]}
+  - {id: DIST-SW01, site: dc, role: l3switch, interfaces: [{name: Gi1/0/11}, {name: Gi1/0/12}, {name: Te1/1/1}]}
+  - {id: BK-SRV01, site: dc, role: server, platform: 10.20.0.50, interfaces: [{name: ens1f0}]}
+links:
+  - {type: lan-cable, endpoints: ["NAS-01:eno1", "DIST-SW01:Gi1/0/11"], lag: Po2, speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["NAS-01:eno2", "DIST-SW01:Gi1/0/12"], lag: Po2}
+  - {type: lan-cable, endpoints: ["DIST-SW01:Te1/1/1", "BK-SRV01:ens1f0"], speed: 10G, media: DAC}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "Po2 は LACP (1G×2)。iperf3 は NAS-01 → BK-SRV01 方向で測る"}

@@ -1,0 +1,32 @@
+nwdsl: "0.1"
+network: {name: pc-traceroute-isolate}
+sites: [{id: osk, name: 大阪拠点}, {id: dc, name: DC}]
+devices:
+  - {id: PC-OSK, site: osk, role: client, interfaces: [{name: eth0, ipv4: 10.50.1.21/24, segment: osk}]}
+  - id: BR-RT01
+    site: osk
+    role: router
+    interfaces: [{name: Gi0/1, ipv4: 10.50.1.1/24, segment: osk}, {name: Gi0/0, ipv4: 10.0.0.1/30}]
+  - id: DC-RT01
+    site: dc
+    role: router
+    interfaces: [{name: Gi0/0, ipv4: 10.0.0.2/30}, {name: Gi0/1, ipv4: 10.200.1.1/24, segment: srv}, {name: Gi0/2, ipv4: 10.200.5.1/24, segment: new}]
+  - {id: 既存サーバ, site: dc, role: server, interfaces: [{name: eth0, segment: srv}]}
+  - {id: FS-NEW, site: dc, role: server, platform: 新設, interfaces: [{name: eth0, ipv4: 10.200.5.10/24, segment: new}]}
+segments:
+  - {id: osk, site: osk, name: 大阪 LAN, ipv4: 10.50.1.0/24}
+  - {id: srv, site: dc, name: 既存サーバ, ipv4: 10.200.1.0/24}
+  - {id: new, site: dc, name: 新設サーバ, ipv4: 10.200.5.0/24}
+clouds: [{id: wan, name: WAN, kind: wan}]
+circuits:
+  - {id: c-osk, provider: キャリア, service: 広域イーサネット, bandwidth: 100M}
+  - {id: c-dc, provider: キャリア, service: 広域イーサネット, bandwidth: 1G}
+links:
+  - {type: lan-cable, endpoints: ["PC-OSK:eth0", "BR-RT01:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR-RT01:Gi0/0", wan], circuit: c-osk}
+  - {type: wan-circuit, endpoints: ["DC-RT01:Gi0/0", wan], circuit: c-dc}
+  - {type: lan-cable, endpoints: ["DC-RT01:Gi0/1", "既存サーバ:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["DC-RT01:Gi0/2", "FS-NEW:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared}
+  - {id: logical, title: 論理構成 (サブネット), layers: [logical], show_l3: all, note: "BR-RT01 と DC-RT01 の間は 10.0.0.0/30 (スタティックルート)"}

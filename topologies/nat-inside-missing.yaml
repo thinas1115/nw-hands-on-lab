@@ -1,0 +1,35 @@
+nwdsl: "0.1"
+network: {name: nat-inside-missing}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - id: EDGE-RT01
+    site: hq
+    role: router
+    interfaces:
+      - {name: Gi0/0, ipv4: 203.0.113.2/30, description: ip nat outside}
+      - {name: Gi0/1, description: dot1q trunk}
+      - {name: Gi0/1.10, ipv4: 10.10.0.1/24, segment: v10}
+      - {name: Gi0/1.20, ipv4: 10.20.0.1/24, segment: v20}
+      - {name: Gi0/1.40, ipv4: 10.40.0.1/24, segment: v40}
+  - {id: L2-SW, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/10}, {name: Gi0/20}, {name: Gi0/40}]}
+  - {id: PC-V10, site: hq, role: client, interfaces: [{name: eth0, segment: v10}]}
+  - {id: PC-V20, site: hq, role: client, interfaces: [{name: eth0, segment: v20}]}
+  - {id: PC-V40, site: hq, role: client, platform: 4F 新設, interfaces: [{name: eth0, segment: v40}]}
+clouds:
+  - {id: inet, name: インターネット (ISP), kind: internet}
+circuits:
+  - {id: c-inet, provider: ISP, service: インターネット, bandwidth: 1G}
+segments:
+  - {id: v10, site: hq, name: VLAN10, vlan: 10, ipv4: 10.10.0.0/24}
+  - {id: v20, site: hq, name: VLAN20, vlan: 20, ipv4: 10.20.0.0/24}
+  - {id: v40, site: hq, name: VLAN40 (4F 新設), vlan: 40, ipv4: 10.40.0.0/24}
+links:
+  - {type: wan-circuit, endpoints: ["EDGE-RT01:Gi0/0", inet], circuit: c-inet}
+  - {type: lan-cable, endpoints: ["EDGE-RT01:Gi0/1", "L2-SW:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["L2-SW:Gi0/10", "PC-V10:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["L2-SW:Gi0/20", "PC-V20:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["L2-SW:Gi0/40", "PC-V40:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], note: 各 VLAN は代表端末のみ記載}
+  - {id: l3, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all, note: "Gi0/0 (203.0.113.2/30) で ISP へ PAT。Gi0/1 はサブインターフェースでVLANを終端"}

@@ -1,0 +1,38 @@
+nwdsl: "0.1"
+network: {name: acl-guest-dns}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - {id: FW, site: hq, role: firewall, interfaces: [{name: wan}, {name: lan, ipv4: 10.255.255.2/30, segment: fw-link}]}
+  - id: CORE-SW01
+    site: hq
+    role: l3switch
+    interfaces:
+      - {name: Gi1/0/1, ipv4: 10.255.255.1/30, segment: fw-link}
+      - {name: Gi1/0/5}
+      - {name: Gi1/0/10}
+      - {name: Gi1/0/11}
+      - {name: Vlan50, ipv4: 10.50.0.1/24, segment: guest, description: "ACL GUEST-IN (in)"}
+      - {name: Vlan100, ipv4: 10.0.100.1/24, segment: srv}
+  - {id: AP, site: hq, role: ap, platform: 来客SSID → VLAN50, interfaces: [{name: eth0}, {name: radio}]}
+  - {id: GUEST-PC, site: hq, role: client, platform: 来客端末 (Wi-Fi), interfaces: [{name: wlan, ipv4: 10.50.0.23/24, segment: guest}]}
+  - {id: DNS01, site: hq, role: server, platform: 社内DNS, interfaces: [{name: eth0, ipv4: 10.0.100.53/24, segment: srv}]}
+  - {id: FILE01, site: hq, role: server, platform: ファイルサーバ, interfaces: [{name: eth0, ipv4: 10.0.100.10/24, segment: srv}]}
+clouds:
+  - {id: inet, name: インターネット, kind: internet}
+circuits:
+  - {id: c-inet, provider: ISP, service: インターネット, bandwidth: 1G}
+segments:
+  - {id: fw-link, site: hq, name: FW接続, ipv4: 10.255.255.0/30}
+  - {id: guest, site: hq, name: 来客Wi-Fi, vlan: 50, ipv4: 10.50.0.0/24}
+  - {id: srv, site: hq, name: 社内サーバ, vlan: 100, ipv4: 10.0.100.0/24}
+links:
+  - {type: wan-circuit, endpoints: ["FW:wan", inet], circuit: c-inet}
+  - {type: lan-cable, endpoints: ["FW:lan", "CORE-SW01:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/5", "AP:eth0"], speed: 1G, media: UTP Cat6 (PoE)}
+  - {type: wireless, endpoints: ["AP:radio", "GUEST-PC:wlan"], description: SSID GUEST-WIFI}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/10", "DNS01:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/11", "FILE01:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wireless, wan-circuit], note: 点線は無線 (Wi-Fi) 接続}
+  - {id: l3, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all, note: "FW の先はインターネット。CORE-SW01 の Vlan50 に ACL GUEST-IN (in) を適用"}

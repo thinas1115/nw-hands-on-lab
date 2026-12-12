@@ -1,0 +1,12 @@
+nwdsl: "0.1"
+network: {name: lag-member-suspended}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - {id: DIST-SW01, site: hq, role: l3switch, interfaces: [{name: Gi1/0/5}, {name: Gi1/0/6}]}
+  - {id: ACC-SW03, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/2}]}
+links:
+  - {type: lan-cable, endpoints: ["DIST-SW01:Gi1/0/5", "ACC-SW03:Gi0/1"], lag: Po1}
+  - {type: lan-cable, endpoints: ["DIST-SW01:Gi1/0/6", "ACC-SW03:Gi0/2"], lag: Po1}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "配線は 1G UTP Cat6。Po1 は LACP (設計帯域 2Gbps)。配下の端末は省略"}

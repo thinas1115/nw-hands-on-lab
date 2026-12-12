@@ -1,0 +1,33 @@
+nwdsl: "0.1"
+network: {name: l2-default-gateway}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - id: CORE
+    site: hq
+    role: l3switch
+    interfaces:
+      - {name: Gi1/0/1}
+      - {name: Gi1/0/2}
+      - {name: Vlan10, ipv4: 192.168.10.1/24, segment: v10}
+      - {name: Vlan100, ipv4: 10.0.100.1/24, segment: srv}
+  - id: ACC-SW
+    site: hq
+    role: l2switch
+    interfaces: [{name: Gi0/1}, {name: Gi0/7}, {name: Gi0/8}, {name: Gi0/9}]
+  - {id: ACC-PC07, site: hq, role: client, platform: 固定IP, interfaces: [{name: eth0, ipv4: 192.168.10.23/24, segment: v10}]}
+  - {id: PRINTER, site: hq, role: other, platform: プリンタ, interfaces: [{name: eth0, ipv4: 192.168.10.50/24, segment: v10}]}
+  - {id: PC (DHCP), site: hq, role: client, platform: 他のPC, interfaces: [{name: eth0, segment: v10}]}
+  - {id: ACCT-SRV, site: hq, role: server, platform: 会計サーバ, interfaces: [{name: eth0, ipv4: 10.0.100.10/24, segment: srv}]}
+segments:
+  - {id: v10, site: hq, name: VLAN10 (フロア), vlan: 10, ipv4: 192.168.10.0/24}
+  - {id: srv, site: hq, name: SERVER, vlan: 100, ipv4: 10.0.100.0/24}
+links:
+  - {type: lan-cable, endpoints: ["CORE:Gi1/0/1", "ACC-SW:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE:Gi1/0/2", "ACCT-SRV:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ACC-SW:Gi0/7", "ACC-PC07:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ACC-SW:Gi0/8", "PRINTER:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ACC-SW:Gi0/9", "PC (DHCP):eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable]}
+  - {id: logical, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all, note: "デフォルトGW は各セグメントの CORE の SVI (例: VLAN10 → 192.168.10.1)"}

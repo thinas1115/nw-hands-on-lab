@@ -1,0 +1,37 @@
+nwdsl: "0.1"
+network: {name: test-nfr-ops-security-exec}
+sites:
+  - {id: br, name: 支店}
+  - {id: dc, name: 本社DC}
+devices:
+  - {id: MGMT-PC, site: br, role: client, platform: "10.99.0.10 試験端末", interfaces: [{name: eth0, ipv4: 10.99.0.10/24, segment: mgmt}]}
+  - id: BR-CORE01
+    site: br
+    role: l3switch
+    platform: "試験対象 Lo 10.1.255.1"
+    interfaces:
+      - {name: Gi1/0/1}
+      - {name: Gi1/0/48}
+      - {name: Vlan99, ipv4: 10.99.0.1/24, segment: mgmt}
+  - {id: DC-CORE, site: dc, role: l3switch, interfaces: [{name: Gi1/0/48}, {name: Gi1/0/1}, {name: Gi1/0/2}, {name: Gi1/0/3}, {name: Gi1/0/4}]}
+  - {id: NTP, site: dc, role: server, platform: "10.0.100.123", interfaces: [{name: eth0}]}
+  - {id: SYSLOG, site: dc, role: server, platform: "10.0.100.50", interfaces: [{name: eth0}]}
+  - {id: NMS, site: dc, role: server, platform: "10.0.100.60 SNMPv3", interfaces: [{name: eth0}]}
+  - {id: BACKUP, site: dc, role: server, platform: "10.0.100.70 scp", interfaces: [{name: eth0}]}
+clouds:
+  - {id: wan, name: 社内WAN, kind: wan}
+circuits:
+  - {id: c-wan, provider: キャリア, service: IP-VPN, bandwidth: 100M}
+  - {id: c-wan2, provider: キャリア, service: IP-VPN, bandwidth: 1G}
+segments:
+  - {id: mgmt, site: br, name: 管理, vlan: 99, ipv4: 10.99.0.0/24}
+links:
+  - {type: lan-cable, endpoints: ["MGMT-PC:eth0", "BR-CORE01:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR-CORE01:Gi1/0/48", wan], circuit: c-wan}
+  - {type: wan-circuit, endpoints: ["DC-CORE:Gi1/0/48", wan], circuit: c-wan2}
+  - {type: lan-cable, endpoints: ["DC-CORE:Gi1/0/1", "NTP:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["DC-CORE:Gi1/0/2", "SYSLOG:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["DC-CORE:Gi1/0/3", "NMS:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["DC-CORE:Gi1/0/4", "BACKUP:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 試験対象と管理系サーバ, layers: [lan-cable, wan-circuit]}

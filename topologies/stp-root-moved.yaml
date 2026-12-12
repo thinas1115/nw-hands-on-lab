@@ -1,0 +1,24 @@
+nwdsl: "0.1"
+network: {name: stp-root-moved}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - {id: CORE-SW01, site: hq, role: l3switch, platform: "MAC 7c0e.ce21.a000", redundancy_group: core, interfaces: [{name: Gi1/0/47}, {name: Gi1/0/48}, {name: Gi1/0/1}, {name: Gi1/0/2}, {name: Gi1/0/24}]}
+  - {id: CORE-SW02, site: hq, role: l3switch, platform: "MAC 7c0e.ce21.b000", redundancy_group: core, interfaces: [{name: Gi1/0/47}, {name: Gi1/0/48}, {name: Gi1/0/1}, {name: Gi1/0/2}, {name: Gi1/0/24}]}
+  - {id: ACC-SW01, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/2}]}
+  - {id: ACC-SW02, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/2}]}
+  - {id: ACC-SW05, site: hq, role: l2switch, platform: 倉庫フロア, interfaces: [{name: Gi0/1}, {name: Gi0/2}, {name: Gi0/23}, {name: Gi0/24}]}
+  - {id: WH-SW01, site: hq, role: l2switch, platform: "持ち込み中古SW / MAC 0011.2133.5e00", interfaces: [{name: Fa0/1}, {name: Fa0/2}]}
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/47", "CORE-SW02:Gi1/0/47"], lag: Po1}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/48", "CORE-SW02:Gi1/0/48"], lag: Po1}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/1", "ACC-SW01:Gi0/1"]}
+  - {type: lan-cable, endpoints: ["CORE-SW02:Gi1/0/1", "ACC-SW01:Gi0/2"]}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/2", "ACC-SW02:Gi0/1"]}
+  - {type: lan-cable, endpoints: ["CORE-SW02:Gi1/0/2", "ACC-SW02:Gi0/2"]}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/24", "ACC-SW05:Gi0/1"]}
+  - {type: lan-cable, endpoints: ["CORE-SW02:Gi1/0/24", "ACC-SW05:Gi0/2"]}
+  - {type: lan-cable, endpoints: ["ACC-SW05:Gi0/23", "WH-SW01:Fa0/1"], speed: 100M, media: UTP Cat5e, description: 1本目}
+  - {type: lan-cable, endpoints: ["ACC-SW05:Gi0/24", "WH-SW01:Fa0/2"], speed: 100M, media: UTP Cat5e, description: 2本目}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "特記なき線は 1G UTP Cat6。ACC-SW03/04 は省略"}

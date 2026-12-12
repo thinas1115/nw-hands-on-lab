@@ -1,0 +1,41 @@
+nwdsl: "0.1"
+network: {name: ospf-area-design}
+sites:
+  - {id: hq, name: 本社}
+  - {id: osk, name: 大阪本店}
+  - {id: kyt, name: 京都}
+  - {id: kob, name: 神戸}
+  - {id: nar, name: 奈良}
+devices:
+  - {id: HQ-CORE, site: hq, role: l3switch, interfaces: [{name: Te1/0/1}]}
+  - {id: KANSAI-ABR, site: hq, role: router, platform: ABR (area 0 / area 10), interfaces: [{name: Te0/0/0}, {name: Gi0/0/1}]}
+  - {id: OSK-RT, site: osk, role: router, interfaces: [{name: Gi0/0}, {name: Gi0/1, ipv4: 10.10.0.1/24}]}
+  - {id: KYT-RT, site: kyt, role: router, interfaces: [{name: Gi0/0}, {name: Gi0/1, ipv4: 10.10.1.1/24}]}
+  - {id: KOB-RT, site: kob, role: router, interfaces: [{name: Gi0/0}, {name: Gi0/1, ipv4: 10.10.2.1/24}]}
+  - {id: NAR-RT, site: nar, role: router, interfaces: [{name: Gi0/0}, {name: Gi0/1, ipv4: 10.10.3.1/24}]}
+clouds:
+  - {id: wether, name: 広域イーサネット網 (関西), kind: wan}
+circuits:
+  - {id: c-hq, provider: キャリア, service: 広域Ether, bandwidth: 1G}
+  - {id: c-osk, provider: キャリア, service: 広域Ether, bandwidth: 1G}
+  - {id: c-kyt, provider: キャリア, service: 広域Ether, bandwidth: 100M}
+  - {id: c-kob, provider: キャリア, service: 広域Ether, bandwidth: 1G}
+  - {id: c-nar, provider: キャリア, service: 広域Ether, bandwidth: 100M}
+domains:
+  - {id: area0, name: OSPF Area 0 (バックボーン)}
+  - {id: area10, name: OSPF Area 10 (関西)}
+links:
+  - {type: lan-cable, endpoints: ["HQ-CORE:Te1/0/1", "KANSAI-ABR:Te0/0/0"], speed: 10G, media: SMF LR}
+  - {type: wan-circuit, endpoints: ["KANSAI-ABR:Gi0/0/1", wether], circuit: c-hq}
+  - {type: wan-circuit, endpoints: ["OSK-RT:Gi0/0", wether], circuit: c-osk}
+  - {type: wan-circuit, endpoints: ["KYT-RT:Gi0/0", wether], circuit: c-kyt}
+  - {type: wan-circuit, endpoints: ["KOB-RT:Gi0/0", wether], circuit: c-kob}
+  - {type: wan-circuit, endpoints: ["NAR-RT:Gi0/0", wether], circuit: c-nar}
+  - {type: logical, endpoints: ["HQ-CORE", "KANSAI-ABR"], domain: area0}
+  - {type: logical, endpoints: ["KANSAI-ABR", "OSK-RT"], via: wether, domain: area10}
+  - {type: logical, endpoints: ["KANSAI-ABR", "KYT-RT"], via: wether, domain: area10}
+  - {type: logical, endpoints: ["KANSAI-ABR", "KOB-RT"], via: wether, domain: area10}
+  - {type: logical, endpoints: ["KANSAI-ABR", "NAR-RT"], via: wether, domain: area10}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: 本社側の他エリア・拠点LANは省略}
+  - {id: logical, title: OSPF エリア構成, layers: [logical], show_l3: false, order: declared}

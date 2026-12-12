@@ -1,0 +1,28 @@
+nwdsl: "0.1"
+network: {name: capture-tcp-mtu-blackhole}
+sites: [{id: br, name: 拠点 BR09}, {id: hq, name: 本社}]
+devices:
+  - {id: PC-BR09, site: br, role: client, interfaces: [{name: ens33, ipv4: 10.90.0.20/24, segment: br}]}
+  - id: BR-RT09
+    site: br
+    role: router
+    interfaces: [{name: Gi0/1, ipv4: 10.90.0.1/24, segment: br}, {name: Gi0/0}, {name: Tunnel0, ipv4: 172.16.9.2/30, description: ip mtu 1400}]
+  - {id: HQ-VPN, site: hq, role: router, interfaces: [{name: Gi0/0}, {name: Gi0/1, ipv4: 10.0.254.1/30, segment: vpnfw}, {name: Tunnel9, ipv4: 172.16.9.1/30}]}
+  - {id: FW-HQ, site: hq, role: firewall, interfaces: [{name: outside, ipv4: 10.0.254.2/30, segment: vpnfw}, {name: inside, ipv4: 10.0.0.1/24, segment: srv}]}
+  - {id: FILE-SRV02, site: hq, role: server, interfaces: [{name: ens160, ipv4: 10.0.0.70/24, segment: srv}]}
+segments:
+  - {id: br, site: br, name: 拠点 LAN, ipv4: 10.90.0.0/24}
+  - {id: vpnfw, site: hq, name: VPN-FW 間, ipv4: 10.0.254.0/30}
+  - {id: srv, site: hq, name: サーバ, ipv4: 10.0.0.0/24}
+clouds: [{id: inet, name: インターネット, kind: internet}]
+circuits: [{id: c1, provider: ISP, service: インターネット, bandwidth: 100M}, {id: c2, provider: ISP, service: インターネット, bandwidth: 1G}]
+links:
+  - {type: lan-cable, endpoints: ["PC-BR09:ens33", "BR-RT09:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR-RT09:Gi0/0", inet], circuit: c1}
+  - {type: wan-circuit, endpoints: ["HQ-VPN:Gi0/0", inet], circuit: c2}
+  - {type: lan-cable, endpoints: ["HQ-VPN:Gi0/1", "FW-HQ:outside"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["FW-HQ:inside", "FILE-SRV02:ens160"], speed: 1G, media: UTP Cat6}
+  - {type: logical, endpoints: ["BR-RT09", "HQ-VPN"], via: inet, description: "GRE over IPsec (IP MTU 1400)"}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "本社のコアスイッチは省略"}
+  - {id: logical, title: 論理構成 (サブネット / VPN), layers: [logical], show_l3: all, order: declared}

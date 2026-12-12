@@ -1,0 +1,37 @@
+nwdsl: "0.1"
+network: {name: ospf-mtu-exstart}
+sites:
+  - {id: hq, name: 本社}
+  - {id: ngy, name: 名古屋拠点}
+devices:
+  - id: HQ-RT01
+    site: hq
+    role: router
+    platform: RID 1.1.1.1
+    interfaces:
+      - {name: Gi0/1, ipv4: 10.0.0.1/24}
+      - {name: Gi0/2, ipv4: 10.254.1.1/30, description: 新回線}
+  - {id: HQ-RT03, site: hq, role: router, platform: RID 3.3.3.3, interfaces: [{name: Gi0/1, ipv4: 10.0.0.3/24}]}
+  - id: BR-RT02
+    site: ngy
+    role: router
+    platform: RID 2.2.2.2
+    interfaces:
+      - {name: Gi0/2, ipv4: 10.254.1.2/30, description: 新回線}
+      - {name: Gi0/1, ipv4: 172.16.30.1/24}
+clouds:
+  - {id: wideether, name: 広域イーサネット網, kind: wan}
+circuits:
+  - {id: c-hq, provider: キャリア, service: 広域イーサネット (IP MTU 1400 以下), bandwidth: 1G}
+  - {id: c-ngy, provider: キャリア, service: 広域イーサネット (IP MTU 1400 以下), bandwidth: 100M}
+domains:
+  - {id: area0, name: OSPF Area 0}
+links:
+  - {type: wan-circuit, endpoints: ["HQ-RT01:Gi0/2", wideether], circuit: c-hq}
+  - {type: wan-circuit, endpoints: ["BR-RT02:Gi0/2", wideether], circuit: c-ngy}
+  - {type: lan-cable, endpoints: ["HQ-RT01:Gi0/1", "HQ-RT03:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: logical, endpoints: ["HQ-RT01", "BR-RT02"], via: wideether, domain: area0, description: "OSPF 隣接 (EXSTART で停止)"}
+  - {type: logical, endpoints: ["HQ-RT01", "HQ-RT03"], domain: area0, description: "OSPF 隣接 (FULL)"}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared}
+  - {id: logical, title: 論理構成 (OSPF), layers: [logical], order: declared, note: 名古屋拠点 LAN と本社の他ルータは省略}

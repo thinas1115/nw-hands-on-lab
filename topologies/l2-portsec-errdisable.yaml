@@ -1,0 +1,10 @@
+nwdsl: "0.1"
+network: {name: l2-portsec-errdisable}
+sites: [{id: hq, name: 本社 2F 経理}]
+devices:
+  - {id: ACC-SW02, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/7}]}
+  - {id: PC-ACC05, site: hq, role: client, platform: 交換後の代替機, interfaces: [{name: eth0}]}
+links:
+  - {type: lan-cable, endpoints: ["ACC-SW02:Gi0/7", "PC-ACC05:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "Gi0/7 は Port Security (sticky, 最大1台)。代替機の MAC は 9c7b.ef01.22aa。アップリンクは省略"}

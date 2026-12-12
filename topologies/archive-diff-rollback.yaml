@@ -1,0 +1,19 @@
+nwdsl: "0.1"
+network: {name: archive-diff-rollback}
+sites: [{id: hq, name: 本社}]
+devices:
+  - id: CORE-SW01
+    site: hq
+    role: l3switch
+    interfaces: [{name: Gi1/0/30}, {name: Gi1/0/48}, {name: Vlan30, ipv4: 10.30.0.1/24, segment: v30, description: ACL VLAN30-IN in}, {name: Vlan105, ipv4: 10.0.5.1/24, segment: prt}]
+  - {id: プリンタ群, site: hq, role: other, platform: VLAN30, interfaces: [{name: eth0, segment: v30}]}
+  - {id: PRINT-SRV, site: hq, role: server, platform: TCP 9100 / 515, interfaces: [{name: eth0, ipv4: 10.0.5.20/24, segment: prt}]}
+segments:
+  - {id: v30, site: hq, name: VLAN30 プリンタ, vlan: 30, ipv4: 10.30.0.0/24}
+  - {id: prt, site: hq, name: 印刷サーバ, vlan: 105, ipv4: 10.0.5.0/24}
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/30", "プリンタ群:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/48", "PRINT-SRV:eth0"], speed: 10G, media: DAC}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "フロアのアクセススイッチは省略"}
+  - {id: logical, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all}

@@ -1,0 +1,70 @@
+nwdsl: "0.1"
+network: {name: rt-floating-static}
+sites:
+  - {id: br5, name: 拠点 BR05}
+  - {id: hq, name: 本社}
+devices:
+  - id: BR-RT05
+    site: br5
+    role: router
+    interfaces:
+      - {name: Gi0/0, ipv4: 10.200.5.2/30, description: 主回線 (OSPF)}
+      - {name: Gi0/1, description: インターネット}
+      - {name: Tunnel1, ipv4: 192.168.255.2/30, description: IPsec}
+      - {name: Gi0/2, ipv4: 172.16.5.1/24, segment: br-lan}
+  - {id: BR-PC, site: br5, role: client, platform: 拠点PC, interfaces: [{name: eth0, segment: br-lan}]}
+  - {id: HQ-WAN-RT, site: hq, role: router, interfaces: [{name: Gi0/0, ipv4: 10.200.5.1/30}, {name: Gi0/1}]}
+  - {id: HQ-VPN-GW, site: hq, role: firewall, interfaces: [{name: wan}, {name: Tunnel1, ipv4: 192.168.255.1/30}, {name: lan}]}
+  - id: HQ-CORE
+    site: hq
+    role: l3switch
+    interfaces: [{name: Gi1/0/1}, {name: Gi1/0/2}, {name: Gi1/0/10}, {name: Vlan100, ipv4: 10.0.100.1/24, segment: srv}]
+  - {id: HQ-SRV, site: hq, role: server, platform: 本社サーバ, interfaces: [{name: eth0, ipv4: 10.0.100.10/24, segment: srv}]}
+clouds:
+  - {id: closed, name: 閉域網, kind: wan}
+  - {id: inet, name: インターネット, kind: internet}
+circuits:
+  - {id: c-br-closed, provider: キャリア, service: 閉域網 (主回線), bandwidth: 100M}
+  - {id: c-hq-closed, provider: キャリア, service: 閉域網, bandwidth: 1G}
+  - {id: c-br-inet, provider: ISP, service: インターネット (副回線), bandwidth: 1G}
+  - {id: c-hq-inet, provider: ISP, service: インターネット, bandwidth: 1G}
+segments:
+  - {id: br-lan, site: br5, name: 拠点LAN, ipv4: 172.16.5.0/24}
+  - {id: srv, site: hq, name: サーバ, vlan: 100, ipv4: 10.0.100.0/24}
+links:
+  - {type: wan-circuit, endpoints: ["BR-RT05:Gi0/0", closed], circuit: c-br-closed}
+  - {type: wan-circuit, endpoints: ["HQ-WAN-RT:Gi0/0", closed], circuit: c-hq-closed}
+  - {type: wan-circuit, endpoints: ["BR-RT05:Gi0/1", inet], circuit: c-br-inet}
+  - {type: wan-circuit, endpoints: ["HQ-VPN-GW:wan", inet], circuit: c-hq-inet}
+  - {type: logical, endpoints: ["BR-RT05:Gi0/0", "HQ-WAN-RT:Gi0/0"], via: closed, description: "OSPF (0.0.0.0/0, 10.0.0.0/8 を受信)"}
+  - {type: tunnel, endpoints: ["BR-RT05:Tunnel1", "HQ-VPN-GW:Tunnel1"], via: inet, description: "IPsec Tunnel1 (スタティック)"}
+  - {type: lan-cable, endpoints: ["BR-RT05:Gi0/2", "BR-PC:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["HQ-WAN-RT:Gi0/1", "HQ-CORE:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["HQ-VPN-GW:lan", "HQ-CORE:Gi1/0/2"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["HQ-CORE:Gi1/0/10", "HQ-SRV:eth0"], speed: 1G, media: UTP Cat6}
+paths:
+  - id: normal
+    title: 平常時 (OSPF 経路 AD 110)
+    hops:
+      - {node: BR-PC}
+      - {node: BR-RT05}
+      - {node: closed, protocol: OSPF, note: "10.0.0.0/8 AD110"}
+      - {node: HQ-WAN-RT}
+      - {node: HQ-CORE}
+      - {node: HQ-SRV}
+  - id: backup
+    title: 主回線障害時 (フローティングスタティック AD 250)
+    failure: [c-br-closed]
+    fallback_of: normal
+    hops:
+      - {node: BR-PC}
+      - {node: BR-RT05}
+      - {node: inet, protocol: Static, note: "AD250 / IPsec"}
+      - {node: HQ-VPN-GW}
+      - {node: HQ-CORE}
+      - {node: HQ-SRV}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared}
+  - {id: logical, title: 論理構成 (ルーティング), layers: [logical, tunnel], order: declared}
+  - {id: path-normal, title: 通信経路 (平常時), type: path, path: normal}
+  - {id: path-backup, title: 通信経路 (主回線障害時), type: path, path: backup}

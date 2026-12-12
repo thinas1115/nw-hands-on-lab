@@ -1,0 +1,20 @@
+nwdsl: "0.1"
+network: {name: capture-arp-duplicate-ip}
+sites: [{id: hq, name: 本社 3F 経理}]
+devices:
+  - id: CORE-SW01
+    site: hq
+    role: l3switch
+    platform: DHCP サーバ兼 GW
+    interfaces: [{name: Gi1/0/3}, {name: Vlan30, ipv4: 10.30.0.1/24, segment: v30}]
+  - {id: ACC-SW03, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/12}, {name: Gi0/20}]}
+  - {id: PC-ACC12, site: hq, role: client, platform: 新規 (DHCP), interfaces: [{name: eth0, ipv4: 10.30.0.25/24, segment: v30}]}
+  - {id: MFP-3F, site: hq, role: other, platform: 複合機 (固定IP), interfaces: [{name: eth0, ipv4: 10.30.0.25/24, segment: v30}]}
+segments: [{id: v30, site: hq, name: VLAN30 経理, vlan: 30, ipv4: 10.30.0.0/24}]
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/3", "ACC-SW03:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ACC-SW03:Gi0/12", "PC-ACC12:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ACC-SW03:Gi0/20", "MFP-3F:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "キャプチャは PC-ACC12 の NIC で取得"}
+  - {id: logical, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all, note: "DHCP の除外範囲は 10.30.0.1〜.9 のみ"}

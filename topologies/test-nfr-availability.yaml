@@ -1,0 +1,31 @@
+nwdsl: "0.1"
+network: {name: test-nfr-availability}
+sites:
+  - {id: cc, name: コールセンタ拠点}
+devices:
+  - {id: WAN-RT01, site: cc, role: router, redundancy_group: wan, interfaces: [{name: Gi0/0}, {name: Gi0/1}]}
+  - {id: WAN-RT02, site: cc, role: router, redundancy_group: wan, interfaces: [{name: Gi0/0}, {name: Gi0/1}]}
+  - {id: FW01, site: cc, role: firewall, platform: 1台構成, interfaces: [{name: out1}, {name: out2}, {name: in1}, {name: in2}]}
+  - {id: CORE-SW01, site: cc, role: l3switch, redundancy_group: core, interfaces: [{name: Gi1/0/1}, {name: Gi1/0/23}, {name: Gi1/0/24}, {name: Gi1/0/10}]}
+  - {id: CORE-SW02, site: cc, role: l3switch, redundancy_group: core, interfaces: [{name: Gi1/0/1}, {name: Gi1/0/23}, {name: Gi1/0/24}, {name: Gi1/0/10}]}
+  - {id: ACC-SW01..10, site: cc, role: l2switch, platform: 10台, interfaces: [{name: Gi0/1}, {name: Gi0/2}, {name: Gi0/x}]}
+  - {id: OP-PC, site: cc, role: client, platform: オペレータ席, interfaces: [{name: eth0}]}
+clouds:
+  - {id: carrier-a, name: キャリアA網, kind: wan}
+circuits:
+  - {id: c1, provider: キャリアA, service: 回線1, bandwidth: 1G}
+  - {id: c2, provider: キャリアA, service: 回線2, bandwidth: 1G}
+links:
+  - {type: wan-circuit, endpoints: ["WAN-RT01:Gi0/0", carrier-a], circuit: c1}
+  - {type: wan-circuit, endpoints: ["WAN-RT02:Gi0/0", carrier-a], circuit: c2}
+  - {type: lan-cable, endpoints: ["WAN-RT01:Gi0/1", "FW01:out1"]}
+  - {type: lan-cable, endpoints: ["WAN-RT02:Gi0/1", "FW01:out2"]}
+  - {type: lan-cable, endpoints: ["FW01:in1", "CORE-SW01:Gi1/0/1"]}
+  - {type: lan-cable, endpoints: ["FW01:in2", "CORE-SW02:Gi1/0/1"]}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/23", "CORE-SW02:Gi1/0/23"], lag: Po1}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/24", "CORE-SW02:Gi1/0/24"], lag: Po1}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/10", "ACC-SW01..10:Gi0/1"]}
+  - {type: lan-cable, endpoints: ["CORE-SW02:Gi1/0/10", "ACC-SW01..10:Gi0/2"]}
+  - {type: lan-cable, endpoints: ["ACC-SW01..10:Gi0/x", "OP-PC:eth0"]}
+views:
+  - {id: physical, title: 提案構成 (物理), layers: [lan-cable, wan-circuit], note: "構内配線はすべて 1G UTP Cat6。全機器を同一ラックに設置し、電源ユニット1個・同一PDUから給電。回線1/2 は同一局舎・同一引込み管路"}

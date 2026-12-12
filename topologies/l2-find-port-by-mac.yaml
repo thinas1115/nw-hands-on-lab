@@ -1,0 +1,18 @@
+nwdsl: "0.1"
+network: {name: l2-find-port-by-mac}
+sites: [{id: hq, name: 本社}]
+devices:
+  - id: CORE-SW01
+    site: hq
+    role: l3switch
+    interfaces: [{name: Gi1/0/3}, {name: Gi1/0/4}, {name: Vlan30, ipv4: 10.3.30.1/24, segment: v30}]
+  - {id: ACC-SW03, site: hq, role: l2switch, platform: 3F, interfaces: [{name: Gi0/1}, {name: Gi0/18}]}
+  - {id: ACC-SW04, site: hq, role: l2switch, platform: 4F, interfaces: [{name: Gi0/1}]}
+  - {id: 不明端末, site: hq, role: client, platform: 10.3.30.77, interfaces: [{name: eth0, ipv4: 10.3.30.77/24, segment: v30}]}
+segments: [{id: v30, site: hq, name: VLAN30, vlan: 30, ipv4: 10.3.30.0/24}]
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/3", "ACC-SW03:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/4", "ACC-SW04:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ACC-SW03:Gi0/18", "不明端末:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "不明端末の接続ポートは調査対象（図は答え合わせ用に記載）。他の端末は省略"}

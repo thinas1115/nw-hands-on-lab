@@ -1,0 +1,52 @@
+nwdsl: "0.1"
+network: {name: final-branch-smb}
+sites:
+  - {id: kob, name: 神戸拠点 BR2}
+  - {id: hq, name: 本社}
+  - {id: kyt, name: 京都拠点}
+devices:
+  - {id: BR2-PC, site: kob, role: client, interfaces: [{name: eth0, ipv4: 172.16.20.15/24, segment: kob-lan}]}
+  - {id: BR2-RT, site: kob, role: router, interfaces: [{name: Gi0/0, ipv4: 10.255.0.6/30, segment: p2p-kob}, {name: Gi0/1, ipv4: 172.16.20.1/24, segment: kob-lan}]}
+  - {id: KYT-RT, site: kyt, role: router, interfaces: [{name: Gi0/0, segment: p2p-kyt}, {name: Gi0/1, ipv4: 172.16.10.1/24, segment: kyt-lan}]}
+  - id: HQ-RT01
+    site: hq
+    role: router
+    interfaces:
+      - {name: Gi0/0, ipv4: 10.255.0.5/30, segment: p2p-kob}
+      - {name: Gi0/1, ipv4: 10.0.0.1/30, segment: rt1-core}
+      - {name: Gi0/3, ipv4: 10.0.99.1/24, segment: old-fw, description: 旧FW接続 (撤去済み)}
+  - {id: HQ-RT02, site: hq, role: router, interfaces: [{name: Gi0/0, segment: p2p-kyt}, {name: Gi0/1, segment: rt2-core}]}
+  - id: HQ-CORE01
+    site: hq
+    role: l3switch
+    interfaces:
+      - {name: Gi1/0/1, ipv4: 10.0.0.2/30, segment: rt1-core}
+      - {name: Gi1/0/2, segment: rt2-core}
+      - {name: Gi1/0/10}
+      - {name: Gi1/0/11}
+      - {name: Vlan100, ipv4: 10.0.100.1/24, segment: srv, description: "ACL SERVER-PROTECT (out)"}
+  - {id: PORTAL, site: hq, role: server, platform: 社内ポータル, interfaces: [{name: eth0, ipv4: 10.0.100.10/24, segment: srv}]}
+  - {id: FS01, site: hq, role: server, platform: ファイルサーバ, interfaces: [{name: eth0, ipv4: 10.0.100.20/24, segment: srv}]}
+circuits:
+  - {id: c-kob, provider: キャリア, service: 専用線, bandwidth: 100M}
+  - {id: c-kyt, provider: キャリア, service: 専用線, bandwidth: 100M}
+segments:
+  - {id: kob-lan, site: kob, name: 神戸LAN, ipv4: 172.16.20.0/24}
+  - {id: kyt-lan, site: kyt, name: 京都LAN, ipv4: 172.16.10.0/24}
+  - {id: p2p-kob, site: hq, name: 専用線 (神戸), ipv4: 10.255.0.4/30}
+  - {id: p2p-kyt, site: hq, name: 専用線 (京都)}
+  - {id: rt1-core, site: hq, name: RT01-コア間, ipv4: 10.0.0.0/30}
+  - {id: rt2-core, site: hq, name: RT02-コア間}
+  - {id: old-fw, site: hq, name: 旧FW接続 (FW撤去済み), ipv4: 10.0.99.0/24}
+  - {id: srv, site: hq, name: サーバ, vlan: 100, ipv4: 10.0.100.0/24}
+links:
+  - {type: lan-cable, endpoints: ["BR2-PC:eth0", "BR2-RT:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR2-RT:Gi0/0", "HQ-RT01:Gi0/0"], circuit: c-kob}
+  - {type: wan-circuit, endpoints: ["KYT-RT:Gi0/0", "HQ-RT02:Gi0/0"], circuit: c-kyt}
+  - {type: lan-cable, endpoints: ["HQ-RT01:Gi0/1", "HQ-CORE01:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["HQ-RT02:Gi0/1", "HQ-CORE01:Gi1/0/2"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["HQ-CORE01:Gi1/0/10", "PORTAL:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["HQ-CORE01:Gi1/0/11", "FS01:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "拠点LANのスイッチ、本社のインターネット接続は省略。旧FW (10.0.99.254) は昨夜撤去"}
+  - {id: l3, title: 論理構成 (サブネット), layers: [logical], show_l3: all, order: declared, note: "HQ-CORE01 の Vlan100 に ACL SERVER-PROTECT (out) を適用"}
