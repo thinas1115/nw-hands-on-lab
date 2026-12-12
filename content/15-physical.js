@@ -70,7 +70,7 @@ Te1/1/4   UL-DIST-SW02-2     err-disabled gbic-invalid`,
           },
         },
         'ONSITE': {
-          type: 'pc', label: 'ONSITE（現地作業員とのチャット）', prompt: '依頼>',
+          type: 'pc', label: 'ONSITE（現地作業員とのチャット）', prompt: '依頼',
           suggest: ['ACC-SW12 の Te1/1/3 と Te1/1/4 のランプの色を教えてください', 'Te1/1/4 のモジュールのラベルを読んでください', 'Te1/1/4 のモジュールを抜き差ししてください', 'Te1/1/4 のモジュールを予備の純正 SFP-10G-SR に交換してください'],
           fallback(sim, t) {
             if (/ランプ|led/.test(t)) return sim.vars.reset ? '作業員: Te1/1/3 も Te1/1/4 も緑です。通信中はチカチカ点滅しています。' : '作業員: Te1/1/3 は緑で点滅しています。Te1/1/4 は黄色（オレンジ）のまま点灯しています。';
@@ -167,7 +167,7 @@ Te1/1/1   UL-CORE-SW01       ${s.vars.fixed ? 'connected  ' : 'notconnect '}  tr
           },
         },
         'ONSITE': {
-          type: 'pc', label: 'ONSITE（倉庫棟の作業員とのチャット）', prompt: '依頼>',
+          type: 'pc', label: 'ONSITE（倉庫棟の作業員とのチャット）', prompt: '依頼',
           suggest: ['ACC-SW30 の Te1/1/1 のランプの色を教えてください', '成端箱から ACC-SW30 までのパッチケーブルの種類（色・コネクタ）を教えてください', 'ACC-SW30 の SFP を予備に交換してください', 'ACC-SW30 側のパッチケーブルの LC のクリップを外して、左右を入れ替えてください'],
           fallback(sim, t) {
             if (/ランプ|led/.test(t)) return sim.vars.fixed ? '作業員: 緑になりました。' : '作業員: 消えています（何も点いていません）。';
@@ -252,7 +252,7 @@ Te1/1/1             0     ${s.vars.cleaned && s.vars.cleared ? '      0' : s.var
           },
         },
         'ONSITE': {
-          type: 'pc', label: 'ONSITE（サーバ室の作業員とのチャット）', prompt: '依頼>',
+          type: 'pc', label: 'ONSITE（サーバ室の作業員とのチャット）', prompt: '依頼',
           suggest: ['SRV-SW05 の Te1/1/1 につながるパッチケーブルの両端と、パッチパネルの端面をファイバスコープで見てください', 'SRV-SW05 の Te1/1/1 の SFP を予備に交換してください', '汚れているコネクタと、対になる差込口をクリーナーで清掃し、もう一度スコープで確認してから挿してください'],
           fallback(sim, t) {
             if (/清掃|クリーニング|クリーナー|拭/.test(t)) {
