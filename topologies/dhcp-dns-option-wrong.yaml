@@ -1,0 +1,24 @@
+nwdsl: "0.1"
+network: {name: dhcp-dns-option-wrong}
+sites: [{id: hq, name: 本社}]
+devices:
+  - id: CORE-SW01
+    site: hq
+    role: l3switch
+    platform: DHCP サーバ兼 GW
+    interfaces: [{name: Gi1/0/20}, {name: Gi1/0/48}, {name: Vlan20, ipv4: 10.20.0.1/24, segment: v20}, {name: Vlan100, ipv4: 10.0.0.1/24, segment: srv}]
+  - {id: PC-SALES, site: hq, role: client, interfaces: [{name: eth0, segment: v20}]}
+  - {id: DNS01, site: hq, role: server, interfaces: [{name: eth0, ipv4: 10.0.0.53/24, segment: srv}]}
+  - {id: PORTAL, site: hq, role: server, interfaces: [{name: eth0, ipv4: 10.0.0.80/24, segment: srv}]}
+  - {id: SRV-SW, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/53}, {name: Gi0/80}]}
+segments:
+  - {id: v20, site: hq, name: VLAN20 営業, vlan: 20, ipv4: 10.20.0.0/24}
+  - {id: srv, site: hq, name: サーバ, vlan: 100, ipv4: 10.0.0.0/24}
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/20", "PC-SALES:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/48", "SRV-SW:Gi0/1"], speed: 10G, media: DAC}
+  - {type: lan-cable, endpoints: ["SRV-SW:Gi0/53", "DNS01:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SRV-SW:Gi0/80", "PORTAL:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "営業フロアのアクセススイッチと DNS02 (10.0.0.54) は省略"}
+  - {id: logical, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all}

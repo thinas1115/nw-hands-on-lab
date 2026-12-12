@@ -1,0 +1,17 @@
+nwdsl: "0.1"
+network: {name: capture-ospf-hello}
+sites: [{id: hq, name: 本社}, {id: br, name: 拠点 BR07}]
+devices:
+  - {id: HQ-RT02, site: hq, role: router, platform: RID 10.255.0.2, interfaces: [{name: Gi0/1, ipv4: 10.255.7.1/30}]}
+  - {id: BR-RT07, site: br, role: router, platform: RID 10.255.0.7 (交換後), interfaces: [{name: Gi0/0, ipv4: 10.255.7.2/30}, {name: Gi0/1, ipv4: 10.70.0.1/24, segment: br}]}
+segments: [{id: br, site: br, name: 拠点 LAN, ipv4: 10.70.0.0/24}]
+clouds: [{id: wan, name: 広域イーサネット網, kind: wan}]
+circuits: [{id: c1, provider: キャリア, service: 広域イーサネット, bandwidth: 1G}, {id: c2, provider: キャリア, service: 広域イーサネット, bandwidth: 100M}]
+domains: [{id: area0, name: OSPF Area 0}]
+links:
+  - {type: wan-circuit, endpoints: ["HQ-RT02:Gi0/1", wan], circuit: c1}
+  - {type: wan-circuit, endpoints: ["BR-RT07:Gi0/0", wan], circuit: c2}
+  - {type: logical, endpoints: ["HQ-RT02", "BR-RT07"], via: wan, domain: area0, description: "OSPF 隣接 (確立しない)"}
+views:
+  - {id: physical, title: 物理構成, layers: [wan-circuit], note: "HQ-RT02 Gi0/1 はミラーポートでキャプチャ可能"}
+  - {id: logical, title: 論理構成 (OSPF), layers: [logical], show_l3: all}

@@ -1,0 +1,33 @@
+nwdsl: "0.1"
+network: {name: acl-design-server}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - id: CORE-SW01
+    site: hq
+    role: l3switch
+    interfaces:
+      - {name: Gi1/0/1}
+      - {name: Gi1/0/2}
+      - {name: Gi1/0/10}
+      - {name: Gi1/0/11}
+      - {name: Gi1/0/12}
+      - {name: Vlan10, ipv4: 10.10.0.1/24, segment: user, description: "ACL 適用対象 (in)"}
+      - {name: Vlan100, ipv4: 10.100.0.1/24, segment: srv}
+  - {id: ACCT-PC, site: hq, role: client, platform: "経理チーム (10.10.0.0-63)", interfaces: [{name: eth0, ipv4: 10.10.0.21/24, segment: user}]}
+  - {id: USER-PC, site: hq, role: client, platform: "一般 (10.10.0.64-)", interfaces: [{name: eth0, ipv4: 10.10.0.120/24, segment: user}]}
+  - {id: WEB, site: hq, role: server, platform: "10.100.0.10 HTTP/HTTPS", interfaces: [{name: eth0, ipv4: 10.100.0.10/24, segment: srv}]}
+  - {id: FILE, site: hq, role: server, platform: "10.100.0.20 SMB", interfaces: [{name: eth0, ipv4: 10.100.0.20/24, segment: srv}]}
+  - {id: DNS, site: hq, role: server, platform: "10.100.0.53 DNS", interfaces: [{name: eth0, ipv4: 10.100.0.53/24, segment: srv}]}
+segments:
+  - {id: user, site: hq, name: ユーザ, vlan: 10, ipv4: 10.10.0.0/24}
+  - {id: srv, site: hq, name: サーバ, vlan: 100, ipv4: 10.100.0.0/24}
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/1", "ACCT-PC:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/2", "USER-PC:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/10", "WEB:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/11", "FILE:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/12", "DNS:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: ユーザ側のアクセススイッチは省略}
+  - {id: l3, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all, note: ACL は CORE-SW01 の Vlan10 に inbound で適用}

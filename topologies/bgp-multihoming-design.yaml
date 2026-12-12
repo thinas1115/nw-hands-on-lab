@@ -1,0 +1,19 @@
+nwdsl: "0.1"
+network: {name: bgp-multihoming-design}
+sites:
+  - {id: corp, name: 自社 (AS65010 / 198.51.100.0/24)}
+devices:
+  - {id: EDGE-RT01, site: corp, role: router, interfaces: [{name: Gi0/0}, {name: Gi0/1}, {name: Gi0/2}]}
+  - {id: CORE, site: corp, role: l3switch, interfaces: [{name: Gi1/0/1}]}
+clouds:
+  - {id: isp-a, name: ISP-A (AS64500) 定額, kind: internet}
+  - {id: isp-b, name: ISP-B (AS64510) 従量, kind: internet}
+circuits:
+  - {id: c-a, provider: ISP-A, service: "フルルート / 優先", bandwidth: 1G}
+  - {id: c-b, provider: ISP-B, service: "フルルート / バックアップ", bandwidth: 1G}
+links:
+  - {type: wan-circuit, endpoints: ["EDGE-RT01:Gi0/0", isp-a], circuit: c-a}
+  - {type: wan-circuit, endpoints: ["EDGE-RT01:Gi0/1", isp-b], circuit: c-b}
+  - {type: lan-cable, endpoints: ["EDGE-RT01:Gi0/2", "CORE:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成 (インターネット接続), layers: [lan-cable, wan-circuit], note: 社内側はコアより下を省略}

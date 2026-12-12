@@ -1,0 +1,23 @@
+nwdsl: "0.1"
+network: {name: redist-route-map}
+sites: [{id: hq, name: 本社}, {id: br, name: 拠点 (20拠点)}]
+devices:
+  - id: HQ-RT01
+    site: hq
+    role: router
+    interfaces: [{name: Gi0/0, description: OSPF area 0}, {name: Gi0/1, description: "static 172.20.0.0/16"}, {name: Gi0/2, description: "static 192.168.100.0/24"}]
+  - {id: BR-RT01, site: br, role: router, platform: BR-RT01〜20 の代表, interfaces: [{name: Gi0/0}]}
+  - {id: 取引先網, site: hq, role: other, platform: 172.20.0.0/16, interfaces: [{name: x}]}
+  - {id: OOB管理網, site: hq, role: other, platform: 192.168.100.0/24, interfaces: [{name: x}]}
+clouds: [{id: wan, name: 広域イーサネット網, kind: wan}]
+circuits: [{id: c1, provider: キャリア, service: 広域イーサネット, bandwidth: 1G}, {id: c2, provider: キャリア, service: 広域イーサネット, bandwidth: 100M}]
+domains: [{id: area0, name: OSPF Area 0}]
+links:
+  - {type: wan-circuit, endpoints: ["HQ-RT01:Gi0/0", wan], circuit: c1}
+  - {type: wan-circuit, endpoints: ["BR-RT01:Gi0/0", wan], circuit: c2}
+  - {type: lan-cable, endpoints: ["HQ-RT01:Gi0/1", "取引先網:x"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["HQ-RT01:Gi0/2", "OOB管理網:x"], speed: 1G, media: UTP Cat6}
+  - {type: logical, endpoints: ["HQ-RT01", "BR-RT01"], via: wan, domain: area0, description: OSPF 隣接}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared}
+  - {id: logical, title: 論理構成 (OSPF), layers: [logical], order: declared, note: "HQ-RT01 のスタティック: 172.20.0.0/16 (取引先)、192.168.100.0/24 (OOB)、10.0.0.0/8 → Null0 (BGP 集約用)"}

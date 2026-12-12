@@ -1,0 +1,23 @@
+nwdsl: "0.1"
+network: {name: nat-pat-exhaustion}
+sites: [{id: hq, name: 本社}]
+devices:
+  - id: EDGE-RT01
+    site: hq
+    role: router
+    interfaces:
+      - {name: Gi0/0, ipv4: 203.0.113.2/30, description: "ip nat outside / 未使用の割当 203.0.113.16/29"}
+      - {name: Gi0/1, ipv4: 10.0.255.1/30, segment: core, description: ip nat inside}
+  - {id: CORE-SW01, site: hq, role: l3switch, interfaces: [{name: Gi1/0/48, ipv4: 10.0.255.2/30, segment: core}, {name: Vlan10, segment: users}]}
+  - {id: USERS, site: hq, role: client, platform: "社員 2,000 名", interfaces: [{name: eth0, segment: users}]}
+segments:
+  - {id: core, site: hq, name: コア-エッジ間, ipv4: 10.0.255.0/30}
+  - {id: users, site: hq, name: 社内, ipv4: 10.0.0.0/16}
+clouds: [{id: inet, name: インターネット, kind: internet}]
+circuits: [{id: c1, provider: ISP, service: インターネット, bandwidth: 1G}]
+links:
+  - {type: wan-circuit, endpoints: ["EDGE-RT01:Gi0/0", inet], circuit: c1}
+  - {type: lan-cable, endpoints: ["EDGE-RT01:Gi0/1", "CORE-SW01:Gi1/0/48"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "社内のアクセススイッチと端末は省略"}
+  - {id: logical, title: 論理構成 (サブネット / NAT), layers: [logical], show_l3: all, order: declared, note: "社内 10.0.0.0/16 を Gi0/0 の 203.0.113.2 に PAT"}

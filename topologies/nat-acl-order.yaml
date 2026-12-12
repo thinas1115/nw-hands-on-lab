@@ -1,0 +1,23 @@
+nwdsl: "0.1"
+network: {name: nat-acl-order}
+sites: [{id: ext, name: インターネット側}, {id: hq, name: 本社}]
+devices:
+  - {id: EXT-PC, site: ext, role: client, interfaces: [{name: eth0, ipv4: 198.51.100.77/32}]}
+  - id: EDGE-RT01
+    site: hq
+    role: router
+    interfaces:
+      - {name: Gi0/0, ipv4: 203.0.113.2/29, description: "ip nat outside / ACL OUTSIDE-IN in"}
+      - {name: Gi0/1, ipv4: 192.168.10.1/24, segment: lan, description: ip nat inside}
+  - {id: WEB02, site: hq, role: server, interfaces: [{name: eth0, ipv4: 192.168.10.20/24, segment: lan}]}
+segments:
+  - {id: lan, site: hq, name: サーバ LAN, ipv4: 192.168.10.0/24}
+clouds: [{id: inet, name: インターネット, kind: internet}]
+circuits: [{id: c0, provider: 試験用回線, service: インターネット}, {id: c1, provider: ISP, service: インターネット, bandwidth: 1G}]
+links:
+  - {type: wan-circuit, endpoints: ["EXT-PC:eth0", inet], circuit: c0}
+  - {type: wan-circuit, endpoints: ["EDGE-RT01:Gi0/0", inet], circuit: c1}
+  - {type: lan-cable, endpoints: ["EDGE-RT01:Gi0/1", "WEB02:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "間のスイッチは省略"}
+  - {id: logical, title: 論理構成 (サブネット / NAT / ACL), layers: [logical], show_l3: all, order: declared, note: "静的 NAT 203.0.113.5:443 ↔ 192.168.10.20:443"}

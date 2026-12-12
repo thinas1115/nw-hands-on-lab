@@ -1,0 +1,10 @@
+nwdsl: "0.1"
+network: {name: l1-fiber-mismatch}
+sites: [{id: hq, name: 本社}]
+devices:
+  - {id: CORE-SW01, site: hq, role: l3switch, interfaces: [{name: Te1/0/1}]}
+  - {id: DIST-SW02, site: hq, role: l3switch, platform: 増設, interfaces: [{name: Te1/1/1}]}
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Te1/0/1", "DIST-SW02:Te1/1/1"], speed: 10G, media: MMF OM3 25m}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "構内パッチは MMF OM3 25m。挿してある光モジュールの種類は CLI で確認する"}

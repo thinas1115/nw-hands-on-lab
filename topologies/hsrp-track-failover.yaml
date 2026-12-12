@@ -1,0 +1,48 @@
+nwdsl: "0.1"
+network: {name: hsrp-track-failover, description: Gi1/0/48 抜線中}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - id: CORE-SW01
+    site: hq
+    role: l3switch
+    platform: HSRP pri 110
+    redundancy_group: core
+    interfaces:
+      - {name: Gi1/0/48, ipv4: 203.0.113.10/29}
+      - {name: Gi1/0/1}
+      - {name: Gi1/0/23}
+      - {name: Gi1/0/24}
+      - {name: Vlan10, ipv4: 10.1.10.2/24, segment: v10}
+  - id: CORE-SW02
+    site: hq
+    role: l3switch
+    platform: HSRP pri 100
+    redundancy_group: core
+    interfaces:
+      - {name: Gi1/0/48, ipv4: 203.0.113.11/29}
+      - {name: Gi1/0/1}
+      - {name: Gi1/0/23}
+      - {name: Gi1/0/24}
+      - {name: Vlan10, ipv4: 10.1.10.3/24, segment: v10}
+  - {id: FW01, site: hq, role: firewall, interfaces: [{name: ge1}, {name: ge2}, {name: wan}]}
+  - {id: ACC-SW01, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/2}, {name: Gi0/10}]}
+  - {id: USER-PC, site: hq, role: client, platform: "GW 10.1.10.1 (仮想IP)", interfaces: [{name: eth0, ipv4: 10.1.10.55/24, segment: v10}]}
+clouds:
+  - {id: inet, name: インターネット, kind: internet}
+circuits:
+  - {id: c-inet, provider: ISP, service: インターネット接続, bandwidth: 1G}
+segments:
+  - {id: v10, site: hq, name: USER (仮想IP 10.1.10.1), vlan: 10, ipv4: 10.1.10.0/24}
+links:
+  - {type: wan-circuit, endpoints: ["FW01:wan", inet], circuit: c-inet}
+  - {type: lan-cable, endpoints: ["FW01:ge1", "CORE-SW01:Gi1/0/48"], speed: 1G, media: UTP Cat6, status: down}
+  - {type: lan-cable, endpoints: ["FW01:ge2", "CORE-SW02:Gi1/0/48"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/23", "CORE-SW02:Gi1/0/23"], speed: 1G, media: UTP Cat6, lag: Po1}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/24", "CORE-SW02:Gi1/0/24"], speed: 1G, media: UTP Cat6, lag: Po1}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/1", "ACC-SW01:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW02:Gi1/0/1", "ACC-SW01:Gi0/2"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ACC-SW01:Gi0/10", "USER-PC:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: "物理構成 (試験中: CORE-SW01 アップリンク抜線)", layers: [lan-cable, wan-circuit], note: ✕ は試験で抜線中のケーブル}
+  - {id: l3, title: 論理構成 (HSRP / サブネット), layers: [logical], show_l3: all, note: "USER-PC の GW は HSRP 仮想IP 10.1.10.1 (グループ10)"}

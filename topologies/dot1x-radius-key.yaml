@@ -1,0 +1,19 @@
+nwdsl: "0.1"
+network: {name: dot1x-radius-key}
+sites: [{id: br, name: 拠点}, {id: hq, name: 本社}]
+devices:
+  - {id: PC-1X, site: br, role: client, platform: 802.1X 認証, interfaces: [{name: eth0}]}
+  - {id: ACC-SW21, site: br, role: l2switch, platform: 10.2.0.11, interfaces: [{name: Gi0/5}, {name: Gi0/1}]}
+  - {id: BR-RT21, site: br, role: router, interfaces: [{name: Gi0/1}, {name: Gi0/0}]}
+  - {id: HQ-RT01, site: hq, role: router, interfaces: [{name: Gi0/0}, {name: Gi0/1}]}
+  - {id: NPS02, site: hq, role: server, platform: RADIUS 10.0.0.21, interfaces: [{name: eth0}]}
+clouds: [{id: wan, name: WAN, kind: wan}]
+circuits: [{id: c1, provider: キャリア, service: 広域イーサネット, bandwidth: 100M}, {id: c2, provider: キャリア, service: 広域イーサネット, bandwidth: 1G}]
+links:
+  - {type: lan-cable, endpoints: ["PC-1X:eth0", "ACC-SW21:Gi0/5"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ACC-SW21:Gi0/1", "BR-RT21:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR-RT21:Gi0/0", wan], circuit: c1}
+  - {type: wan-circuit, endpoints: ["HQ-RT01:Gi0/0", wan], circuit: c2}
+  - {type: lan-cable, endpoints: ["HQ-RT01:Gi0/1", "NPS02:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "本社のコアスイッチと NPS01 は省略"}

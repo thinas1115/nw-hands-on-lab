@@ -1,0 +1,13 @@
+nwdsl: "0.1"
+network: {name: l2-mac-flap-loop}
+sites: [{id: hq, name: 本社 3F}]
+devices:
+  - {id: CORE-SW01, site: hq, role: l3switch, interfaces: [{name: Gi1/0/7}, {name: Po1}]}
+  - {id: ACC-SW07, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/15}, {name: Gi0/16}]}
+  - {id: 会議室ハブ, site: hq, role: other, platform: 床下の小型ハブ, interfaces: [{name: p1}, {name: p2}]}
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/7", "ACC-SW07:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ACC-SW07:Gi0/15", "会議室ハブ:p1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ACC-SW07:Gi0/16", "会議室ハブ:p2"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "会議室側の配線は調査後に判明した状態。CORE-SW02 と他フロアは省略"}

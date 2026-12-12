@@ -1,0 +1,33 @@
+nwdsl: "0.1"
+network: {name: dhcp-relay-missing}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - id: CORE-SW01
+    site: hq
+    role: l3switch
+    interfaces:
+      - {name: Gi1/0/4}
+      - {name: Gi1/0/5}
+      - {name: Gi1/0/10}
+      - {name: Vlan20, ipv4: 10.1.20.1/24, segment: v20}
+      - {name: Vlan30, ipv4: 10.1.30.1/24, segment: v30}
+      - {name: Vlan100, ipv4: 10.0.100.1/24, segment: srv}
+  - {id: SW-4F, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/10}]}
+  - {id: SW-5F, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/10}]}
+  - {id: PC-4F, site: hq, role: client, interfaces: [{name: eth0, segment: v20}]}
+  - {id: PC-5F, site: hq, role: client, platform: 5F 新設席, interfaces: [{name: eth0, segment: v30}]}
+  - {id: DHCP01, site: hq, role: server, platform: Windows Server, interfaces: [{name: eth0, ipv4: 10.0.100.67/24, segment: srv}]}
+segments:
+  - {id: v20, site: hq, name: 4F, vlan: 20, ipv4: 10.1.20.0/24}
+  - {id: v30, site: hq, name: 5F (新設), vlan: 30, ipv4: 10.1.30.0/24}
+  - {id: srv, site: hq, name: サーバ, vlan: 100, ipv4: 10.0.100.0/24}
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/4", "SW-4F:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/5", "SW-5F:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/10", "DHCP01:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SW-4F:Gi0/10", "PC-4F:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SW-5F:Gi0/10", "PC-5F:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: 各フロアは代表端末のみ記載}
+  - {id: l3, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all, note: DHCP サーバ DHCP01 はサーバセグメント (VLAN100) に設置}

@@ -1,0 +1,24 @@
+nwdsl: "0.1"
+network: {name: ipsec-phase1-mismatch}
+sites: [{id: br, name: 拠点 BR12}, {id: hq, name: 本社}]
+devices:
+  - id: BR-RT12
+    site: br
+    role: router
+    interfaces: [{name: Gi0/1, ipv4: 10.12.0.1/24, segment: br}, {name: Gi0/0, ipv4: 198.51.100.12/24}]
+  - id: HQ-VPN01
+    site: hq
+    role: firewall
+    interfaces: [{name: outside, ipv4: 203.0.113.10/24}, {name: inside, ipv4: 10.0.0.1/16, segment: hq}]
+segments:
+  - {id: br, site: br, name: 拠点 LAN, ipv4: 10.12.0.0/24}
+  - {id: hq, site: hq, name: 本社, ipv4: 10.0.0.0/16}
+clouds: [{id: inet, name: インターネット, kind: internet}]
+circuits: [{id: c1, provider: ISP, service: インターネット, bandwidth: 1G}, {id: c2, provider: ISP, service: インターネット, bandwidth: 1G}]
+links:
+  - {type: wan-circuit, endpoints: ["BR-RT12:Gi0/0", inet], circuit: c1}
+  - {type: wan-circuit, endpoints: ["HQ-VPN01:outside", inet], circuit: c2}
+  - {type: logical, endpoints: ["BR-RT12", "HQ-VPN01"], via: inet, description: "IPsec (IKEv1) トンネル"}
+views:
+  - {id: physical, title: 物理構成, layers: [wan-circuit], note: "拠点・本社の LAN 側の機器は省略"}
+  - {id: logical, title: 論理構成 (サブネット / VPN), layers: [logical], show_l3: all}

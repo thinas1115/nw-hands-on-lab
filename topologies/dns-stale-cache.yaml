@@ -1,0 +1,24 @@
+nwdsl: "0.1"
+network: {name: dns-stale-cache}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - {id: USER-PC, site: hq, role: client, platform: Windows, interfaces: [{name: eth0, ipv4: 10.10.0.31/24, segment: user}]}
+  - id: CORE-SW01
+    site: hq
+    role: l3switch
+    interfaces: [{name: Gi1/0/1}, {name: Gi1/0/10}, {name: Gi1/0/11}, {name: Gi1/0/12}, {name: Vlan10, ipv4: 10.10.0.1/24, segment: user}, {name: Vlan100, ipv4: 10.0.100.1/24, segment: srv}]
+  - {id: DNS01, site: hq, role: server, platform: "社内DNS (A レコード更新済み)", interfaces: [{name: eth0, ipv4: 10.0.100.53/24, segment: srv}]}
+  - {id: PORTAL-NEW, site: hq, role: server, platform: 新ポータル, interfaces: [{name: eth0, ipv4: 10.0.100.80/24, segment: srv}]}
+  - {id: PORTAL-OLD, site: hq, role: server, platform: 旧ポータル (停止済み), interfaces: [{name: eth0, ipv4: 10.0.100.30/24, segment: srv}]}
+segments:
+  - {id: user, site: hq, name: ユーザ, vlan: 10, ipv4: 10.10.0.0/24}
+  - {id: srv, site: hq, name: サーバ, vlan: 100, ipv4: 10.0.100.0/24}
+links:
+  - {type: lan-cable, endpoints: ["USER-PC:eth0", "CORE-SW01:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/10", "DNS01:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/11", "PORTAL-NEW:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/12", "PORTAL-OLD:eth0"], speed: 1G, media: UTP Cat6, status: down}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "ユーザ側のアクセススイッチは省略。✕ は停止済みの旧サーバ"}
+  - {id: l3, title: 論理構成 (サブネット), layers: [logical], show_l3: all, note: "portal.corp.example.local の A レコードは 10.0.100.80 に更新済み"}

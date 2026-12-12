@@ -1,0 +1,28 @@
+nwdsl: "0.1"
+network: {name: l2-access-vlan, description: 新入社員PCがつながらない}
+sites:
+  - {id: f3, name: 本社 3F}
+devices:
+  - id: CORE-SW01
+    site: f3
+    role: l3switch
+    interfaces:
+      - {name: Gi1/0/3}
+      - {name: Vlan20, ipv4: 10.3.20.1/24, segment: sales}
+  - id: ACCESS-SW03
+    site: f3
+    role: l2switch
+    interfaces: [{name: Gi0/1}, {name: Gi0/10}, {name: Gi0/11}, {name: Gi0/12}]
+  - {id: PC-3F-10, site: f3, role: client, platform: 営業部PC, interfaces: [{name: eth0, segment: sales}]}
+  - {id: PC-3F-11, site: f3, role: client, platform: 営業部PC, interfaces: [{name: eth0, segment: sales}]}
+  - {id: PC-3F-12, site: f3, role: client, platform: 新入社員PC, interfaces: [{name: eth0, segment: sales}]}
+segments:
+  - {id: sales, site: f3, name: SALES, vlan: 20, ipv4: 10.3.20.0/24}
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/3", "ACCESS-SW03:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ACCESS-SW03:Gi0/10", "PC-3F-10:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ACCESS-SW03:Gi0/11", "PC-3F-11:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ACCESS-SW03:Gi0/12", "PC-3F-12:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 3F 物理構成, layers: [lan-cable], note: "3F 営業部の島のみ記載 (他フロア・サーバ室は省略)"}
+  - {id: logical, title: 論理構成 (設計), layers: [logical], show_l3: all, note: 設計上の VLAN 所属}

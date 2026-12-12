@@ -1,0 +1,15 @@
+nwdsl: "0.1"
+network: {name: ipv6-ra-missing}
+sites: [{id: hq, name: 本社}]
+devices:
+  - id: CORE-SW01
+    site: hq
+    role: l3switch
+    interfaces: [{name: Gi1/0/10}, {name: Vlan10, ipv4: 10.10.10.1/24, segment: v10, description: "2001:db8:10:10::1/64"}]
+  - {id: PC-10, site: hq, role: client, platform: SLAAC, interfaces: [{name: eth0, segment: v10}]}
+segments: [{id: v10, site: hq, name: VLAN10 (2001:db8:10:10::/64), vlan: 10, ipv4: 10.10.10.0/24}]
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/10", "PC-10:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: アクセススイッチは省略}
+  - {id: logical, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all, note: "IPv6 のプレフィックスは 2001:db8:10:10::/64、GW のリンクローカルは fe80::1"}
