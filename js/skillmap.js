@@ -159,6 +159,9 @@
     'ops-alert-first-response': ['ops-monitor', 'ts-method', 'l2-stp'],
     'ops-rma-replace': ['ops-config', 'ops-change', 'l1-media'],
     'ops-standard-change': ['ops-change', 'l2-vlan', 'l2-arp'],
+    'l2-newfloor-noip': ['ts-complex', 'ts-method', 'l2-vlan', 'svc-dhcp'],
+    'ops-uplink-move-procedure': ['ops-change', 'l2-trunk', 'l2-stp'],
+    'ops-branch-build': ['l2-vlan', 'l2-trunk', 'svc-dhcp', 'rt-ospf-adj', 'sec-nat', 'test-coverage'],
   };
   NW.drillSkills = { subnet: ['ip-subnet'], hosts: ['ip-subnet'], wildcard: ['sec-acl', 'ip-subnet'], summary: ['ip-plan', 'rt-ospf-design'], lpm: ['rt-principle'], acl: ['sec-acl'], optloss: ['l1-media'] };
   NW.skillIndex = {};
