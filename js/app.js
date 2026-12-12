@@ -18,7 +18,7 @@
   function renderHome() {
     const total = NW.labs.length, done = NW.labs.filter(l => P.labs[l.id]?.done).length;
     let html = `<h1>ネットワーク実務ハンズオン</h1>
-      <p class="lead">実際の現場で起こる条件のもとで「設計」「試験」「トラブルシュート」を行い、NW エンジニアの実務で必要な判断を練習するためのポータルです。
+      <p class="lead">実際の現場で起こる条件のもとで「設計」「試験」「トラブルシュート」「作業」を行い、NW エンジニアの実務で必要な判断を練習するためのポータルです。
       Stage 1 から順に進めるのがおすすめです。CLI はブラウザ内のシミュレータで動作します（IOS 風コマンド）。</p>
       <div class="card" style="margin-bottom:22px">
         <b>全体進捗</b> <span class="bar" style="width:240px"><i style="width:${total ? done / total * 100 : 0}%"></i></span>
