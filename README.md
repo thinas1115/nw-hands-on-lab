@@ -9,7 +9,8 @@
 
 ## 構成
 - 課題 89 本（9 ステージ、Lv1: 15 / Lv2: 30 / Lv3: 29 / Lv4: 15、トラブルシュート 49 / 設計 22 / 試験 11 / 作業 7）
-- 部品の図解（#/parts）: SFP / QSFP、LC / SC / MPO、SMF / MMF、UTP カテゴリ、ポートのランプ、光の TX / RX、受信パワーの読み方（SVG を自作、外部画像なし）。物理層の課題の本文からも開ける
+- 部品の図解（#/parts）: 光モジュールの実物写真、SFP / QSFP の形と見分け方、スイッチのポートに挿したところ、LC / SC / MPO、SMF / MMF、UTP カテゴリ、ポートのランプ、光の TX / RX、受信パワーの読み方。物理層の課題の本文からも開ける
+  - 図は SVG を自作。写真は Wikimedia Commons の CC BY-SA 3.0 / 4.0 の写真を縮小して `img/parts/` に置いている（作者・ライセンス・出典は図の下と `img/parts/CREDITS.md` に記載）。写真の利用条件は各ライセンスに従う
 - 解説は全課題で「なぜそうなるか（課題の数値で計算）/ 設問ごとの正誤の理由 / 現場の手順 / よくある誤り / 関連コマンド・RFC」の 5 部構成（content/zz-debrief-NN.js）
   - Stage 1 L2/IP（VLAN、トランク、GW/ARP、デュプレックス）
   - Stage 2 STP/LAG（ルート設計、ルート奪取障害、LACP suspended）

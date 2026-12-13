@@ -30,7 +30,7 @@ ${rows.map(r => line(r.port, r.rx, th.rx, r.rxFlag)).join('\n')}`;
     scenario: `
       <p>2 階のアクセススイッチ ACC-SW12 のアップリンクを増やします。現地の作業員が、ACC-SW12 の <b>Te1/1/3</b> と <b>Te1/1/4</b> に 10G の光モジュール（設計では <code>SFP-10G-SR</code>）を挿し、マルチモードの光ファイバ（OM4）で DIST-SW01 / DIST-SW02 につなぎました。</p>
       <p>あなたは事務所からリモートで ACC-SW12 にログインし、<b>取り付け後のチェック</b>をして作業完了を判断します。現地の作業員にはチャット（ONSITE）で確認や作業を頼めます。光モジュールや光ファイバを見たことがない場合は、先に下の図解を開いてください。</p>
-      ${fig(['sfp', 'formfactor', 'connectors', 'fiber', 'leds', 'dom'])}`,
+      ${fig(['photos', 'sfp', 'insert', 'formfactor', 'connectors', 'fiber', 'leds', 'dom'])}`,
     topology: `
    [ACC-SW12] Te1/1/3 ── OM4 (LC-LC) ── Te1/0/12 [DIST-SW01]
               Te1/1/4 ── OM4 (LC-LC) ── Te1/0/12 [DIST-SW02]
@@ -140,7 +140,7 @@ Te1/1/4   UL-DIST-SW02-2     err-disabled gbic-invalid`,
     scenario: `
       <p>倉庫棟に新しくアクセススイッチ ACC-SW30 を置き、本社棟の CORE-SW01 と<b>シングルモードの光ファイバ（OS2）</b>でつなぎました。建物の間は構内の光ケーブルで、両方の建物の成端箱（パッチパネル）を経由します。モジュールは両端とも <code>SFP-10G-LR</code>（1310nm、シングルモード用）です。</p>
       <p>ところが CORE-SW01 の Te1/0/5、ACC-SW30 の Te1/1/1 とも<b>リンクアップしません</b>。両方のスイッチにログインでき、倉庫棟の作業員にチャット（ONSITE）で作業を頼めます。</p>
-      ${fig(['txrx', 'fiber', 'formfactor', 'connectors', 'dom'])}`,
+      ${fig(['txrx', 'fiber', 'photos', 'formfactor', 'connectors', 'dom'])}`,
     topology: `
    [CORE-SW01] Te1/0/5 ─ パッチ ─ [本社棟 成端箱] ═══ 構内 SMF 300m ═══ [倉庫棟 成端箱] ─ パッチ ─ Te1/1/1 [ACC-SW30]
    両端 SFP-10G-LR（1310nm、OS2 シングルモード）`,
