@@ -216,8 +216,8 @@ textarea.design{min-height:150px}
 .tmark{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
 .tmark::before{content:"";width:8px;height:8px;border-radius:50%;background:#888}
 .tmark.design::before{background:var(--design)}.tmark.test::before{background:var(--test)}.tmark.trouble::before{background:var(--trouble)}.tmark.ops::before{background:#0e7c86}
-.lab-card .meta{display:flex;gap:10px;align-items:center;margin-top:6px}
-.lab-card .title{margin:0;padding-right:16px}
+.lab-card .meta:has(.tmark){display:flex;gap:10px;align-items:center;margin-top:6px}
+.lab-card .title{padding-right:16px}
 .explain.alt{border-left-color:#7c4dff;background:#f6f2ff;margin-top:8px}
 .debrief h3{font-size:15px;margin:22px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line,#e5e7eb)}
 .debrief ol.qa>li{margin-bottom:10px}
