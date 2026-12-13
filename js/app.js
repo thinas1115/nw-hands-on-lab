@@ -16,6 +16,13 @@
 
   // ---------- Home ----------
   function typeMark(type) { const t = NW.types[type]; return `<span class="tmark ${t.cls}">${t.label}</span>`; }
+  function labCard(l, tags) {
+    const isDone = P.labs[l.id]?.done;
+    const tg = tags && !(l.type === 'trouble' && !isDone) && (l.skills || []).length ? `<div class="tags">${l.skills.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : '';
+    return `<a class="lab-card ${isDone ? 'done' : ''}" href="#/lab/${l.id}">
+      <div class="meta">${lvBadge(l.level)}${typeMark(l.type)}${l.time ? `<span>${esc(l.time)}</span>` : ''}${isDone ? '<span class="donemark">✓ 完了</span>' : ''}</div>
+      <div class="title">${esc(l.title)}</div>${tg}</a>`;
+  }
   function nextLab() { return NW.labs.find(l => !P.labs[l.id]?.done); }
   function renderHome() {
     const total = NW.labs.length, done = NW.labs.filter(l => P.labs[l.id]?.done).length;
@@ -59,13 +66,7 @@
       html += `<section class="stage"><div class="stage-head"><h2>${esc(st.name)}</h2>
         <span class="bar" style="width:90px"><i style="width:${d / all.length * 100}%"></i></span><span class="pct">${d}/${all.length}</span></div>
         <div class="stage-desc">${esc(st.desc)}</div><div class="lab-grid">`;
-      for (const l of labs) {
-        const isDone = P.labs[l.id]?.done;
-        html += `<a class="lab-card ${isDone ? 'done' : ''}" href="#/lab/${l.id}">
-          ${isDone ? '<span class="check">✓</span>' : ''}
-          <div class="title">${esc(l.title)}</div>
-          <div class="meta">${typeMark(l.type)}<span>Lv${l.level}</span>${l.time ? `<span>${esc(l.time)}</span>` : ''}</div></a>`;
-      }
+      for (const l of labs) html += labCard(l, true);
       html += `</div></section>`;
     }
     html += `<div class="row"><button class="ghost" id="resetAll">進捗をすべてリセット</button></div>`;
@@ -601,7 +602,7 @@
       const box = document.getElementById('skillDetail');
       box.innerHTML = `<div class="card skill-detail"><div class="row" style="margin:0"><b>${esc(sk.area.name)} › ${esc(sk.name)}</b><span class="small">${i.done} / ${i.all.length} 課題完了</span><span style="margin-left:auto"></span><a href="#/skills">閉じる</a></div>
         <p class="small" style="margin:4px 0 8px">${esc(sk.desc)}</p>
-        ${i.all.length ? `<div class="lab-grid">${i.all.slice().sort((x, y) => x.level - y.level || x.stage - y.stage).map(l => `<a class="lab-card ${P.labs[l.id]?.done ? 'done' : ''}" href="#/lab/${l.id}">${P.labs[l.id]?.done ? '<span class="check">✓</span>' : ''}<div class="title">${esc(l.title)}</div><div class="meta">${typeMark(l.type)}<span>Lv${l.level}</span>${l.time ? `<span>${esc(l.time)}</span>` : ''}</div></a>`).join('')}</div>` : ''}
+        ${i.all.length ? `<div class="lab-grid">${i.all.slice().sort((x, y) => x.level - y.level || x.stage - y.stage).map(l => labCard(l, false)).join('')}</div>` : ''}
         ${i.drills.length ? `<div class="small" style="margin-top:8px">関連ドリル: ${i.drills.map(d => `<a href="#/drill/${d.id}">${esc(d.name)}</a>（正答 ${P.drills[d.id]?.ok || 0}/${P.drills[d.id]?.n || 0}）`).join('　')}</div>` : ''}
         ${!i.all.length && !i.drills.length ? '<p class="small">このスキルに対応する演習はまだありません（今後の追加候補）。</p>' : ''}</div>`;
       box.scrollIntoView({ block: 'nearest' });
