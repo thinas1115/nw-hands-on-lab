@@ -86,7 +86,7 @@
       const D = this.dev[name], d = D.def;
       if (d.type === 'pc') return (d.prompt || 'C:\\Users\\user') + '>';
       if (d.type === 'linux') return (d.prompt || `user@${name}:~`) + '$ ';
-      const host = d.hostname || name;
+      const host = (typeof d.hostname === 'function' ? d.hostname(this) : d.hostname) || name;
       if (D.mode === 'exec') return host + '#';
       return `${host}(${D.mode})#`;
     }

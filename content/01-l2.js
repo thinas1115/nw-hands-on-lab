@@ -244,85 +244,6 @@ Ethernet adapter Ethernet:
    Subnet Mask . . . . . . . . . . . : 255.255.0.0
    Default Gateway . . . . . . . . . :`;
 
-  // ---------------------------------------------------------------- Lab 2 VLSM 設計
-  const segs = [
-    { k: 'SALES', name: '営業部 (VLAN10)', need: 200 },
-    { k: 'GUEST', name: '来客Wi-Fi (VLAN50)', need: 120 },
-    { k: 'DEV', name: '開発部 (VLAN20)', need: 100 },
-    { k: 'SERVER', name: 'サーバ (VLAN100)', need: 50 },
-    { k: 'MGMT', name: '機器管理 (VLAN99)', need: 20 },
-    { k: 'WAN1', name: 'WAN 回線1 (対向ルータとの P2P)', need: 2 },
-    { k: 'WAN2', name: 'WAN 回線2 (対向ルータとの P2P)', need: 2 },
-  ];
-  function checkVlsm(text) {
-    const { ip2n, n2ip } = ACL;
-    const block = ip2n('10.20.0.0'), bmask = 22;
-    const got = {};
-    for (const raw of text.split(/\r?\n/)) {
-      const line = raw.trim(); if (!line) continue;
-      const m = line.match(/^(\w+)\s+(\d+\.\d+\.\d+\.\d+)\s*\/\s*(\d+)$/);
-      if (!m) return `書式が不正な行があります: "${esc(line)}"（例: SALES 10.20.0.0/24）`;
-      const k = m[1].toUpperCase();
-      if (!segs.find(s => s.k === k)) return `未知のセグメント名です: ${esc(m[1])}`;
-      const n = ip2n(m[2]), p = +m[3];
-      if (n == null || p < 8 || p > 32) return `アドレス/プレフィックスが不正です: ${esc(line)}`;
-      got[k] = { n, p, size: 2 ** (32 - p) };
-    }
-    for (const s of segs) if (!got[s.k]) return `${s.k}（${s.name}）が未割り当てです。`;
-    const list = [];
-    for (const s of segs) {
-      const g = got[s.k];
-      if (g.n % g.size !== 0) return `${s.k}: ${n2ip(g.n)} は /${g.p} のネットワーク境界ではありません（ブロックサイズ ${g.size} の倍数にする）。`;
-      if (g.n < block || g.n + g.size > block + 1024) return `${s.k}: 割り当て範囲 10.20.0.0/22 の外に出ています。`;
-      const usable = g.p >= 31 ? (g.p === 31 ? 2 : 1) : g.size - 2;
-      if (usable < s.need) return `${s.k}: /${g.p} の使用可能アドレスは ${usable} 個で、必要数 ${s.need} に足りません。`;
-      if (s.need > 2 && g.size > nextPow(s.need + 2)) return `${s.k}: 必要数に対して大きすぎます（/${g.p}）。最小のサブネットを選んでください。`;
-      if (s.need === 2 && g.p < 30) return `${s.k}: P2P 回線は /30（または /31）にしましょう。`;
-      list.push({ k: s.k, a: g.n, b: g.n + g.size });
-    }
-    list.sort((x, y) => x.a - y.a);
-    for (let i = 1; i < list.length; i++) if (list[i].a < list[i - 1].b) return `${list[i - 1].k} と ${list[i].k} のアドレスが重複しています。`;
-    return true;
-  }
-  function nextPow(n) { let p = 1; while (p < n) p *= 2; return p; }
-  function esc(s) { return String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
-
-  const lab2 = {
-    id: 'ip-vlsm-design', stage: 1, level: 1, type: 'design', time: '25分',
-    title: '新拠点の IP アドレス設計（VLSM）',
-    skills: ['IP設計', 'VLSM', 'サブネット'],
-    scenario: `
-      <p>大阪に新拠点を開設します。全社のアドレス管理台帳から、この拠点には <code>10.20.0.0/22</code> が払い出されました。
-      各セグメントの必要アドレス数（GW・機器・<b>3年後の増分込み</b>）は情シスと合意済みです。</p>
-      <table class="t"><tr><th>キー</th><th>セグメント</th><th>必要なホスト用アドレス数</th></tr>
-      ${segs.map(s => `<tr><td><code>${s.k}</code></td><td>${s.name}</td><td>${s.need}</td></tr>`).join('')}</table>
-      <p>設計方針（社内標準）:</p>
-      <ul><li>各セグメントは要件を満たす<b>最小</b>のサブネットとする（将来分は要件に含まれている）</li>
-      <li>重複なし・ネットワーク境界に整列させること</li>
-      <li>P2P 回線は /30 を使用（/31 も可）</li></ul>`,
-    tasks: [
-      { kind: 'text', title: 'アドレス割り当て表の作成', q: '1行に1セグメント、<code>キー ネットワーク/プレフィックス</code> の形式で割り当てを書いてください。',
-        placeholder: 'SALES 10.20.0.0/24\nGUEST ...\nDEV ...\nSERVER ...\nMGMT ...\nWAN1 ...\nWAN2 ...',
-        check: checkVlsm,
-        answerText: 'SALES 10.20.0.0/24, GUEST 10.20.1.0/25, DEV 10.20.1.128/25, SERVER 10.20.2.0/26, MGMT 10.20.2.64/27, WAN1 10.20.2.96/30, WAN2 10.20.2.100/30（一例）',
-        explain: '大きいセグメントから順に、先頭から詰めて割り当てるのが基本です（<b>大きい順に詰める</b>と境界の不整合が起きず、残りが連続した大きな空きとして残る）。一例: <pre>SALES  10.20.0.0/24     (254)\nGUEST  10.20.1.0/25     (126)\nDEV    10.20.1.128/25   (126)\nSERVER 10.20.2.0/26     (62)\nMGMT   10.20.2.64/27    (30)\nWAN1   10.20.2.96/30    (2)\nWAN2   10.20.2.100/30   (2)\n空き   10.20.2.104 〜 10.20.3.255</pre>' },
-      { kind: 'input', title: '空き領域の把握', q: '上の模範解答の割り当てを行った場合、残りの空きの中で<b>確保できる最大のサブネット</b>はどれですか？（例: 10.20.9.0/24）',
-        accept: [/^10\.20\.3\.0\s*\/\s*24$/], answerText: '10.20.3.0/24',
-        hint: '空きは 10.20.2.104〜10.20.3.255。境界に整列した最大ブロックを探します。',
-        explain: '10.20.2.104〜10.20.2.255 は /29, /28 ... の細切れですが、10.20.3.0〜10.20.3.255 は丸ごと空いているので /24 が取れます。将来の新規セグメント（例えば IP 電話）用にまとまった空きを残せるのが「大きい順に詰める」利点です。' },
-      { kind: 'choice', title: '設計判断', q: '営業部が想定以上に増え、<b>2年後に 400 台</b>必要になる可能性が出てきました。今の時点で取る設計として最も現実的なものは？',
-        options: ['今は /24 で割り当て、足りなくなったら DHCP のリース期間を短くして凌ぐ', 'SALES を最初から /23 (10.20.0.0/23) で確保し、他セグメントは 10.20.2.0/24 以降に配置しなおす', '400 台を超えたら営業部用にセカンダリアドレスを追加する', '営業部を /22 全体に割り当て、他のセグメントは別ブロックを申請する'],
-        answer: 1, explain: 'アドレスの再設計（リナンバリング）は端末・ACL・FW・監視などに影響し非常に高コストです。将来要件が見えているなら最初から確保しておきます。セカンダリアドレスはブロードキャストドメインが広がり、DHCP やトラブルシュートを複雑にするため恒久策としては避けます。' },
-    ],
-    debrief: `
-      <h3>設計のチェックリスト</h3>
-      <ul><li>必要数には GW（FHRP なら仮想IP＋実IP×2 で 3 つ）、ネットワーク機器、プリンタ、将来増分を含めたか</li>
-      <li>大きい順に詰め、境界整列・重複なしを確認したか</li>
-      <li>拠点単位で集約できる（本ラボなら 10.20.0.0/22 一本で本社に広告できる）ブロック設計になっているか</li>
-      <li>来客用などセキュリティレベルの違うセグメントは分け、ACL/FW で書きやすい境界にしているか</li></ul>
-      <p>計算に自信がなければ「計算ドリル」の <a href="#/drill/hosts">必要ホスト数→プレフィックス</a>、<a href="#/drill/subnet">サブネット計算</a> で練習しましょう。</p>`,
-  };
-
   // ---------------------------------------------------------------- Lab 3 trunk allowed vlan
   const allowedStr = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s.join(',') : 'none'; };
   function parseVlanList(str) {
@@ -780,5 +701,5 @@ end`,
       <p>交換作業者が善意で入れた「念のための固定設定」が原因でした。<b>標準から外れた設定は作業手順書に書き、レビューを通す</b>のが大事です。</p>`,
   };
 
-  NW.addLabs([lab1, lab2, lab3, lab4, lab5]);
+  NW.addLabs([lab1, lab3, lab4, lab5]);
 })();

@@ -18,13 +18,13 @@
   function renderHome() {
     const total = NW.labs.length, done = NW.labs.filter(l => P.labs[l.id]?.done).length;
     let html = `<h1>ネットワーク実務ハンズオン</h1>
-      <p class="lead">実際の現場で起こる条件のもとで「設計」「試験」「トラブルシュート」を行い、NW エンジニアの実務で必要な判断を練習するためのポータルです。
+      <p class="lead">実際の現場で起こる条件のもとで「設計」「試験」「トラブルシュート」「作業」を行い、NW エンジニアの実務で必要な判断を練習するためのポータルです。
       Stage 1 から順に進めるのがおすすめです。CLI はブラウザ内のシミュレータで動作します（IOS 風コマンド）。</p>
       <div class="card" style="margin-bottom:22px">
         <b>全体進捗</b> <span class="bar" style="width:240px"><i style="width:${total ? done / total * 100 : 0}%"></i></span>
         <span class="small">${done} / ${total} 課題完了</span>
         <div class="small" style="margin-top:6px">レベル: ${Object.entries(NW.levels).map(([k, v]) => `<b>Lv${k}</b> ${esc(v.name)}（${esc(v.years)}）`).join('　')}　<a href="#/guide">定義を見る</a></div>
-        <span class="small" style="margin-left:18px">${badge('design')} 要件から構成・設定値を決める　${badge('test')} 試験項目・期待値・手順の妥当性を判断する　${badge('trouble')} 症状から原因を特定し、修正・確認まで行う</span>
+        <span class="small" style="margin-left:18px">${badge('design')} 要件から構成・設定値を決める　${badge('test')} 試験項目・期待値・手順の妥当性を判断する　${badge('trouble')} 症状から原因を特定し、修正・確認まで行う　${badge('ops')} 手順に沿って構築・変更・交換を行い、結果を記録・報告する</span>
       </div>`;
     // 絞り込み（Lv・種別・進捗、複数選択可。選択なし = すべて）
     const F = P.filter || (P.filter = { lv: [], type: [], st: [] });
@@ -177,7 +177,9 @@
   function renderTask(t, i) {
     const { lab } = current; const lp = labP(lab.id);
     const st = lp.tasks[i];
-    const el = h(`<div class="task ${st ? 'ok' : ''}" data-i="${i}"><div class="qhead"><span class="qnum">${st ? '✓' : i + 1}</span><span>${t.title || ''}</span></div><div class="q">${t.q}</div><div class="body"></div><div class="fbbox"></div></div>`);
+    // t.reveal: 時間とともに情報が増える課題。前の設問に答えるまで中身を隠す（値は表示する時刻）
+    const locked = t.reveal && i > 0 && !lp.tasks[i - 1];
+    const el = h(`<div class="task ${st ? 'ok' : ''}${locked ? ' locked' : ''}" data-i="${i}"><div class="qhead"><span class="qnum">${st ? '✓' : i + 1}</span>${t.reveal ? `<span class="tstamp">${esc(t.reveal)}</span>` : ''}<span>${t.title || ''}</span></div>${t.reveal ? `<div class="locknote small">前の設問に答えると、${esc(t.reveal)} の状況が届きます。</div>` : ''}<div class="q">${t.q}</div><div class="body"></div><div class="fbbox"></div></div>`);
     const body = el.querySelector('.body'), fbbox = el.querySelector('.fbbox');
     let attempts = 0;
     const showExplain = (kind) => {
@@ -197,7 +199,7 @@
         fbbox.appendChild(b);
       }
     };
-    const markOk = () => { el.classList.add('ok'); el.querySelector('.qnum').textContent = '✓'; updateDone(); };
+    const markOk = () => { el.classList.add('ok'); el.querySelector('.qnum').textContent = '✓'; const nx = el.nextElementSibling; if (nx) nx.classList.remove('locked'); updateDone(); };
     const pass = () => { lp.tasks[i] = 'ok'; save(); markOk(); showExplain('ok'); };
 
     if (t.kind === 'choice' || t.kind === 'multi') {

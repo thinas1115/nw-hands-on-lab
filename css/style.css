@@ -34,7 +34,7 @@ h3{font-size:16px;margin:18px 0 6px}
 .lab-card.done{border-left:4px solid var(--ok)}
 .lab-card .check{position:absolute;right:12px;top:10px;color:var(--ok);font-weight:700}
 .badge{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;color:#fff}
-.badge.design{background:var(--design)}.badge.test{background:var(--test)}.badge.trouble{background:var(--trouble)}
+.badge.design{background:var(--design)}.badge.test{background:var(--test)}.badge.trouble{background:var(--trouble)}.badge.ops{background:#0e7c86}
 .badge.lv{background:#6e7781}
 .tag{display:inline-block;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px;margin-right:4px}
 .bar{height:6px;background:#e5e8ee;border-radius:3px;overflow:hidden;width:160px;display:inline-block;vertical-align:middle}
@@ -205,3 +205,7 @@ details.fig[open] > summary { border-bottom: 1px solid #e2e8f0; }
 @media (max-width: 700px) { .locate { grid-template-columns: 1fr; } }
 details > summary.section-title { cursor: pointer; }
 .spoiler { display: inline-block; } .spoiler > summary { cursor: pointer; color: var(--muted, #667); }
+.task .tstamp{font:600 12px/1 ui-monospace,monospace;background:#1f2937;color:#fff;border-radius:4px;padding:3px 6px;margin-right:6px}
+.task .locknote{display:none}
+.task.locked .locknote{display:block;color:#6b7280;padding:6px 0}
+.task.locked .q,.task.locked .body,.task.locked .fbbox{display:none}

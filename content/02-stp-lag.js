@@ -44,9 +44,6 @@
         options: ['spanning-tree portfast', 'spanning-tree bpduguard enable', 'spanning-tree guard root', 'spanning-tree vlan 10 priority 0'],
         answer: [0, 1],
         explain: 'PortFast で端末接続時の待ち（DHCP タイムアウト原因）を無くし、BPDU Guard で端末ポートへの不正スイッチ接続・ループを即 err-disable にします。Root Guard は<b>コアのダウンリンク側</b>（アクセス方向）に設定し、配下からの優位 BPDU を拒否する用途です。' },
-      { kind: 'choice', title: '試験設計', q: '導入後の試験で「STP 収束」を確認する項目として、最も実務的なものは？',
-        options: ['show spanning-tree で全ポートが FWD であることを確認', 'ACC-SW02 の VLAN10 ルートポート（CORE-SW01 向き）を抜線し、端末→GW の連続 ping の断時間と、代替ポートの FWD 遷移を確認、復旧時の切り戻りも確認', 'CORE-SW01 を再起動し、復旧後に疎通があればOK', 'BPDU の送信間隔が 2 秒であることを確認'],
-        answer: 1, explain: '障害試験は「どこを」「どう壊し」「何を計測し」「期待値は何か（例: RSTP で 1 秒以内）」「切り戻し時の挙動」まで定義します。全ポート FWD はむしろループの兆候です。' },
     ],
     debrief: `
       <h3>STP 設計の基本</h3>
