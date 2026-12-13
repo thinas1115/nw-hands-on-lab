@@ -430,7 +430,7 @@
   function renderParts() {
     const F = NW.figs || {};
     $app.innerHTML = `<h1>部品の図解</h1><p class="small">光モジュール・コネクタ・ケーブル・ランプなど、現場で触る部品の見た目と見分け方です。物理層の課題の本文からも開けます。</p>
-      ${Object.values(F).map(f => `<div class="card fig-card"><div class="section-title">${esc(f.title)}</div><div class="fig-body">${f.svg}</div></div>`).join('')}`;
+      ${Object.values(F).map(f => `<div class="card fig-card"><div class="section-title">${esc(f.title)}</div><div class="fig-body">${f.html || f.svg}</div></div>`).join('')}`;
   }
   function renderGuide() {
     $app.innerHTML = `<h1>使い方</h1><div class="card scenario">

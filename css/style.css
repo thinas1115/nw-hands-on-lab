@@ -209,3 +209,8 @@ details > summary.section-title { cursor: pointer; }
 .task .locknote{display:none}
 .task.locked .locknote{display:block;color:#6b7280;padding:6px 0}
 .task.locked .q,.task.locked .body,.task.locked .fbbox{display:none}
+.fig-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.fig-photo { margin: 0; }
+.fig-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid #e2e8f0; border-radius: 4px; background: #f8fafc; }
+.fig-photo figcaption { font-size: 12px; line-height: 1.5; margin-top: 4px; color: #1e293b; }
+.fig-photo .credit { display: block; font-size: 10px; color: #64748b; margin-top: 2px; }

@@ -1,5 +1,5 @@
-// 物理層の部品図解（SVG を自作。外部画像は使わない）
-// NW.figs.<id> = { title, svg, note }。課題の scenario や「部品の図解」タブから NW.fig(id) で埋め込む。
+// 物理層の部品図解（図は SVG を自作。実物写真は Wikimedia Commons の CC BY-SA / FAL の写真を img/parts/ に同梱し、作者とライセンスを表示）
+// NW.figs.<id> = { title, svg | html }。課題の scenario や「部品の図解」タブから NW.fig(id) で埋め込む。
 (function () {
   const F = "font-family=\"'Segoe UI','Hiragino Sans','Noto Sans JP',Meiryo,sans-serif\"";
   const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 12}" ${o.anchor ? `text-anchor="${o.anchor}"` : ''} ${o.bold ? 'font-weight="700"' : ''} fill="${o.fill || '#1e293b'}">${s}</text>`;
@@ -21,7 +21,7 @@
   const sfp = svg(720, 360, `${arrowDef}
     ${T(20, 26, 'SFP / SFP+ モジュール（横から見た図）', { size: 15, bold: true })}
     ${sfpSide(200, 60)}
-    ${lead(166, 82, 90, 140)}${T(20, 156, '① ベール（取っ手）', { bold: true })}${T(20, 172, '倒して引くと抜ける', { size: 11 })}${T(20, 186, '色は波長の目印のことが多い', { size: 11 })}
+    ${lead(166, 82, 90, 140)}${T(20, 156, '① ベール（取っ手）', { bold: true })}${T(20, 172, '倒して引くと抜ける', { size: 11 })}${T(20, 186, '色は波長の目印のこともある', { size: 11 })}
     ${lead(186, 104, 250, 140)}${T(200, 156, '② 光コネクタの差込口', { bold: true })}${T(200, 172, 'LC 2 本（TX と RX）', { size: 11 })}${T(200, 186, 'を挿す', { size: 11 })}
     ${lead(330, 96, 420, 140)}${T(380, 156, '③ ラベル', { bold: true })}${T(380, 172, '型番・波長・ファイバ', { size: 11 })}${T(380, 186, '例: SR = 850nm / MMF', { size: 11 })}
     ${lead(462, 82, 600, 140)}${T(560, 156, '④ 端子（金色）', { bold: true })}${T(560, 172, 'スイッチの奥の', { size: 11 })}${T(560, 186, 'コネクタに挿さる', { size: 11 })}
@@ -32,24 +32,115 @@
       '外見はほぼ同じでも、型番（SR / LR / LX など）で波長と使えるケーブルが違います。',
       '必ずラベルと show inventory で型番を確認します。'])}`);
 
-  // ---------------------------------------------------------------- 形状と速度
-  const front = (x, y, w, h, label, sub, ports) => `
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
-    ${ports}
-    ${T(x + w / 2, y + h + 18, label, { anchor: 'middle', bold: true })}${T(x + w / 2, y + h + 34, sub, { anchor: 'middle', size: 11, fill: '#475569' })}`;
-  const lcPair = (x, y) => `<rect x="${x}" y="${y}" width="10" height="16" rx="2" fill="#1f2937"/><rect x="${x + 16}" y="${y}" width="10" height="16" rx="2" fill="#1f2937"/>`;
-  const formfactor = svg(720, 300, `
-    ${T(20, 26, 'モジュールの形と速度（正面から見た図・ほぼ実寸比）', { size: 15, bold: true })}
-    ${front(60, 70, 54, 40, 'SFP', '1G（GLC-SX など）', lcPair(74, 82))}
-    ${front(200, 70, 54, 40, 'SFP+', '10G（SFP-10G-SR）', lcPair(214, 82))}
-    ${front(330, 70, 54, 40, 'SFP28', '25G', lcPair(344, 82))}
-    ${front(440, 62, 74, 52, 'QSFP+ / QSFP28', '40G / 100G', `<rect x="452" y="78" width="50" height="18" rx="2" fill="#1f2937"/>${T(477, 91, 'MPO', { size: 9, anchor: 'middle', fill: '#fff' })}`)}
-    ${front(590, 62, 74, 52, 'QSFP（LC 型）', '100G-LR4 など', lcPair(614, 80))}
-    ${note(180, ['SFP・SFP+・SFP28 は同じ大きさで、見た目では区別できません。',
-      '1G 専用のポートに SFP+ を挿してもリンクしません（逆に挿せるかは機種による）。',
-      'QSFP は一回り大きく、40G / 100G 用です。',
-      '短距離用（SR4）は 12 芯の MPO コネクタ、長距離用（LR4）は LC コネクタを使います。',
-      'ポートの横の表記（例: 1/10G SFP+）で、挿せる種類と速度を確認します。'])}`);
+  // ---------------------------------------------------------------- 実物の写真（Wikimedia Commons、CC BY-SA / FAL）
+  const photo = (file, cap, credit) => `<figure class="fig-photo"><img src="img/parts/${file}" alt="" loading="lazy"><figcaption>${cap}<span class="credit">${credit}</span></figcaption></figure>`;
+  const cc = (author, lic, licUrl, page) => `写真: ${author} / <a href="${licUrl}" target="_blank" rel="noopener">${lic}</a> / <a href="https://commons.wikimedia.org/wiki/File:${page}" target="_blank" rel="noopener">Wikimedia Commons</a>（縮小して掲載）`;
+  const BYSA4 = 'https://creativecommons.org/licenses/by-sa/4.0/deed.ja', BYSA3 = 'https://creativecommons.org/licenses/by-sa/3.0/deed.ja';
+  const photos = `<div class="fig-photos">
+    ${photo('sfpplus-overview.jpg', '<b>SFP+ モジュール（10GBASE-SR）</b>。左手前の黒い部分が光ファイバの挿し口とベール（取っ手）、右奥の金属の部分をスイッチのポートに挿し込みます。ラベルに 10G / 850nm / MM（マルチモード）/ 300m とあります。', cc('Dmitry Nosachev', 'CC BY-SA 4.0', BYSA4, 'LR-Link_10GBASE-SR_SFP%2B_transceiver.jpg'))}
+    ${photo('sfp-front.jpg', '<b>SFP を挿し口の側から見たところ</b>。穴が 2 つ（送信と受信）あり、ここに LC コネクタを挿します。下の青い棒がベールです。', cc('Adamantios', 'CC BY-SA 3.0', BYSA3, 'SFP-front.jpg'))}
+    ${photo('sfp-size.jpg', '<b>SFP の大きさ</b>。下のマッチ棒とほぼ同じ長さ（約 5.6cm）です。左の起こしたワイヤーがベール、右端の金色の端子がスイッチの奥のコネクタに挿さります。', cc('Adamantios', 'CC BY-SA 3.0', BYSA3, 'SFP-side.jpg'))}
+    ${photo('sfp-10g-sr-label.jpg', '<b>ラベルの例（SFP-10G-SR）</b>。型番がそのまま印字されています。SFP と SFP+ は形が同じなので、ラベルの型番で見分けます。', cc('ITEagle Europe - Sebastiaan Broekhoven', 'CC BY-SA 4.0', BYSA4, 'Cisco_SFP-10G-SR_10GBASE-SR_SFP%2B_optical_transceiver_modules_(lot)_-_detail_view.jpg'))}
+    ${photo('qsfp28-lr4.jpg', '<b>QSFP28 100G-LR4</b>（シングルモード、1310nm）。SFP より一回り大きく、抜くときはベールではなく取っ手（プルタブ）を引きます。', cc('Aurélien Rinaldi', 'CC BY-SA 4.0', BYSA4, 'QSFP28-100G-LR4.jpg'))}
+    ${photo('qsfp28-sr4.jpg', '<b>QSFP28 100G-SR4</b>（マルチモード、850nm）。左の LR4 と本体の形・大きさは同じです。違うのは挿し口のコネクタ（SR4 は MPO、LR4 は LC）とラベルです。', cc('Aurélien Rinaldi', 'CC BY-SA 4.0', BYSA4, 'QSFP28-100G-SR4.jpg'))}
+  </div>
+  <p class="small">写真の取っ手の色はメーカーごとに違います（波長の目印に色を分けるメーカーもありますが、決まりではありません）。最後はラベルと show inventory で確認します。</p>`;
+
+  // ---------------------------------------------------------------- スイッチのポートに挿したところ
+  const M = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 11}" font-family="Consolas,'Courier New',monospace" fill="${o.fill || '#e2e8f0'}" xml:space="preserve">${s}</text>`;
+  const lcHoles = (x, y) => [0, 25].map(d => `<rect x="${x + d}" y="${y}" width="16" height="16" rx="2" fill="#1f2937"/><circle cx="${x + d + 8}" cy="${y + 8}" r="3" fill="#e5e7eb"/>`).join('');
+  const cage = (x, y, state) => `
+    <rect x="${x}" y="${y}" width="62" height="40" rx="2" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.5"/>
+    ${state ? `<rect x="${x + 4}" y="${y + 3}" width="54" height="34" rx="2" fill="#cbd5e1" stroke="#64748b"/>${lcHoles(x + 10, y + 9)}<line x1="${x + 6}" y1="${y + 35}" x2="${x + 56}" y2="${y + 35}" stroke="#2563eb" stroke-width="3"/>` : ''}
+    ${state === 2 ? `<rect x="${x + 7}" y="${y + 6}" width="48" height="24" rx="3" fill="#38bdf8" stroke="#0369a1"/><rect x="${x + 25}" y="${y + 30}" width="12" height="34" fill="#22d3ee" stroke="#0e7490" stroke-width=".6"/>` : ''}`;
+  const insert = svg(720, 560, `${arrowDef}
+    ${T(20, 26, 'スイッチのポートに挿したところ', { size: 15, bold: true })}
+    ${T(20, 52, '① 正面から見た図（スイッチの前面）', { bold: true })}
+    <rect x="30" y="64" width="660" height="92" rx="4" fill="#334155"/>
+    ${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${48 + i * 28}" y="94" width="22" height="22" rx="2" fill="#0f172a" stroke="#94a3b8"/><rect x="${54 + i * 28}" y="112" width="10" height="4" fill="#94a3b8"/>`).join('')}
+    ${T(155, 84, 'LAN ケーブル（RJ45）のポート', { anchor: 'middle', size: 10, fill: '#cbd5e1' })}
+    ${T(511, 84, 'SFP ポート', { anchor: 'middle', size: 10, fill: '#cbd5e1' })}
+    ${cage(330, 96, 0)}${cage(450, 96, 1)}${cage(570, 96, 2)}
+    ${T(361, 182, '空きポート', { anchor: 'middle', bold: true, size: 11 })}${T(361, 197, '金属の枠（ケージ）', { anchor: 'middle', size: 11 })}
+    ${T(481, 182, 'モジュールだけ', { anchor: 'middle', bold: true, size: 11 })}${T(481, 197, '穴 2 つとベール', { anchor: 'middle', size: 11 })}
+    ${T(601, 182, '光ファイバまで', { anchor: 'middle', bold: true, size: 11 })}${T(601, 197, 'LC が挿さった状態', { anchor: 'middle', size: 11 })}
+    ${T(20, 240, '② 横から見た図（スイッチの中を透かして見たイメージ）', { bold: true })}
+    <path d="M140,280 L250,280" fill="none" stroke="#16a34a" stroke-width="2.5" marker-end="url(#ahg)"/>${T(140, 272, '端子側から挿す', { size: 11, fill: '#15803d', bold: true })}
+    <rect x="300" y="262" width="390" height="120" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="4 3"/>
+    ${T(680, 278, 'スイッチ本体', { anchor: 'end', size: 11, fill: '#475569' })}
+    <rect x="296" y="262" width="8" height="120" fill="#334155"/>
+    ${T(300, 400, '前面パネル', { anchor: 'middle', size: 11, bold: true })}
+    <rect x="304" y="300" width="230" height="44" fill="none" stroke="#64748b" stroke-width="1.5"/>
+    <rect x="530" y="290" width="34" height="64" fill="#1f2937"/><rect x="530" y="354" width="150" height="10" fill="#15803d"/>
+    ${T(640, 378, '基板', { anchor: 'middle', size: 10, fill: '#475569' })}
+    <rect x="276" y="304" width="236" height="36" rx="2" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+    <rect x="512" y="312" width="22" height="20" fill="#eab308" stroke="#a16207"/>
+    <rect x="370" y="309" width="90" height="26" fill="#f8fafc" stroke="#94a3b8"/>${T(415, 326, 'SFP-10G-SR', { anchor: 'middle', size: 10, bold: true })}
+    <path d="M276,308 q-20,14 0,28" fill="none" stroke="#2563eb" stroke-width="4"/>
+    <rect x="216" y="308" width="60" height="28" rx="3" fill="#38bdf8" stroke="#0369a1"/>
+    <path d="M216,322 L40,322" stroke="#22d3ee" stroke-width="8"/>
+    ${T(40, 352, '光ファイバ（LC コネクタ）', { size: 11, bold: true })}
+    ${lead(286, 342, 230, 420)}${T(140, 434, 'モジュールの前の部分は', { size: 11 })}${T(140, 448, 'パネルから少し出る', { size: 11 })}
+    ${lead(430, 344, 400, 420)}${T(340, 434, 'ケージ（金属の枠）の中を', { size: 11 })}${T(340, 448, '滑らせて挿す', { size: 11 })}
+    ${lead(523, 334, 560, 420)}${T(540, 434, '奥で端子がコネクタに挿さり、', { size: 11 })}${T(540, 448, 'カチッと止まる', { size: 11 })}
+    ${note(472, ['モジュールは端子側から、ラベルが読める向きで挿します。',
+      '上下 2 段のポートは、下段だけ上下逆さまに挿す機種が多いです。',
+      '!挿し口や光ファイバの先はのぞき込まないでください。'])}`);
+
+  // ---------------------------------------------------------------- 形状と速度・見分け方
+  // 4px = 1mm（上から見た図・正面から見た図とも同じ縮尺）
+  const topSfp = (x, y) => `
+    <rect x="${x}" y="${y}" width="226" height="54" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+    <rect x="${x}" y="${y}" width="46" height="54" rx="3" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
+    <path d="M${x},${y + 6} l-12,0 l0,42 l12,0" fill="none" stroke="#2563eb" stroke-width="3"/>
+    <rect x="${x + 70}" y="${y + 10}" width="110" height="34" fill="#f8fafc" stroke="#94a3b8"/>${T(x + 125, y + 32, 'ラベル', { anchor: 'middle', size: 10, fill: '#475569' })}
+    <rect x="${x + 214}" y="${y + 12}" width="12" height="30" fill="#eab308" stroke="#a16207"/>`;
+  const topQsfp = (x, y) => `
+    <rect x="${x}" y="${y}" width="290" height="73" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+    <rect x="${x}" y="${y}" width="40" height="73" rx="3" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
+    <path d="M${x},${y + 14} l-34,0 q-6,0 -6,6 l0,33 q0,6 6,6 l34,0" fill="none" stroke="#2563eb" stroke-width="5"/>
+    <rect x="${x + 80}" y="${y + 14}" width="130" height="45" fill="#f8fafc" stroke="#94a3b8"/>${T(x + 145, y + 41, 'ラベル', { anchor: 'middle', size: 10, fill: '#475569' })}
+    <rect x="${x + 278}" y="${y + 14}" width="12" height="45" fill="#eab308" stroke="#a16207"/>`;
+  const frontBox = (x, y, w, inner) => `<rect x="${x}" y="${y}" width="${w}" height="34" rx="3" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>${inner}`;
+  const mpo = (x, y) => `<rect x="${x}" y="${y}" width="46" height="14" rx="2" fill="#1f2937"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => `<circle cx="${x + 5 + i * 3.3}" cy="${y + 7}" r="1" fill="#e5e7eb"/>`).join('')}`;
+  const formfactor = svg(720, 640, `
+    ${T(20, 26, 'モジュールの種類と見分け方', { size: 15, bold: true })}
+    ${T(20, 50, '上から見た図と、挿し口の側から見た図（すべて同じ縮尺で、縦横の比率は実物どおり）', { size: 12, fill: '#475569' })}
+    ${T(20, 82, 'SFP 系', { bold: true, size: 13 })}
+    ${topSfp(60, 92)}${T(173, 164, '幅 約 13.4mm × 長さ 約 56.5mm', { anchor: 'middle', size: 11 })}
+    ${frontBox(312, 102, 54, lcHoles(320, 111))}${T(339, 164, '挿し口: LC', { anchor: 'middle', size: 11 })}
+    <rect x="400" y="70" width="300" height="104" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+    ${T(412, 90, '形と大きさは 3 種類とも同じ', { bold: true, size: 12 })}
+    ${T(412, 112, 'SFP', { bold: true, size: 12 })}${T(470, 112, '1G', { size: 12 })}${T(510, 112, '例: GLC-SX-MMD、GLC-LH-SMD', { size: 11, fill: '#475569' })}
+    ${T(412, 134, 'SFP+', { bold: true, size: 12 })}${T(470, 134, '10G', { size: 12 })}${T(510, 134, '例: SFP-10G-SR、SFP-10G-LR', { size: 11, fill: '#475569' })}
+    ${T(412, 156, 'SFP28', { bold: true, size: 12 })}${T(470, 156, '25G', { size: 12 })}${T(510, 156, '例: SFP-25G-SR-S', { size: 11, fill: '#475569' })}
+    ${T(20, 206, 'QSFP 系', { bold: true, size: 13 })}
+    ${topQsfp(60, 216)}${T(205, 308, '幅 約 18.4mm × 長さ 約 72.4mm', { anchor: 'middle', size: 11 })}
+    ${frontBox(376, 230, 73, mpo(389, 240))}${T(412, 284, '挿し口: MPO', { anchor: 'middle', size: 11, bold: true })}${T(412, 298, 'SR4 用', { anchor: 'middle', size: 10 })}${T(412, 311, '850nm・MMF', { anchor: 'middle', size: 10, fill: '#475569' })}
+    ${frontBox(468, 230, 73, lcHoles(489, 239))}${T(504, 284, '挿し口: LC', { anchor: 'middle', size: 11, bold: true })}${T(504, 298, 'LR4 用', { anchor: 'middle', size: 10 })}${T(504, 311, '1310nm・SMF', { anchor: 'middle', size: 10, fill: '#475569' })}
+    <rect x="556" y="206" width="144" height="104" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+    ${T(566, 226, '本体は同じ', { bold: true, size: 12 })}
+    ${T(566, 248, 'QSFP+　40G', { size: 12 })}${T(566, 270, 'QSFP28　100G', { size: 12 })}
+    ${T(566, 292, '挿し口だけ違う', { size: 11, fill: '#475569' })}
+    <line x1="20" y1="332" x2="700" y2="332" stroke="#e2e8f0"/>
+    ${T(20, 356, '見分け方: 見た目では分からないので、型番を見る', { bold: true, size: 13 })}
+    ${T(20, 380, '① 現地: モジュールのラベル', { bold: true, size: 12 })}
+    <rect x="30" y="392" width="250" height="70" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+    ${T(155, 414, 'SFP-10G-SR', { anchor: 'middle', size: 15, bold: true })}${T(155, 434, '10GBASE-SR  850nm  MMF', { anchor: 'middle', size: 11, fill: '#475569' })}${T(155, 452, 'S/N: AVD2244ABCD', { anchor: 'middle', size: 10, fill: '#64748b' })}
+    ${T(30, 482, 'SFP-10G-SR → 「10G」なので SFP+、「SR」なので', { size: 11 })}${T(30, 498, '850nm・マルチモード用', { size: 11 })}
+    ${T(310, 380, '② リモート: show inventory と show interfaces status', { bold: true, size: 12 })}
+    <rect x="310" y="392" width="390" height="112" rx="4" fill="#0f172a"/>
+    ${M(320, 410, 'ACC-SW12# show inventory')}
+    ${M(320, 426, 'NAME: "Te1/1/3", DESCR: "SFP-10GBase-SR"')}
+    ${M(320, 442, 'PID: SFP-10G-SR   , VID: V03 , SN: AVD2244ABCD', { fill: '#fde68a' })}
+    ${M(320, 466, 'ACC-SW12# show interfaces status | include Te1/1/3')}
+    ${M(320, 482, 'Te1/1/3  connected  trunk  full  10G ', {})}${M(588, 482, 'SFP-10GBase-SR', { fill: '#fde68a' })}
+    ${M(320, 498, '   PID が型番、Type 欄が規格', { fill: '#94a3b8', size: 10 })}
+    ${note(520, ['SFP・SFP+・SFP28 は見た目で区別できません。ラベルか show inventory の型番で見分けます。',
+      '1G 専用のポートに SFP+ を挿してもリンクしません（SFP+ のポートで 1G の SFP が使えるかは機種による）。',
+      'QSFP のポートに SFP はそのままでは挿せません（変換アダプタが使える機種もあります）。',
+      'ポートの横の表記（例: 1/10G SFP+、40/100G QSFP28）で、挿せる種類と速度を確認します。',
+      'QSFP の SR4 と LR4 は本体が同じなので、挿し口（MPO か LC か）とラベルで見分けます。'])}`);
 
   // ---------------------------------------------------------------- コネクタ
   const connectors = svg(720, 320, `
@@ -190,8 +281,10 @@
       '設置直後の値を記録しておくと、後で少しずつ悪くなったときに気付けます。'])}`);
 
   NW.figs = {
+    photos: { title: '光モジュールの実物写真', html: photos },
     sfp: { title: 'SFP / SFP+ モジュール', svg: sfp },
-    formfactor: { title: 'モジュールの形と速度', svg: formfactor },
+    insert: { title: 'スイッチのポートに挿したところ', svg: insert },
+    formfactor: { title: 'モジュールの種類と見分け方', svg: formfactor },
     connectors: { title: '光コネクタと RJ45', svg: connectors },
     fiber: { title: '光ファイバの種類（SMF / MMF）', svg: fiber },
     utp: { title: 'LAN ケーブル（UTP）のカテゴリ', svg: utp },
@@ -200,5 +293,5 @@
     dom: { title: '受信パワー（dBm）の読み方', svg: dom },
   };
   // 課題の本文に埋め込む（開閉できる図）
-  NW.fig = (ids, open) => [].concat(ids).map(id => NW.figs[id] ? `<details class="fig"${open ? ' open' : ''}><summary>📷 図解: ${NW.figs[id].title}</summary><div class="fig-body">${NW.figs[id].svg}</div></details>` : '').join('');
+  NW.fig = (ids, open) => [].concat(ids).map(id => NW.figs[id] ? `<details class="fig"${open ? ' open' : ''}><summary>📷 図解: ${NW.figs[id].title}</summary><div class="fig-body">${NW.figs[id].html || NW.figs[id].svg}</div></details>` : '').join('');
 })();
