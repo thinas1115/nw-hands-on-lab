@@ -100,6 +100,8 @@ button.ghost{border-color:transparent;color:var(--muted)}
 /* drills */
 .drill-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .drill-q{font-size:16px}
+.drill-fig{margin:10px 0 4px;display:flex;flex-direction:column;gap:6px;max-width:720px}
+.drill-fig svg{border:1px solid var(--line);border-radius:8px}
 .drill-fields{display:grid;grid-template-columns:160px 1fr;gap:8px 12px;align-items:center;max-width:560px;margin-top:10px}
 .drill-fields input.txt.ok{border-color:var(--ok);background:#f2fff5}
 .drill-fields input.txt.ng{border-color:var(--ng);background:#fff5f5}

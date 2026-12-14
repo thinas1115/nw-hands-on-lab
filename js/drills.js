@@ -277,6 +277,55 @@
     };
   } });
 
+  // ---- 光の区間図と dBm 目盛り（optloss 用。ans=true で解説用に値を書き込む） ----
+  const FONT = "font-family=\"'Segoe UI','Hiragino Sans','Noto Sans JP',Meiryo,sans-serif\"";
+  const tx_ = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 12}"${o.anchor ? ` text-anchor="${o.anchor}"` : ''}${o.bold ? ' font-weight="700"' : ''} fill="${o.fill || '#1e293b'}">${s}</text>`;
+  const svgBox = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" style="max-width:100%;height:auto;display:block" ${FONT}><rect width="${w}" height="${h}" fill="#fff"/>${body}</svg>`;
+  const optDefs = `<defs><marker id="opt-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker><marker id="opt-ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="opt-ab" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker></defs>`;
+  function optPath(o, ans) {
+    const sw = (x, name, port) => `<rect x="${x}" y="34" width="150" height="74" rx="6" fill="#f1f5f9" stroke="#64748b"/>${tx_(x + 75, 26, name, { anchor: 'middle', bold: true, size: 13 })}`
+      + `<rect x="${port === 'tx' ? x + 104 : x + 4}" y="58" width="42" height="26" rx="2" fill="#cbd5e1" stroke="#475569"/>${tx_(port === 'tx' ? x + 125 : x + 25, 75, 'SFP', { anchor: 'middle', size: 10 })}`
+      + tx_(port === 'tx' ? x + 50 : x + 100, 66, port === 'tx' ? 'Tx（送信）' : 'Rx（受信）', { anchor: 'middle', bold: true, size: 12 })
+      + tx_(port === 'tx' ? x + 50 : x + 100, 84, `${port === 'tx' ? o.tx : o.rx} dBm`, { anchor: 'middle', bold: true, size: 13, fill: '#1d4ed8' });
+    const conn = x => `<rect x="${x - 6}" y="65" width="12" height="12" rx="2" fill="#2563eb" stroke="#1e3a8a"/>`;
+    const pp = x => `<rect x="${x - 14}" y="56" width="28" height="30" rx="3" fill="#e2e8f0" stroke="#64748b"/>${conn(x)}`;
+    const lossTxt = ans ? `区間の損失 = Tx − Rx = ${o.tx} − (${o.rx}) = <tspan fill="#b91c1c">${o.loss.toFixed(1)} dB</tspan>` : '区間の損失 = Tx − Rx = <tspan fill="#b91c1c">? dB</tspan>（これを求める）';
+    return svgBox(720, 214, `${optDefs}
+      ${sw(20, 'A 側スイッチ', 'tx')}${sw(550, 'B 側スイッチ', 'rx')}
+      <line x1="170" y1="71" x2="527" y2="71" stroke="#ea580c" stroke-width="3" marker-end="url(#opt-ah)"/>
+      ${conn(184)}${pp(262)}${pp(458)}${conn(536)}
+      ${tx_(178, 104, 'コネクタ', { anchor: 'start', size: 10.5, fill: '#475569' })}${tx_(262, 104, 'パッチパネル', { anchor: 'middle', size: 10.5, fill: '#475569' })}
+      ${tx_(360, 62, 'ファイバ（光の向き A → B）', { anchor: 'middle', size: 11.5, fill: '#c2410c', bold: true })}
+      ${tx_(458, 104, 'パッチパネル', { anchor: 'middle', size: 10.5, fill: '#475569' })}${tx_(542, 104, 'コネクタ', { anchor: 'end', size: 10.5, fill: '#475569' })}
+      <line x1="544" y1="124" x2="176" y2="124" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#opt-ahg)"/>
+      ${tx_(360, 140, '反対向き（B の Tx → A の Rx）は別の 1 本。今回は見ない', { anchor: 'middle', size: 10.5, fill: '#64748b' })}
+      <path d="M125,154 v10 H595 v-10" fill="none" stroke="#1d4ed8" stroke-width="1.5"/>
+      ${tx_(360, 184, lossTxt, { anchor: 'middle', size: 14, bold: true })}
+      ${tx_(360, 204, '光はコネクタ・パッチパネル・ファイバを通るたびに少しずつ弱くなる。その合計が「区間の損失」', { anchor: 'middle', size: 11, fill: '#475569' })}`);
+  }
+  function optScale(o, ans) {
+    const lo = -20, X = v => 50 + (v / lo) * 620, y = ans ? 132 : 54;
+    const zone = (a, b, fill, stroke, label) => `<rect x="${X(a)}" y="${y - 14}" width="${X(b) - X(a)}" height="28" fill="${fill}"/>${tx_((X(a) + X(b)) / 2, y + 4, label, { anchor: 'middle', size: 12, bold: true, fill: stroke })}`;
+    const ticks = [...Array(11)].map((_, i) => -2 * i).map(v => `<line x1="${X(v)}" y1="${y + 14}" x2="${X(v)}" y2="${y + 19}" stroke="#64748b"/>${tx_(X(v), y + 31, v, { anchor: 'middle', size: 10.5, fill: '#475569' })}`).join('');
+    const thr = (v, label, anchor) => `<line x1="${X(v)}" y1="${y - 20}" x2="${X(v)}" y2="${y + 14}" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 2"/>${tx_(X(v) + (anchor === 'end' ? -4 : 4), y + 50, `${label} ${v}`, { anchor, size: 11.5, bold: true })}`;
+    let marks = '';
+    if (ans) {
+      const zc = o.judge === '正常' ? '#15803d' : o.judge === 'Warn' ? '#a16207' : '#b91c1c';
+      marks = `<path d="M${X(o.tx)},${y - 15} l-6,-9 h12 z" fill="#475569"/>${tx_(X(o.tx), y - 30, `Tx ${o.tx}`, { anchor: X(o.tx) < 90 ? 'start' : 'middle', size: 11.5, bold: true, fill: '#475569' })}
+        <path d="M${X(o.rx)},${y - 15} l-7,-11 h14 z" fill="${zc}"/>${tx_(X(o.rx), y - 50, `Rx ${o.rx} → ${o.judge}`, { anchor: X(o.rx) > 600 ? 'end' : 'middle', size: 12.5, bold: true, fill: zc })}
+        <line x1="${X(o.tx)}" y1="${y - 80}" x2="${X(o.rx)}" y2="${y - 80}" stroke="#1d4ed8" stroke-width="1.5" marker-start="url(#opt-ab)" marker-end="url(#opt-ab)"/>
+        ${tx_((X(o.tx) + X(o.rx)) / 2, y - 89, `損失 ${o.loss.toFixed(1)} dB`, { anchor: 'middle', size: 12, bold: true, fill: '#1d4ed8' })}`;
+    }
+    const foot = ans ? `Rx が${o.judge === '正常' ? '緑（Low Warn より左）' : o.judge === 'Warn' ? '黄（Low Warn と Low Alarm の間）' : '赤（Low Alarm より右）'}に入ったので <tspan font-weight="700">${o.judge}</tspan>`
+      : 'B 側の Rx がどの色の範囲に入るかで判定する（緑 = 正常、黄 = Warn、赤 = Alarm）';
+    return svgBox(720, y + 92, `${optDefs}
+      ${tx_(50, 18, '← 強い光', { size: 11.5, fill: '#475569' })}${tx_(670, 18, '弱い光 →', { size: 11.5, fill: '#475569', anchor: 'end' })}${tx_(360, 18, 'dBm の目盛り（0 dBm = 1 mW。マイナスが大きいほど弱い）', { anchor: 'middle', size: 11.5, bold: true })}
+      ${zone(0, o.warn, '#dcfce7', '#15803d', '正常')}${zone(o.warn, o.alarm, '#fef3c7', '#a16207', 'Warn')}${zone(o.alarm, lo, '#fee2e2', '#b91c1c', 'Alarm')}
+      <line x1="${X(0)}" y1="${y + 14}" x2="${X(lo)}" y2="${y + 14}" stroke="#64748b"/>${ticks}
+      ${thr(o.warn, 'Low Warn', 'end')}${thr(o.alarm, 'Low Alarm', 'start')}${marks}
+      ${tx_(360, y + 80, foot, { anchor: 'middle', size: 12, fill: '#1e293b' })}`);
+  }
+
   drills.push({ id: 'optloss', name: '光の損失と受信パワーの判定', desc: '両端の送信・受信パワーから区間の損失を出し、閾値と比べて判定する', gen() {
     const mod = pick([
       { name: 'SFP-10G-SR（MMF）', warn: -9.9, alarm: -11.9, tx: [-3.0, -1.5] },
@@ -288,13 +337,15 @@
     const loss = kind === 'ok' ? r1(0.5 + Math.random() * 3) : kind === 'warn' ? r1(tx - mod.warn + 0.3 + Math.random() * 1.2) : r1(tx - mod.alarm + 0.5 + Math.random() * 2);
     const rx = r1(tx - loss);
     const judge = rx > mod.warn ? '正常' : rx > mod.alarm ? 'Warn' : 'Alarm';
+    const o = { tx, rx, loss, judge, warn: mod.warn, alarm: mod.alarm };
     return {
-      q: `${mod.name} の区間です。A 側の送信パワー（Tx）は <b>${tx} dBm</b>、B 側の受信パワー（Rx）は <b>${rx} dBm</b> でした。B 側モジュールの閾値は Low Warn ${mod.warn} dBm、Low Alarm ${mod.alarm} dBm です。`,
+      q: `${mod.name} の区間です。A 側の送信パワー（Tx）は <b>${tx} dBm</b>、B 側の受信パワー（Rx）は <b>${rx} dBm</b> でした。B 側モジュールの閾値は Low Warn ${mod.warn} dBm、Low Alarm ${mod.alarm} dBm です。`
+        + `<div class="drill-fig">${optPath(o, false)}${optScale(o, false)}</div>`,
       fields: [
         { label: '区間の損失（dB、小数第 1 位）', answer: loss.toFixed(1), eq: (a, b) => Math.abs(parseFloat(a) - parseFloat(b)) < 0.05 },
         { label: '判定（正常 / Warn / Alarm）', answer: judge, eq: (a, b) => a.trim().toLowerCase() === b.toLowerCase() },
       ],
-      explain: steps('計算手順', [
+      explain: `<div class="drill-fig">${optPath(o, true)}${optScale(o, true)}</div>` + steps('計算手順', [
         `損失 = 送信側の Tx − 受信側の Rx = ${tx} − (${rx}) = <b>${loss.toFixed(1)} dB</b>。向きをそろえる（A の Tx と B の Rx の組）`,
         `受信パワー ${rx} dBm を閾値と比べる: Low Warn ${mod.warn} より${rx > mod.warn ? '大きい' : '小さい'}、Low Alarm ${mod.alarm} より${rx > mod.alarm ? '大きい' : '小さい'} → <b>${judge}</b>`,
         judge === '正常' ? '正常でも、設置時の値として記録しておく（後で下がったときに比べられる）' : 'コネクタの汚れ・曲げ・パッチの本数を疑う。片方向だけ悪いなら、その向きの光の通り道（送信側コネクタ → パッチパネル → 受信側コネクタ）を順に見る',
