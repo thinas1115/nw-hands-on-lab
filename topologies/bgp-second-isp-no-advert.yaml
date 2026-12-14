@@ -1,0 +1,41 @@
+nwdsl: "0.1"
+network: {name: bgp-second-isp-no-advert, description: 2 本目の ISP (ISP-B) との eBGP を追加}
+sites:
+  - {id: ispa, name: ISP-A (AS64500)}
+  - {id: hq, name: 自社 (AS65010)}
+  - {id: ispb, name: ISP-B (AS64510)}
+devices:
+  - {id: ISP-A, site: ispa, role: router, platform: ピア 192.0.2.1}
+  - id: EDGE-RT01
+    site: hq
+    role: router
+    platform: インターネット接続ルータ
+    interfaces:
+      - {name: Gi0/0/0}
+      - {name: Gi0/0/1, ipv4: 198.51.100.253/30, segment: ispb-link}
+      - {name: Loopback0, ipv4: 10.255.0.1/32}
+      - {name: 社内側, segment: own}
+  - id: ISP-B
+    site: ispb
+    role: router
+    interfaces:
+      - {name: 接続 IF, ipv4: 198.51.100.254/30}
+      - {name: Loopback, ipv4: 198.51.100.1/32}
+  - {id: LG-ISPB, site: ispb, role: server, platform: Looking Glass, interfaces: [{name: eth0}]}
+clouds:
+  - {id: net-a, name: ISP-A (AS64500), kind: internet}
+  - {id: net-b, name: ISP-B (AS64510), kind: internet}
+circuits:
+  - {id: c-a, provider: ISP-A, service: インターネット接続}
+  - {id: c-b, provider: ISP-B, service: インターネット接続 (2 本目)}
+segments:
+  - {id: ispb-link, site: hq, name: ISP-B 接続用リンク, ipv4: 198.51.100.252/30}
+  - {id: own, site: hq, name: 社内 (広告するアドレス), ipv4: 203.0.113.0/24}
+links:
+  - {type: wan-circuit, endpoints: ["EDGE-RT01:Gi0/0/0", net-a], circuit: c-a}
+  - {type: wan-circuit, endpoints: ["EDGE-RT01:Gi0/0/1", net-b], circuit: c-b}
+  - {type: logical, endpoints: ["ISP-A", "EDGE-RT01"], description: eBGP}
+  - {type: logical, endpoints: ["EDGE-RT01", "ISP-B"], description: "eBGP (Lo0 10.255.0.1 ⇔ Lo 198.51.100.1)"}
+views:
+  - {id: physical, title: 物理構成, layers: [wan-circuit], include_sites: [hq], note: "社内の機器は省略"}
+  - {id: logical, title: 論理構成 (BGP / サブネット), layers: [logical], show_l3: all, order: declared, note: "198.51.100.1 へは 198.51.100.254 経由のスタティックルート。Looking Glass (LG-ISPB) は ISP-B が公開している経路確認サイト"}

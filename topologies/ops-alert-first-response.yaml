@@ -1,0 +1,15 @@
+nwdsl: "0.1"
+network: {name: ops-alert-first-response}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - {id: CORE-SW01, site: hq, role: l3switch, redundancy_group: core, interfaces: [{name: Gi1/0/5}]}
+  - {id: CORE-SW02, site: hq, role: l3switch, redundancy_group: core, interfaces: [{name: Gi1/0/5}]}
+  - {id: ACC-SW05, site: hq, role: l2switch, platform: 2F, interfaces: [{name: Gi1/0/49}, {name: Gi1/0/50}, {name: Gi1/0/1-40}]}
+  - {id: 2F の端末, site: hq, role: client, platform: 利用者 40 名の PC・複合機, interfaces: [{name: eth0}]}
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/5", "ACC-SW05:Gi1/0/49"], speed: 10G, media: MMF SR}
+  - {type: lan-cable, endpoints: ["CORE-SW02:Gi1/0/5", "ACC-SW05:Gi1/0/50"], speed: 10G, media: MMF SR}
+  - {type: lan-cable, endpoints: ["ACC-SW05:Gi1/0/1-40", "2F の端末:eth0"], speed: 1G, media: UTP}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "ACC-SW05 の管理 IP は 10.2.0.105、2F の複合機は 10.2.20.31。コア間は Po1 でつながっている (メンバーポートは省略)。FW01 から先のインターネット側と監視サーバ MON01 は省略"}

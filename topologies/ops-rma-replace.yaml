@@ -1,0 +1,21 @@
+nwdsl: "0.1"
+network: {name: ops-rma-replace}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - {id: CORE-SW01, site: hq, role: l3switch, redundancy_group: core, interfaces: [{name: Gi1/0/8}]}
+  - {id: CORE-SW02, site: hq, role: l3switch, redundancy_group: core, interfaces: [{name: Gi1/0/8}]}
+  - id: ACC-SW08
+    site: hq
+    role: l2switch
+    platform: "3F C9200L-48P (代替機に入れ替え)"
+    interfaces: [{name: Gi1/0/47}, {name: Gi1/0/48}, {name: Gi1/0/1-16}, {name: Gi1/0/17}]
+  - {id: 3F 業務席, site: hq, role: client, platform: PC 16 台, interfaces: [{name: eth0}]}
+  - {id: MFP-3F, site: hq, role: other, platform: 3F 複合機, interfaces: [{name: eth0}]}
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/8", "ACC-SW08:Gi1/0/47"], speed: 10G, media: MMF SR}
+  - {type: lan-cable, endpoints: ["CORE-SW02:Gi1/0/8", "ACC-SW08:Gi1/0/48"], speed: 10G, media: MMF SR}
+  - {type: lan-cable, endpoints: ["ACC-SW08:Gi1/0/1-16", "3F 業務席:eth0"], speed: 1G, media: UTP}
+  - {type: lan-cable, endpoints: ["ACC-SW08:Gi1/0/17", "MFP-3F:eth0"], speed: 1G, media: UTP}
+views:
+  - {id: physical, title: 物理構成 (故障前の配線。代替機にはまだ挿していない), layers: [lan-cable], note: "抜いたケーブルにはポート番号のタグ付き。管理ポート Gi0/0 (管理網) から設定バックアップサーバ 10.99.0.10 に届く。Gi1/0/18〜46 は未使用"}

@@ -1,0 +1,13 @@
+nwdsl: "0.1"
+network: {name: l1-module-install-check, description: ACC-SW12 アップリンク増設}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - {id: DIST-SW01, site: hq, role: l3switch, redundancy_group: dist, interfaces: [{name: Te1/0/12}]}
+  - {id: DIST-SW02, site: hq, role: l3switch, redundancy_group: dist, interfaces: [{name: Te1/0/12}]}
+  - {id: ACC-SW12, site: hq, role: l2switch, platform: 2F アクセススイッチ, interfaces: [{name: Te1/1/3}, {name: Te1/1/4}]}
+links:
+  - {type: lan-cable, endpoints: ["DIST-SW01:Te1/0/12", "ACC-SW12:Te1/1/3"]}
+  - {type: lan-cable, endpoints: ["DIST-SW02:Te1/0/12", "ACC-SW12:Te1/1/4"]}
+views:
+  - {id: physical, title: 物理構成 (今回増設するアップリンク), layers: [lan-cable], note: "配線は 2 本とも 10G、OM4 (LC-LC)。設計ではモジュールは両端とも SFP-10G-SR (850nm、マルチモード用)、10G 全二重。既存のアップリンクと配下の端末は省略"}

@@ -1,0 +1,15 @@
+nwdsl: "0.1"
+network: {name: l1-fiber-txrx-swap, description: 本社棟と倉庫棟の間を構内の光ケーブルで接続}
+sites:
+  - {id: campus, name: 本社構内 (本社棟・倉庫棟)}
+devices:
+  - {id: CORE-SW01, site: campus, role: l3switch, platform: 本社棟, interfaces: [{name: Te1/0/5}]}
+  - {id: 本社棟 成端箱, site: campus, role: other, platform: パッチパネル, interfaces: [{name: 前面}, {name: 背面}]}
+  - {id: 倉庫棟 成端箱, site: campus, role: other, platform: パッチパネル, interfaces: [{name: 背面}, {name: 前面}]}
+  - {id: ACC-SW30, site: campus, role: l2switch, platform: 倉庫棟 (新設), interfaces: [{name: Te1/1/1}]}
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Te1/0/5", "本社棟 成端箱:前面"], speed: 10G, media: SMF パッチ}
+  - {type: lan-cable, endpoints: ["本社棟 成端箱:背面", "倉庫棟 成端箱:背面"], media: 構内 SMF OS2 300m}
+  - {type: lan-cable, endpoints: ["倉庫棟 成端箱:前面", "ACC-SW30:Te1/1/1"], speed: 10G, media: SMF パッチ}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "モジュールは両端とも SFP-10G-LR (1310nm、シングルモード用)。CORE-SW01 のほかのポートは省略"}

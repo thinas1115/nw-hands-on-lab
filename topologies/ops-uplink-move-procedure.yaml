@@ -1,0 +1,14 @@
+nwdsl: "0.1"
+network: {name: ops-uplink-move-procedure}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - {id: CORE-SW01, site: hq, role: l3switch, redundancy_group: core, interfaces: [{name: Gi1/0/7}, {name: Te2/0/7}]}
+  - {id: CORE-SW02, site: hq, role: l3switch, redundancy_group: core, interfaces: [{name: Gi1/0/7}]}
+  - {id: ACC-SW07, site: hq, role: l2switch, platform: 2F, interfaces: [{name: Gi1/0/49}, {name: Te1/1/1}, {name: Gi1/0/50}]}
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/7", "ACC-SW07:Gi1/0/49"]}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Te2/0/7", "ACC-SW07:Te1/1/1"], speed: 10G, media: OM4, status: down}
+  - {type: lan-cable, endpoints: ["CORE-SW02:Gi1/0/7", "ACC-SW07:Gi1/0/50"]}
+views:
+  - {id: physical, title: 物理構成 (作業前), layers: [lan-cable], note: "既存の 1G の 2 本は MMF (1000BASE-SX)。✕ は今回つなぐ新しいリンク (OM4 LC-LC 3m、まだケーブル未接続)。作業後は Gi1/0/7 ⇔ Gi1/0/49 を使わない。コア間の接続と 2F の端末は省略"}
