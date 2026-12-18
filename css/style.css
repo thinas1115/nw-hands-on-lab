@@ -282,3 +282,7 @@ details > summary.section-title { cursor: pointer; }
 .learn-pit li{margin-bottom:6px}
 .learn-nav{margin-top:18px;font-size:14px}
 @media (max-width:1100px){.learn-grid{grid-template-columns:1fr}.learn-cmds td:first-child{white-space:normal}}
+.learn-cfg{margin:12px 0 4px;border:1px solid #1e293b;border-radius:6px;overflow:hidden}
+.learn-cfg .lcf-cap{background:#1e293b;color:#e2e8f0;font-size:12.5px;padding:4px 10px}
+.learn-cfg pre{margin:0;background:#0f172a;color:#e2e8f0;font-size:12.5px;line-height:1.55;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.learn-cfg .cc{color:#94a3b8}

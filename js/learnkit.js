@@ -172,4 +172,9 @@
   // 教材の登録。NW.learn[skillId] = { lead, secs: [{ h, fig, body }], cmds, pitfalls, links }
   NW.learn = NW.learn || {};
   NW.addLearn = obj => Object.assign(NW.learn, obj);
+  // 節ごとの設定例を節の見出しで登録する: NW.addLearnCfg({ スキルID: { 節の見出し: [[見出し, [行, ...]], ...] } })
+  NW.addLearnCfg = obj => Object.entries(obj).forEach(([id, bySec]) => Object.entries(bySec).forEach(([h, cfg]) => {
+    const sec = NW.learn[id] && NW.learn[id].secs.find(x => x.h === h);
+    if (sec) sec.cfg = (sec.cfg || []).concat(cfg); else console.warn('設定例の節が見つかりません:', id, h);
+  }));
 })();
