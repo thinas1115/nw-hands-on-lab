@@ -22,7 +22,7 @@ circuits:
   - {id: c-kob, provider: キャリア, service: 広域Ether, bandwidth: 1G}
   - {id: c-nar, provider: キャリア, service: 広域Ether, bandwidth: 100M}
 domains:
-  - {id: area0, name: OSPF Area 0 (バックボーン)}
+  - {id: area0, name: OSPF Area 0}
   - {id: area10, name: OSPF Area 10 (関西)}
 links:
   - {type: lan-cable, endpoints: ["HQ-CORE:Te1/0/1", "KANSAI-ABR:Te0/0/0"], speed: 10G, media: SMF LR}

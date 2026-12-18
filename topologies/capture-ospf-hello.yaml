@@ -7,11 +7,11 @@ devices:
 segments: [{id: br, site: br, name: 拠点 LAN, ipv4: 10.70.0.0/24}]
 clouds: [{id: wan, name: 広域イーサネット網, kind: wan}]
 circuits: [{id: c1, provider: キャリア, service: 広域イーサネット, bandwidth: 1G}, {id: c2, provider: キャリア, service: 広域イーサネット, bandwidth: 100M}]
-domains: [{id: area0, name: OSPF Area 0}]
+domains: [{id: area0, name: OSPF Area 0, protocol: ospf, members: ["HQ-RT02:Gi0/1", "BR-RT07:Gi0/0"]}]
 links:
   - {type: wan-circuit, endpoints: ["HQ-RT02:Gi0/1", wan], circuit: c1}
   - {type: wan-circuit, endpoints: ["BR-RT07:Gi0/0", wan], circuit: c2}
-  - {type: logical, endpoints: ["HQ-RT02", "BR-RT07"], via: wan, domain: area0, description: "OSPF 隣接 (確立しない)"}
+  - {type: logical, endpoints: ["HQ-RT02", "BR-RT07"], via: wan, description: "隣接 (確立しない)"}
 views:
   - {id: physical, title: 物理構成, layers: [wan-circuit], note: "HQ-RT02 Gi0/1 はミラーポートでキャプチャ可能"}
   - {id: logical, title: 論理構成 (OSPF), layers: [logical], show_l3: all}

@@ -146,10 +146,11 @@ iperf3 での帯域測定、トラフィックジェネレータ（RFC 2544）�
 - `docs/img/` この README のスクリーンショット
 
 ### 構成図の再生成（任意）
-構成図は [nwdsl](https://github.com/thinas1115/nwdsl) で描き、`content/topologies.js` に SVG を生成済みなので、閲覧には nwdsl は不要です。`topologies/*.yaml` を編集したときだけ次を実行します。
+構成図は [nwdsl](https://github.com/thinas1115/nwdsl) で描き、`content/topologies.js` に SVG を生成済みなので、閲覧には nwdsl は不要です。`topologies/*.yaml` を編集したときだけ次を実行します。生成に使う nwdsl のコミットは `tools/build_topologies.py` の `NWDSL_COMMIT` に固定しています（nwdsl を上げると全図の見た目が変わるため、上げるときは全図を比較してから固定を更新します）。
 
 ```
-pip install -e ../nwdsl   # nwdsl の clone 先
+git -C ../nwdsl checkout afa0503   # NWDSL_COMMIT と同じコミット
+pip install -e ../nwdsl            # nwdsl の clone 先
 python tools/build_topologies.py
 ```
 
@@ -157,6 +158,9 @@ python tools/build_topologies.py
 - 物理図: ケーブルに `speed` / `media`（例 1G UTP Cat6）とポート名だけを書き、VLAN やトランクなど論理情報は書かない。範囲を絞った図は `views[].note` で「※ ○○のみ記載」と明記する。IP 電話と PC は別ノードで SW → 電話 → PC の順につなぐ。
 - 論理図: `layers: [logical]`、`show_l3: all` で VLAN/サブネットのセグメントに端末をぶら下げる（物理ケーブルと混在させない）。
 - LAG は `links[].lag: Po1` をメンバーごとに付ける（メンバーを個別に描き、楕円と Po 番号でまとめる）。無線は `type: wireless`。
+- ルーティング: OSPF エリアは `domains[].members` に `"機器:IF"` を並べて線に沿った帯で示し、ネイバーは `type: logical` の線（`description` に「OSPF 隣接 (FULL)」など）で書く。link 側に `domain` を付けると `description` が出なくなるので、状態やサブネットを線に書きたいときは付けない。BGP の AS は拠点名に書くか `domains[].members` に機器を並べる。
+- 凡例: 課題ページの図は横幅が限られるので、`build_topologies.py` が各ビューに `legend: bottom` を付けて凡例を図の下に置きます（YAML に `legend` を書いたビューはそちらが優先）。
+- 停止中・故障中の機器は `devices[].status: down`（箱が赤枠と✕印になり、つながる線は赤破線）。抜線中のケーブルだけなら `links[].status: down`。
 
 ### 変更の進め方
 - 変更は Issue を立て、Issue に紐づくブランチ・PR で行います。

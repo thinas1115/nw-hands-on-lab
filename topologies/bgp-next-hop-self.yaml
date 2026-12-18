@@ -21,15 +21,12 @@ devices:
   - {id: SERVERS, site: dc, role: server, platform: サーバ群, interfaces: [{name: eth0}]}
 circuits:
   - {id: c-p, provider: キャリア, service: 専用線, bandwidth: 100M}
-domains:
-  - {id: ebgp, name: eBGP}
-  - {id: ibgp, name: iBGP (AS65001)}
 links:
   - {type: wan-circuit, endpoints: ["PARTNER-RT:Gi0/0", "EDGE-RT01:Gi0/0"], circuit: c-p}
   - {type: lan-cable, endpoints: ["EDGE-RT01:Gi0/1", "CORE-RT01:Gi0/1"], speed: 1G, media: UTP Cat6}
   - {type: lan-cable, endpoints: ["CORE-RT01:Gi0/2", "SERVERS:eth0"], speed: 1G, media: UTP Cat6}
-  - {type: logical, endpoints: ["PARTNER-RT:Gi0/0", "EDGE-RT01:Gi0/0"], domain: ebgp, description: "eBGP (172.31.0.0/30)"}
-  - {type: logical, endpoints: ["EDGE-RT01:Gi0/1", "CORE-RT01:Gi0/1"], domain: ibgp, description: "iBGP (10.0.0.0/30)"}
+  - {type: logical, endpoints: ["PARTNER-RT:Gi0/0", "EDGE-RT01:Gi0/0"], description: "eBGP (172.31.0.0/30)"}
+  - {type: logical, endpoints: ["EDGE-RT01:Gi0/1", "CORE-RT01:Gi0/1"], description: "iBGP (10.0.0.0/30)"}
 views:
   - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared}
   - {id: logical, title: 論理構成 (BGP), layers: [logical], show_l3: all, order: declared}

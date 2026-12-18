@@ -1,7 +1,7 @@
 """topologies/*.yaml (nwdsl) から構成図SVGを生成し、content/topologies.js に埋め込む。
 
 ポータルは file:// で開くため、SVG は JS の文字列として同梱する（実行時に nwdsl は不要）。
-使い方:  pip install -e <nwdslのclone>  →  python tools/build_topologies.py
+使い方:  git -C <nwdslのclone> checkout NWDSL_COMMIT → pip install -e <nwdslのclone> → python tools/build_topologies.py
 """
 from __future__ import annotations
 
@@ -13,6 +13,9 @@ from nwdsl.graph import resolve_view
 from nwdsl.loader import load_document
 from nwdsl.render_svg import render_svg
 from nwdsl.validate import validate_document as validate
+
+# 生成に使う nwdsl のコミット (thinas1115/nwdsl)。上げるときは全図を main と比較してから更新する
+NWDSL_COMMIT = "afa0503"
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "topologies"
@@ -32,6 +35,9 @@ def main() -> int:
             continue
         views = []
         for v in doc.views:
+            # 課題ページの構成図は横幅が限られるので、凡例は図の下に横並びで置く (右に置くと図が縮む)
+            if "legend" not in v.model_fields_set:
+                v = v.model_copy(update={"legend": "bottom"})
             svg = render_svg(resolve_view(doc, v))
             views.append({"id": v.id, "title": v.title, "svg": svg})
         data[f.stem] = {"views": views, "source": f.read_text(encoding="utf-8")}

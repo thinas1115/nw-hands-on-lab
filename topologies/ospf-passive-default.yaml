@@ -18,10 +18,10 @@ segments:
   - {id: f3, site: hq, name: 3F ユーザ, vlan: 30, ipv4: 10.30.0.0/24}
   - {id: f4, site: hq, name: 4F ユーザ, vlan: 40, ipv4: 10.40.0.0/24}
 domains:
-  - {id: area0, name: OSPF Area 0}
+  - {id: area0, name: OSPF Area 0, protocol: ospf, members: ["CORE-RT01:Gi1/0/3", "DIST-RT01:Gi0/0"]}
 links:
   - {type: lan-cable, endpoints: ["CORE-RT01:Gi1/0/3", "DIST-RT01:Gi0/0"], speed: 1G, media: UTP Cat6}
-  - {type: logical, endpoints: ["CORE-RT01:Gi1/0/3", "DIST-RT01:Gi0/0"], domain: area0, description: "OSPF 隣接 (10.0.1.0/30)"}
+  - {type: logical, endpoints: ["CORE-RT01:Gi1/0/3", "DIST-RT01:Gi0/0"], description: "隣接 (10.0.1.0/30)"}
 views:
   - {id: physical, title: 物理構成, layers: [lan-cable], note: アクセススイッチと端末は省略}
   - {id: logical, title: 論理構成 (OSPF / サブネット), layers: [logical], show_l3: all, note: "設計上、OSPF 隣接を張るのは Gi0/0 のみ (ユーザ VLAN は passive)"}
