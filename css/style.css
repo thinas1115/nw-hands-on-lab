@@ -266,6 +266,12 @@ details > summary.section-title { cursor: pointer; }
 .lc-body .small{line-height:1.55}
 .lc-n{font-size:11px;color:var(--muted);margin-top:4px}
 .learn-lead{margin:10px 0 12px;background:#f8fafc}
+.learn-tabs{display:flex;gap:4px;margin:14px 0 0;border-bottom:1px solid var(--line)}
+.learn-tabs a,.learn-tabs span{padding:8px 16px;font-size:14px;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;margin-bottom:-1px;color:var(--muted)}
+.learn-tabs b{font-weight:600;margin-right:4px}
+.learn-tabs a:hover{text-decoration:none;color:var(--ink,#1e293b);background:#f8fafc}
+.learn-tabs a.on{color:#1d4ed8;background:#fff;border-color:var(--line);font-weight:600}
+.learn-tabs span.off{opacity:.45;cursor:default}
 .learn-toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 14px;font-size:13px}
 .learn-sec{margin-bottom:14px;scroll-margin-top:70px}
 .learn-sec h2{margin:0 0 10px;font-size:18px;display:flex;align-items:center;gap:8px}

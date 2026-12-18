@@ -488,25 +488,38 @@
     if (!deep || !deep.length) return '';
     return `<details class="learn-deep"><summary><span class="ld-tag">詳しく</span>${deep.map(d => esc(d.h)).join(' / ')}</summary>${deep.map(d => `<div class="ld-item"><h3>${esc(d.h)}</h3><div class="${d.fig ? 'learn-grid' : ''}">${d.fig ? `<div class="learn-fig">${d.fig}</div>` : ''}<div class="learn-text">${d.body || ''}${learnCfg(d.cfg)}</div></div></div>`).join('')}</details>`;
   }
-  function renderLearn(id) {
-    const sk = NW.skillIndex[id], L = NW.learn && NW.learn[id];
-    if (!sk || !L) { $app.innerHTML = '<p>教材が見つかりません。 <a href="#/learn">教材の一覧へ</a></p>'; return; }
+  // 教材の Lv タブ。base は今の教材（Lv1・Lv2）、lv3 / lv4 は NW.addLearnLv で登録した中身
+  const LEARN_TABS = [['base', 'Lv1・Lv2', '基本'], ['lv3', 'Lv3', '仕組み'], ['lv4', 'Lv4', '設計判断']];
+  function learnSecs(secs) {
+    return secs.map((x, i) => `<section class="card learn-sec" id="sec-${i}"><h2><span class="lnum">${i + 1}</span>${esc(x.h)}</h2>
+        <div class="${x.fig ? 'learn-grid' : ''}">${x.fig ? `<div class="learn-fig">${x.fig}</div>` : ''}<div class="learn-text">${x.body || ''}${learnCfg(x.cfg)}</div></div>${learnDeep(x.deep)}</section>`).join('');
+  }
+  function renderLearn(id, tab) {
+    const sk = NW.skillIndex[id], L0 = NW.learn && NW.learn[id], LV = (NW.learnLv || {})[id] || {};
+    tab = tab && LV[tab] ? tab : 'base';
+    const L = tab === 'base' ? L0 : Object.assign({ secs: [] }, LV[tab]);
+    const tabs = `<div class="learn-tabs">${LEARN_TABS.map(([k, lv, name]) => {
+      const has = k === 'base' || LV[k];
+      return has ? `<a href="#/learn/${id}${k === 'base' ? '' : '/' + k}" class="${k === tab ? 'on' : ''}"><b>${lv}</b> ${name}</a>` : `<span class="off" title="準備中"><b>${lv}</b> ${name}</span>`;
+    }).join('')}</div>`;
+    if (!sk || !L0) { $app.innerHTML = '<p>教材が見つかりません。 <a href="#/learn">教材の一覧へ</a></p>'; return; }
     const all = learnSkills(), idx = all.indexOf(sk), prev = all[idx - 1], next = all[idx + 1];
-    const labs = NW.labs.filter(l => (l.skillIds || []).includes(id)).sort((x, y) => x.level - y.level || x.stage - y.stage);
+    const minLv = tab === 'lv3' ? 3 : tab === 'lv4' ? 4 : 0;
+    const labs = NW.labs.filter(l => (l.skillIds || []).includes(id) && l.level >= minLv).sort((x, y) => x.level - y.level || x.stage - y.stage);
     const drills = Object.entries(NW.drillSkills || {}).filter(([, v]) => v.includes(id)).map(([k]) => NW.drills.find(d => d.id === k)).filter(Boolean);
     const done = labs.filter(l => P.labs[l.id]?.done).length;
     $app.innerHTML = `
       <div class="small"><a href="#/learn">教材</a> › ${esc(sk.area.name)}</div>
       <h1>${esc(sk.name)}</h1>
       <p class="lead">${esc(sk.desc)}　<span class="small">${labs.length ? `関連する演習 ${done} / ${labs.length} 完了 · ` : ''}<a href="#/skills/${id}">スキルマップで見る</a></span></p>
-      <div class="card learn-lead"><b>ひとことで</b>　${L.lead}</div>
+      ${tabs}
+      <div class="card learn-lead"><b>${tab === 'base' ? 'ひとことで' : 'この Lv で扱うこと'}</b>　${L.lead}</div>
       <div class="learn-toc">${L.secs.map((x, i) => `<a href="javascript:void(0)" data-sec="${i}">${i + 1}. ${esc(x.h)}</a>`).join('')}${L.cmds ? '<a href="javascript:void(0)" data-sec="cmds">現場で使うコマンド</a>' : ''}${L.pitfalls ? '<a href="javascript:void(0)" data-sec="pit">よくあるつまずき</a>' : ''}<a href="javascript:void(0)" data-sec="rel">関連する演習</a></div>
-      ${L.secs.map((x, i) => `<section class="card learn-sec" id="sec-${i}"><h2><span class="lnum">${i + 1}</span>${esc(x.h)}</h2>
-        <div class="${x.fig ? 'learn-grid' : ''}">${x.fig ? `<div class="learn-fig">${x.fig}</div>` : ''}<div class="learn-text">${x.body || ''}${learnCfg(x.cfg)}</div></div>${learnDeep(x.deep)}</section>`).join('')}
+      ${learnSecs(L.secs)}
       ${L.cmds ? `<section class="card learn-sec" id="sec-cmds"><h2>現場で使うコマンド</h2><table class="learn-cmds"><tr><th>コマンド</th><th>何が分かるか・何をするか</th></tr>${L.cmds.map(([c, d]) => `<tr><td><code>${esc(c)}</code></td><td>${d}</td></tr>`).join('')}</table></section>` : ''}
       ${L.pitfalls ? `<section class="card learn-sec" id="sec-pit"><h2>よくあるつまずき</h2><ul class="learn-pit">${L.pitfalls.map(p => `<li>${p}</li>`).join('')}</ul></section>` : ''}
       <section class="card learn-sec" id="sec-rel"><h2>関連する演習</h2>
-        ${labs.length ? `<div class="lab-grid">${labs.map(l => labCard(l, false)).join('')}</div>` : '<p class="small">このスキルを主に扱う課題はまだありません。</p>'}
+        ${labs.length ? `<div class="lab-grid">${labs.map(l => labCard(l, false)).join('')}</div>` : `<p class="small">${minLv ? `このスキルの Lv${minLv} 以上の課題はまだありません。` : 'このスキルを主に扱う課題はまだありません。'}</p>`}
         ${drills.length ? `<p class="small" style="margin-top:10px">計算ドリル: ${drills.map(d => `<a href="#/drill/${d.id}">${esc(d.name)}</a>`).join('　')}</p>` : ''}
         ${L.links ? `<p class="small">あわせて読む: ${L.links.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join('　')}</p>` : ''}
       </section>
@@ -822,14 +835,14 @@ PC&gt; ipconfig /renew
   // ---------- Router ----------
   function route() {
     const hsh = location.hash.replace(/^#/, '') || '/';
-    const m = hsh.match(/^\/lab\/(.+)$/), dm = hsh.match(/^\/drill\/(.+)$/), sm = hsh.match(/^\/skills(?:\/(.+))?$/), lm = hsh.match(/^\/learn\/(.+)$/);
+    const m = hsh.match(/^\/lab\/(.+)$/), dm = hsh.match(/^\/drill\/(.+)$/), sm = hsh.match(/^\/skills(?:\/(.+))?$/), lm = hsh.match(/^\/learn\/([^/]+)(?:\/(lv\d))?$/);
     if (m) renderLab(m[1]);
     else if (sm) renderSkills(sm[1]);
     else if (dm) renderDrill(dm[1]);
     else if (hsh === '/drills') renderDrills();
     else if (hsh === '/guide') renderGuide();
     else if (hsh === '/parts') renderParts();
-    else if (lm) renderLearn(lm[1]);
+    else if (lm) renderLearn(lm[1], lm[2]);
     else if (hsh === '/learn') renderLearnIndex();
     else if (hsh === '/roadmap') renderRoadmap();
     else renderTop();

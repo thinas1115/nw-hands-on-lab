@@ -237,6 +237,9 @@
     if (sec) sec.deep = (sec.deep || []).concat(items); else console.warn('詳しく欄の節が見つかりません:', id, h);
   }));
   // 節ごとの設定例を節の見出しで登録する: NW.addLearnCfg({ スキルID: { 節の見出し: [[見出し, [行, ...]], ...] } })
+  // Lv 別の教材を登録する: NW.addLearnLv({ スキルID: { lv3: { lead, secs: [{ h, fig, body, cfg, deep }], cmds, pitfalls, links }, lv4: {...} } })
+  NW.learnLv = NW.learnLv || {};
+  NW.addLearnLv = obj => Object.entries(obj).forEach(([id, byLv]) => { NW.learnLv[id] = Object.assign(NW.learnLv[id] || {}, byLv); });
   NW.addLearnCfg = obj => Object.entries(obj).forEach(([id, bySec]) => Object.entries(bySec).forEach(([h, cfg]) => {
     const sec = NW.learn[id] && NW.learn[id].secs.find(x => x.h === h);
     if (sec) sec.cfg = (sec.cfg || []).concat(cfg); else console.warn('設定例の節が見つかりません:', id, h);
