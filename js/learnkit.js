@@ -258,6 +258,8 @@
   // 教材の登録。NW.learn[skillId] = { lead, secs: [{ h, fig, body }], cmds, pitfalls, links }
   NW.learn = NW.learn || {};
   NW.addLearn = obj => Object.assign(NW.learn, obj);
+  // 基本タブの先頭に節を足す（「〇〇とは」の導入）: NW.addLearnIntro({ スキルID: [{ h, fig, body } または { h, parts }] })
+  NW.addLearnIntro = obj => Object.entries(obj).forEach(([id, secs]) => { const L = NW.learn[id]; if (L) L.secs.unshift(...secs); else console.warn('導入の追加先が見つかりません:', id); });
   // 節の「詳しく」欄を節の見出しで登録する: NW.addLearnDeep({ スキルID: { 節の見出し: [{ h, fig, body, cfg }] } })
   NW.addLearnDeep = obj => Object.entries(obj).forEach(([id, bySec]) => Object.entries(bySec).forEach(([h, items]) => {
     const sec = NW.learn[id] && NW.learn[id].secs.find(x => x.h === h);

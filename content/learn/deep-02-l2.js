@@ -163,7 +163,7 @@
     ['PC', 'ACC1', '① Discover', 'b'],
     ['ACC1', 'ACC1', '② Snooping でオプション 82 を付ける（giaddr は 0）', 'g'],
     ['ACC1', 'L3SW（GW）', '③ Discover ＋ 82', 'g'],
-    ['L3SW（GW）', 'L3SW（GW）', '!④ 82 付きで giaddr 0 → 捨てる', 'r'],
+    ['L3SW（GW）', 'L3SW（GW）', '!④ 82 付きで giaddr 0 → 廃棄する', 'r'],
   ], { gap: 44 }) + note(20, 238, 680, ['Snooping を入れたら「全員 DHCP が取れなくなった」事例の多くはこれです。サーバまで届いていません。', '対策はどちらか: アクセス側で no ip dhcp snooping information option（82 を付けない）、', 'または GW 側で ip dhcp relay information trust-all（受け入れる）。どちらに寄せるかは設計で決めます。']), 'DHCP Snooping とオプション 82');
 
   // ポートセキュリティの学習方法
@@ -215,7 +215,7 @@
     },
     'l2-arp': {
       'MAC アドレステーブル': [{ h: '事例: 行きの通信だけ全ポートにフラッディングされる', fig: unicastFlood, body: `<p>行きと帰りで通る L3 スイッチが違う構成（HSRP の Active と、サーバ側の GW が別の機器など）でよく起きます。症状は「関係ないポートの使用率が上がる」「キャプチャすると他人宛ての通信が見える」です。</p>` }],
-      'ARP の流れ': [{ h: 'Gratuitous ARP と IP の重複', fig: garp, body: `<p>ARP は問い合わせていなくても、来た応答で表を書き換えます。この性質を使って、切替のときに「仮想 IP の MAC はこれ」と知らせるのが GARP です。なりすまし（ARP スプーフィング）も同じ性質を悪用します。</p><p class="pt">ルータ（Cisco IOS）から ping して 1 発目だけ落ちる（<code>.!!!!</code>）のは、ARP の解決を待つ間のパケットをルータが捨てるためで、異常ではありません。</p>` }],
+      'ARP の流れ': [{ h: 'Gratuitous ARP と IP の重複', fig: garp, body: `<p>ARP は問い合わせていなくても、来た応答で表を書き換えます。この性質を使って、切替のときに「仮想 IP の MAC はこれ」と知らせるのが GARP です。なりすまし（ARP スプーフィング）も同じ性質を悪用します。</p><p class="pt">ルータ（Cisco IOS）から ping して 1 発目だけ落ちる（<code>.!!!!</code>）のは、ARP の解決を待つ間のパケットをルータが廃棄するためで、異常ではありません。</p>` }],
       'MAC から接続ポートを探す': [{ h: 'MAC フラップのログ', fig: flap, body: `<p>MAC を辿っている途中で、同じ MAC が 2 つのポートに見えることがあります。フラップのログが出ていないかも合わせて確認します。</p>` }],
     },
     'l2-stp': {
@@ -228,7 +228,7 @@
       '振り分け（ハッシュ）': [{ h: '本数と偏り', fig: buckets, body: `<p>メンバごとの使用率を並べて、1 本だけ高い・低いときはハッシュの偏りを疑います。<code>test etherchannel load-balance</code> で、ある通信がどのメンバに乗るかを確かめられる機種もあります。</p>` }],
     },
     'l2-sec': {
-      'DHCP Snooping': [{ h: '事例: 入れたら全員が DHCP を取れない', fig: opt82, body: `<p>アクセススイッチは中継（リレー）をしていないので giaddr を入れません。それなのにオプション 82 だけ付けて上に送るため、上の L3 スイッチが不正なパケットと判断します。</p><p class="pt">切り分けは、L3 スイッチで <code>debug ip dhcp server packet</code> や DHCP のカウンタを見て、Discover が届いて捨てられているかを確かめます。</p>` }],
+      'DHCP Snooping': [{ h: '事例: 入れたら全員が DHCP を取れない', fig: opt82, body: `<p>アクセススイッチは中継（リレー）をしていないので giaddr を入れません。それなのにオプション 82 だけ付けて上に送るため、上の L3 スイッチが不正なパケットと判断します。</p><p class="pt">切り分けは、L3 スイッチで <code>debug ip dhcp server packet</code> や DHCP のカウンタを見て、Discover が届いて廃棄されているかを確かめます。</p>` }],
       'ポートセキュリティ': [{ h: 'MAC の学習方法', fig: psecTab, body: `<p>IP 電話の裏に PC をつなぐポートでは、電話と PC で 2 台（機種によっては電話が音声 VLAN と通常 VLAN の両方に出て 3 台）を数えます。最大数は実機で確かめてから決めます。</p>` }],
     },
     'l2-stack': {

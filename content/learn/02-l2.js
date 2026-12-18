@@ -250,22 +250,22 @@
     ${wire(326, 54, 130, 146, { c: 'k', w: 2 })}${wire(394, 54, 590, 146, { c: 'k', w: 2 })}${wire(360, 90, 360, 168)}
     ${box(238, 40, 60, 22, 'trust', { c: 'g', size: 11, bold: true })}${box(422, 40, 70, 22, 'untrust', { c: 'r', size: 11, bold: true })}
     ${side(130, 146, 326, 54, { c: 'g', w: 2.5, off: 16, trim: [24, 44] })}${t(226, 150, 'OFFER ✓ 通す', { size: 12, fill: C.green, bold: true })}
-    ${side(590, 146, 394, 54, { c: 'r', w: 2.5, off: -16, trim: [24, 80], ng: true })}${t(494, 150, 'OFFER ✕ 捨てる', { size: 12, fill: C.red, bold: true, anchor: 'end' })}
-    ${note(20, 244, 680, ['信頼するポート（上り）以外から来た DHCP の応答を捨てます。', 'DAI や IP Source Guard の元になる表（binding）も作ります。'])}`, 'DHCP Snooping（不正な DHCP サーバの応答を捨てる）');
+    ${side(590, 146, 394, 54, { c: 'r', w: 2.5, off: -16, trim: [24, 80], ng: true })}${t(494, 150, 'OFFER ✕ 廃棄する', { size: 12, fill: C.red, bold: true, anchor: 'end' })}
+    ${note(20, 244, 680, ['信頼するポート（上り）以外から来た DHCP の応答を廃棄します。', 'DAI や IP Source Guard の元になる表（binding）も作ります。'])}`, 'DHCP Snooping（不正な DHCP サーバの応答を廃棄する）');
 
   const dai = svg(720, 340, `
     ${dev(100, 50, 'pc', 'PC-A', { sub: '10.1.1.10 / aaaa' })}${dev(360, 50, 'switch', 'ACC1', { sub: 'DAI 有効' })}${dev(620, 50, 'l3', 'GW', { sub: '10.1.1.1' })}
     ${dev(360, 230, 'pc', '攻撃者', { sub: 'MAC eeee' })}
     ${wire(124, 50, 326, 50)}${wire(394, 50, 588, 50)}${wire(360, 104, 360, 208)}
     ${side(360, 208, 360, 104, { c: 'r', off: 22, trim: [4, 24], ng: true, label: '「10.1.1.1 は eeee」と偽の ARP', lx: 110, ly: 4 })}
-    ${note(20, 294, 680, ['DHCP Snooping の表（どの IP にどの MAC が割り当てられたか）と合わない ARP を捨て、通信の横取りを防ぎます。'])}`, 'Dynamic ARP Inspection（偽の ARP を捨てる）');
+    ${note(20, 294, 680, ['DHCP Snooping の表（どの IP にどの MAC が割り当てられたか）と合わない ARP を廃棄し、通信の横取りを防ぎます。'])}`, 'Dynamic ARP Inspection（偽の ARP を廃棄する）');
 
   const storm = svg(720, 260, `
     ${(() => { const X = i => 60 + i * 55, Y = v => 190 - v * 1.5; const vals = [8, 10, 9, 12, 70, 110, 115, 112, 14, 10, 9, 8];
       let s = `<line x1="50" y1="190" x2="700" y2="190" stroke="${C.sub}"/><line x1="50" y1="20" x2="50" y2="190" stroke="${C.sub}"/>`;
       s += `<line x1="50" y1="${Y(30)}" x2="700" y2="${Y(30)}" stroke="${C.red}" stroke-dasharray="6 4"/>` + t(700, Y(30) - 6, 'しきい値（例: 帯域の 1%）', { size: 11, anchor: 'end', fill: C.red, bold: true });
       s += vals.map((v, i) => `<rect x="${X(i) - 16}" y="${Y(Math.min(v, 30))}" width="32" height="${190 - Y(Math.min(v, 30))}" fill="#bfdbfe"/>` + (v > 30 ? `<rect x="${X(i) - 16}" y="${Y(v)}" width="32" height="${Y(30) - Y(v)}" fill="#fecaca"/>` : '')).join('');
-      s += t(X(6), Y(115) - 8, '超えた分は捨てる', { size: 12, anchor: 'middle', fill: C.red, bold: true });
+      s += t(X(6), Y(115) - 8, '超えた分は廃棄する', { size: 12, anchor: 'middle', fill: C.red, bold: true });
       s += t(56, 16, 'ブロードキャストの量', { size: 11, fill: C.sub }); return s; })()}
     ${t(20, 220, ['ループや故障した NIC がブロードキャストを大量に出しても、ポートごとに上限で止め、他の通信を守ります。', '止めずに shutdown させる設定（action shutdown）にすることもあります。'], { size: 12 })}`, 'ストーム制御（ブロードキャストの量に上限を付ける）');
 
@@ -356,7 +356,7 @@
       lead: 'スイッチは MAC アドレスを覚えて振り分け、PC は ARP で相手（または GW）の MAC を調べてから送ります。どちらの表も「どこにいるか」を探す手がかりになります。',
       secs: [
         { h: 'MAC アドレステーブル', fig: mac, body: `<p>スイッチは受けたフレームの送信元 MAC とポートを覚え、宛先 MAC を見て出すポートを決めます。知らない宛先は全ポートに送ります（フラッディング）。</p><p>覚えた内容は通信が無いと 5 分（既定値）で消えます。</p>` },
-        { h: 'ARP の流れ', fig: arp, body: `<p>IP で送る前に、相手の MAC を知る必要があります。ARP 要求はブロードキャスト、応答はユニキャストです。</p><p>Cisco のルータで ping の 1 発目だけ落ちる（<code>.!!!!</code>）のは、ARP の応答を待つ間、その 1 発を捨てるためです。2 発目からは MAC が分かっているので届きます。</p>` },
+        { h: 'ARP の流れ', fig: arp, body: `<p>IP で送る前に、相手の MAC を知る必要があります。ARP 要求はブロードキャスト、応答はユニキャストです。</p><p>Cisco のルータで ping の 1 発目だけ落ちる（<code>.!!!!</code>）のは、ARP の応答を待つ間、その 1 発を廃棄するためです。2 発目からは MAC が分かっているので届きます。</p>` },
         { h: 'GW の MAC に送るとき', fig: gwdec, body: `<p>宛先が別のネットワークなら、PC は GW の MAC を調べて GW に渡します。PC のサブネットマスクや GW の設定が間違っていると、ここで失敗します。</p><p class="pt">「同じフロアの PC とは通信できるのに、他とはできない」は GW 周りを疑います。</p>` },
         { h: 'MAC から接続ポートを探す', fig: trace, body: `<p>IP アドレスしか分からない機器の場所を探す、現場でよくある作業です。ARP で MAC を調べ、MAC テーブルで出口のポートを辿ります。</p><p>出口が別のスイッチにつながるポート（トランク）なら、隣のスイッチで同じことを繰り返します。</p>` },
       ],
@@ -416,7 +416,7 @@
     'l2-sec': {
       lead: 'アクセスポートには、つないでよい機器・正規の DHCP サーバの応答・正しい ARP だけを通す設定を入れます。L2 の中の不正やミスは、L3 の ACL では止められないためです。',
       secs: [
-        { h: 'ポートセキュリティ', fig: portsec, body: `<p>1 ポートにつなげる MAC の数（や MAC そのもの）を決め、違反したらポートを止めます（err-disabled）。</p><p>違反時の動作は shutdown（止める）、restrict（違反した通信だけ捨てて記録）、protect（捨てるだけ）から選びます。</p>` },
+        { h: 'ポートセキュリティ', fig: portsec, body: `<p>1 ポートにつなげる MAC の数（や MAC そのもの）を決め、違反したらポートを止めます（err-disabled）。</p><p>違反時の動作は shutdown（止める）、restrict（違反した通信だけ廃棄して記録）、protect（廃棄するだけ）から選びます。</p>` },
         { h: 'DHCP Snooping', fig: snoop, body: `<p>誤って持ち込まれた家庭用ルータが DHCP サーバになり、PC に間違った GW を配る事故を防ぎます。</p><p>上位スイッチや DHCP サーバにつながるポートだけを trust にします。</p>` },
         { h: 'Dynamic ARP Inspection', fig: dai, body: `<p>GW になりすます偽の ARP（ARP スプーフィング）を止めます。DHCP Snooping の表を使うので、固定 IP の機器には別途許可の登録が必要です。</p>` },
         { h: 'ストーム制御', fig: storm, body: `<p>ポートごとにブロードキャストやマルチキャストの量に上限を付けます。ループが起きたときに、影響をそのポートの範囲に抑えられます。</p>` },
