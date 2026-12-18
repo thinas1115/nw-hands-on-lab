@@ -282,3 +282,20 @@ details > summary.section-title { cursor: pointer; }
 .learn-pit li{margin-bottom:6px}
 .learn-nav{margin-top:18px;font-size:14px}
 @media (max-width:1100px){.learn-grid{grid-template-columns:1fr}.learn-cmds td:first-child{white-space:normal}}
+.learn-cfg{margin:14px 0 4px;background:#0f172a;border:1px solid #1e293b;border-radius:10px;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.12)}
+.learn-cfg .lcf-cap{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;background:#162036;border-bottom:1px solid #243049}
+.learn-cfg .lcf-kind{flex:none;font-size:11px;font-weight:600;letter-spacing:.04em;color:#bfdbfe;background:#1e3a8a;border-radius:4px;padding:2px 7px}
+.learn-cfg .lcf-title{flex:1;min-width:0;font-size:12.5px;color:#e2e8f0;line-height:1.4}
+.learn-cfg .lcf-copy{flex:none;font-size:11px;color:#94a3b8;background:transparent;border:1px solid #334155;border-radius:4px;padding:2px 8px;cursor:pointer}
+.learn-cfg .lcf-copy:hover{color:#e2e8f0;border-color:#64748b}
+.learn-cfg .lcf-body{padding:10px 14px 12px;font-family:Consolas,'SFMono-Regular',Menlo,'Courier New',monospace;font-size:12.5px;line-height:1.75}
+.learn-cfg .lcf-row{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:16px}
+.learn-cfg .lcf-cmd{flex:0 1 auto;min-width:0;color:#e5e7eb;background:none;padding:0 0 0 2ch;text-indent:-2ch;font-family:inherit;font-size:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.learn-cfg .lcf-cc{margin-left:auto;color:#86efac;font-family:'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;font-size:11.5px;text-align:right}
+.learn-cfg .lcf-cc:empty{display:none}
+.learn-cfg .lcf-row:not(.lcf-note) .lcf-cc::before{content:'! ';color:#4b5563;font-family:Consolas,monospace}
+.learn-cfg .lcf-note .lcf-cmd{display:none}
+.learn-cfg .lcf-note .lcf-cc{margin-left:0;text-align:left;color:#94a3b8}
+.learn-cfg .lcf-note .lcf-cc::before{content:'! ';color:#4b5563;font-family:Consolas,monospace}
+.learn-cfg .lcf-gap{display:block;height:6px}
+.learn-cfg .lcf-row:hover .lcf-cmd{color:#fff}

@@ -465,6 +465,24 @@
     }
     $app.innerHTML = html;
   }
+  // 節の設定例。cfg: [[見出し, [行, ...]], ...]。行の「 ! 」以降と「!」で始まる行はコメントとして薄く表示
+  function learnCfg(cfg) {
+    if (!cfg || !cfg.length) return '';
+    const row = l => {
+      if (/^\s*!/.test(l)) {
+        const c = l.replace(/^\s*!\s?/, '');
+        return c ? `<div class="lcf-row lcf-note"><span class="lcf-cmd"></span><span class="lcf-cc">${esc(c)}</span></div>` : '<div class="lcf-row lcf-gap"></div>';
+      }
+      const k = l.indexOf(' ! ');
+      const cmd = k < 0 ? l : l.slice(0, k).replace(/\s+$/, ''), cc = k < 0 ? '' : l.slice(k + 3).trim();
+      return `<div class="lcf-row"><code class="lcf-cmd">${esc(cmd)}</code><span class="lcf-cc">${esc(cc)}</span></div>`;
+    };
+    // 見出しの「設定例: 」「操作例: 」は左の札に分ける
+    return cfg.map(([cap, lines]) => {
+      const m = cap.match(/^(設定例|操作例)[:：]\s*(.*)$/), kind = m ? m[1] : '設定例', title = m ? m[2] : cap;
+      return `<div class="learn-cfg"><div class="lcf-cap"><span class="lcf-kind">${kind}</span><span class="lcf-title">${esc(title)}</span><button type="button" class="lcf-copy" title="コメントを除いてコピー">コピー</button></div><div class="lcf-body">${lines.map(row).join('')}</div></div>`;
+    }).join('');
+  }
   function renderLearn(id) {
     const sk = NW.skillIndex[id], L = NW.learn && NW.learn[id];
     if (!sk || !L) { $app.innerHTML = '<p>教材が見つかりません。 <a href="#/learn">教材の一覧へ</a></p>'; return; }
@@ -479,7 +497,7 @@
       <div class="card learn-lead"><b>ひとことで</b>　${L.lead}</div>
       <div class="learn-toc">${L.secs.map((x, i) => `<a href="javascript:void(0)" data-sec="${i}">${i + 1}. ${esc(x.h)}</a>`).join('')}${L.cmds ? '<a href="javascript:void(0)" data-sec="cmds">現場で使うコマンド</a>' : ''}${L.pitfalls ? '<a href="javascript:void(0)" data-sec="pit">よくあるつまずき</a>' : ''}<a href="javascript:void(0)" data-sec="rel">関連する演習</a></div>
       ${L.secs.map((x, i) => `<section class="card learn-sec" id="sec-${i}"><h2><span class="lnum">${i + 1}</span>${esc(x.h)}</h2>
-        <div class="${x.fig ? 'learn-grid' : ''}">${x.fig ? `<div class="learn-fig">${x.fig}</div>` : ''}<div class="learn-text">${x.body || ''}</div></div></section>`).join('')}
+        <div class="${x.fig ? 'learn-grid' : ''}">${x.fig ? `<div class="learn-fig">${x.fig}</div>` : ''}<div class="learn-text">${x.body || ''}${learnCfg(x.cfg)}</div></div></section>`).join('')}
       ${L.cmds ? `<section class="card learn-sec" id="sec-cmds"><h2>現場で使うコマンド</h2><table class="learn-cmds"><tr><th>コマンド</th><th>何が分かるか・何をするか</th></tr>${L.cmds.map(([c, d]) => `<tr><td><code>${esc(c)}</code></td><td>${d}</td></tr>`).join('')}</table></section>` : ''}
       ${L.pitfalls ? `<section class="card learn-sec" id="sec-pit"><h2>よくあるつまずき</h2><ul class="learn-pit">${L.pitfalls.map(p => `<li>${p}</li>`).join('')}</ul></section>` : ''}
       <section class="card learn-sec" id="sec-rel"><h2>関連する演習</h2>
@@ -490,6 +508,10 @@
       <div class="row learn-nav">${prev ? `<a href="#/learn/${prev.id}">← ${esc(prev.name)}</a>` : ''}<span style="margin-left:auto"></span>${next ? `<a href="#/learn/${next.id}">${esc(next.name)} →</a>` : ''}</div>`;
     $app.querySelectorAll('.learn-toc a').forEach(a => a.onclick = () => document.getElementById('sec-' + a.dataset.sec).scrollIntoView({ behavior: 'smooth', block: 'start' }));
     window.scrollTo(0, 0);
+    $app.querySelectorAll('.lcf-copy').forEach(b => b.onclick = () => {
+      const txt = [...b.closest('.learn-cfg').querySelectorAll('.lcf-row:not(.lcf-note) .lcf-cmd')].map(c => c.textContent).join('\n');
+      navigator.clipboard?.writeText(txt).then(() => { b.textContent = 'コピーしました'; setTimeout(() => { b.textContent = 'コピー'; }, 1500); });
+    });
   }
   function renderGuide() {
     $app.innerHTML = `<h1>使い方</h1><div class="card scenario">
