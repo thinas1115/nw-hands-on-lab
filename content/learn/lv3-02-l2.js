@@ -152,6 +152,6 @@
       { h: 'ハッシュによる振り分け', fig: lagHash, body: `<p>メンバの使用率に偏りがあるときは、通信の中身（フローの数・送信元と宛先の組み合わせ）と、振り分けの方式が合っているかを確かめます。</p>`, cfg: [['振り分けの方式を見る・変える', ['show etherchannel load-balance', 'port-channel load-balance src-dst-ip']]] },
     ] } },
     'l2-sec': { lv3: { lead: 'DHCP スヌーピング・DAI・IP ソースガードが、何を見て、何を破棄するかです。', secs: [{ h: '判定の中身', fig: snoop, body: `<p>3 つの機能は、DHCP スヌーピングが作るバインディングテーブルを共通で使います。DAI と IP ソースガードを使うには、先に DHCP スヌーピングが必要です。</p>` }] } },
-    'l2-stack': { lv3: { lead: 'MC-LAG で 2 台が 1 台に見える仕組みと、ループを防ぐ決まりです。', secs: [{ h: 'MC-LAG の仕組み', fig: mclag, body: `<p>MC-LAG は、2 台が LACP の上では 1 台のふりをし、裏で MAC テーブルなどを同期する仕組みです。</p>` }] } },
+    'l2-stack': { lv3: { lead: 'MC-LAG で 2 台が 1 台に見える仕組みと、ループを防ぐ決まりです。', secs: [{ h: 'MC-LAG の仕組み', fig: mclag, body: `<p>MC-LAG は、2 台が LACP の上では 1 台として振る舞い、裏で MAC テーブルなどを同期する仕組みです。</p>` }] } },
   });
 })();
