@@ -95,7 +95,7 @@
       ${NW.levels[lab.level] ? `<div class="small lv-note">Lv${lab.level} の目安: ${esc(NW.levels[lab.level].name)}（${esc(NW.levels[lab.level].years)}）— ${esc(NW.levels[lab.level].image)} <a href="#/guide">レベル定義</a></div>` : ''}
       <div class="small" style="margin-bottom:12px">${lab.time ? '目安 ' + lab.time + '　' : ''}${(() => {
         const tags = (lab.skills || []).map(s => `<span class="tag">${esc(s)}</span>`).join('')
-          + ((lab.skillIds || []).length ? `<br>スキルマップ: ${lab.skillIds.map(id => `<a class="skill-link" href="#/skills/${id}">${esc(NW.skillIndex[id].area.name)} › ${esc(NW.skillIndex[id].name)}</a>`).join('')}` : '');
+          + ((lab.skillIds || []).length ? `<br>スキルマップ: ${lab.skillIds.map(id => `<a class="skill-link" href="#/skills/${id}">${esc(NW.skillIndex[id].area.name)} › ${esc(NW.skillIndex[id].name)}</a>${learnLink(id, '教材')}`).join('')}` : '');
         // トラブル課題は扱う技術が原因の答えになるので、完了するまで畳む
         return lab.type === 'trouble' && !labP(lab.id).done ? `<details class="spoiler"><summary>この課題で扱う技術（原因の答えになります）</summary>${tags}</details>` : tags;
       })()}</div>
@@ -211,6 +211,8 @@
         const b = h(`<button class="ghost">答えと解説を見る</button>`);
         b.onclick = () => { lp.tasks[i] = 'shown'; save(); markOk(); showExplain('shown'); };
         fbbox.appendChild(b);
+        const ls = (lab.skillIds || []).filter(hasLearn);
+        if (ls.length) fbbox.appendChild(h(`<div class="learn-hint">答えを見る前に教材で確認する: ${ls.map(id => learnLink(id)).join('')}</div>`));
       }
     };
     const markOk = () => { el.classList.add('ok'); el.querySelector('.qnum').textContent = '✓'; const nx = el.nextElementSibling; if (nx) nx.classList.remove('locked'); updateDone(); };
@@ -446,6 +448,49 @@
     $app.innerHTML = `<h1>部品の図解</h1><p class="small">光モジュール・コネクタ・ケーブル・ランプなど、現場で触る部品の見た目と見分け方です。物理層の課題の本文からも開けます。</p>
       ${Object.values(F).map(f => `<div class="card fig-card"><div class="section-title">${esc(f.title)}</div><div class="fig-body">${f.html || f.svg}</div></div>`).join('')}`;
   }
+  // ---------- 教材（スキルごとの図解） ----------
+  const learnSkills = () => NW.skillmap.flatMap(a => a.skills);
+  const hasLearn = id => !!(NW.learn && NW.learn[id]);
+  const learnLink = (id, label) => hasLearn(id) ? `<a class="learn-link" href="#/learn/${id}">📘 ${esc(label || NW.skillIndex[id].name)}</a>` : '';
+  function renderLearnIndex() {
+    const n = learnSkills().filter(s => hasLearn(s.id)).length;
+    let html = `<h1>教材</h1><p class="small">スキルマップの ${learnSkills().length} スキルを、図を中心に説明します（${n} スキル分）。演習で詰まったときは、課題ページのスキル名や「関連する教材」からここへ飛べます。物の見た目は <a href="#/parts">部品の図解</a> にあります。</p>`;
+    for (const a of NW.skillmap) {
+      html += `<div class="learn-area"><h2>${esc(a.name)}</h2><div class="learn-cards">${a.skills.map(sk => {
+        const L = NW.learn[sk.id];
+        if (!L) return `<div class="learn-card none"><div class="lc-body"><div class="lc-name">${esc(sk.name)}</div><div class="small">準備中</div></div></div>`;
+        const first = L.secs.find(x => x.fig);
+        return `<a class="learn-card" href="#/learn/${sk.id}"><div class="lc-thumb">${first ? first.fig : ''}</div><div class="lc-body"><div class="lc-name">${esc(sk.name)}</div><div class="small">${esc(L.lead.replace(/<[^>]+>/g, ''))}</div><div class="lc-n">図 ${L.secs.filter(x => x.fig).length} 枚</div></div></a>`;
+      }).join('')}</div></div>`;
+    }
+    $app.innerHTML = html;
+  }
+  function renderLearn(id) {
+    const sk = NW.skillIndex[id], L = NW.learn && NW.learn[id];
+    if (!sk || !L) { $app.innerHTML = '<p>教材が見つかりません。 <a href="#/learn">教材の一覧へ</a></p>'; return; }
+    const all = learnSkills(), idx = all.indexOf(sk), prev = all[idx - 1], next = all[idx + 1];
+    const labs = NW.labs.filter(l => (l.skillIds || []).includes(id)).sort((x, y) => x.level - y.level || x.stage - y.stage);
+    const drills = Object.entries(NW.drillSkills || {}).filter(([, v]) => v.includes(id)).map(([k]) => NW.drills.find(d => d.id === k)).filter(Boolean);
+    const done = labs.filter(l => P.labs[l.id]?.done).length;
+    $app.innerHTML = `
+      <div class="small"><a href="#/learn">教材</a> › ${esc(sk.area.name)}</div>
+      <h1>${esc(sk.name)}</h1>
+      <p class="lead">${esc(sk.desc)}　<span class="small">${labs.length ? `関連する演習 ${done} / ${labs.length} 完了 · ` : ''}<a href="#/skills/${id}">スキルマップで見る</a></span></p>
+      <div class="card learn-lead"><b>ひとことで</b>　${L.lead}</div>
+      <div class="learn-toc">${L.secs.map((x, i) => `<a href="javascript:void(0)" data-sec="${i}">${i + 1}. ${esc(x.h)}</a>`).join('')}${L.cmds ? '<a href="javascript:void(0)" data-sec="cmds">現場で使うコマンド</a>' : ''}${L.pitfalls ? '<a href="javascript:void(0)" data-sec="pit">よくあるつまずき</a>' : ''}<a href="javascript:void(0)" data-sec="rel">関連する演習</a></div>
+      ${L.secs.map((x, i) => `<section class="card learn-sec" id="sec-${i}"><h2><span class="lnum">${i + 1}</span>${esc(x.h)}</h2>
+        <div class="${x.fig ? 'learn-grid' : ''}">${x.fig ? `<div class="learn-fig">${x.fig}</div>` : ''}<div class="learn-text">${x.body || ''}</div></div></section>`).join('')}
+      ${L.cmds ? `<section class="card learn-sec" id="sec-cmds"><h2>現場で使うコマンド</h2><table class="learn-cmds"><tr><th>コマンド</th><th>何が分かるか・何をするか</th></tr>${L.cmds.map(([c, d]) => `<tr><td><code>${esc(c)}</code></td><td>${d}</td></tr>`).join('')}</table></section>` : ''}
+      ${L.pitfalls ? `<section class="card learn-sec" id="sec-pit"><h2>よくあるつまずき</h2><ul class="learn-pit">${L.pitfalls.map(p => `<li>${p}</li>`).join('')}</ul></section>` : ''}
+      <section class="card learn-sec" id="sec-rel"><h2>関連する演習</h2>
+        ${labs.length ? `<div class="lab-grid">${labs.map(l => labCard(l, false)).join('')}</div>` : '<p class="small">このスキルを主に扱う課題はまだありません。</p>'}
+        ${drills.length ? `<p class="small" style="margin-top:10px">計算ドリル: ${drills.map(d => `<a href="#/drill/${d.id}">${esc(d.name)}</a>`).join('　')}</p>` : ''}
+        ${L.links ? `<p class="small">あわせて読む: ${L.links.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join('　')}</p>` : ''}
+      </section>
+      <div class="row learn-nav">${prev ? `<a href="#/learn/${prev.id}">← ${esc(prev.name)}</a>` : ''}<span style="margin-left:auto"></span>${next ? `<a href="#/learn/${next.id}">${esc(next.name)} →</a>` : ''}</div>`;
+    $app.querySelectorAll('.learn-toc a').forEach(a => a.onclick = () => document.getElementById('sec-' + a.dataset.sec).scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    window.scrollTo(0, 0);
+  }
   function renderGuide() {
     $app.innerHTML = `<h1>使い方</h1><div class="card scenario">
       <h3>進め方</h3>
@@ -600,7 +645,7 @@
     if (sel && NW.skillIndex[sel]) {
       const sk = NW.skillIndex[sel], i = skillAt(sk, 4);
       const box = document.getElementById('skillDetail');
-      box.innerHTML = `<div class="card skill-detail"><div class="row" style="margin:0"><b>${esc(sk.area.name)} › ${esc(sk.name)}</b><span class="small">${i.done} / ${i.all.length} 課題完了</span><span style="margin-left:auto"></span><a href="#/skills">閉じる</a></div>
+      box.innerHTML = `<div class="card skill-detail"><div class="row" style="margin:0"><b>${esc(sk.area.name)} › ${esc(sk.name)}</b><span class="small">${i.done} / ${i.all.length} 課題完了</span><span style="margin-left:auto"></span>${learnLink(sk.id, '教材を読む')}<a href="#/skills">閉じる</a></div>
         <p class="small" style="margin:4px 0 8px">${esc(sk.desc)}</p>
         ${i.all.length ? `<div class="lab-grid">${i.all.slice().sort((x, y) => x.level - y.level || x.stage - y.stage).map(l => labCard(l, false)).join('')}</div>` : ''}
         ${i.drills.length ? `<div class="small" style="margin-top:8px">関連ドリル: ${i.drills.map(d => `<a href="#/drill/${d.id}">${esc(d.name)}</a>（正答 ${P.drills[d.id]?.ok || 0}/${P.drills[d.id]?.n || 0}）`).join('　')}</div>` : ''}
@@ -612,13 +657,15 @@
   // ---------- Router ----------
   function route() {
     const hsh = location.hash.replace(/^#/, '') || '/';
-    const m = hsh.match(/^\/lab\/(.+)$/), dm = hsh.match(/^\/drill\/(.+)$/), sm = hsh.match(/^\/skills(?:\/(.+))?$/);
+    const m = hsh.match(/^\/lab\/(.+)$/), dm = hsh.match(/^\/drill\/(.+)$/), sm = hsh.match(/^\/skills(?:\/(.+))?$/), lm = hsh.match(/^\/learn\/(.+)$/);
     if (m) renderLab(m[1]);
     else if (sm) renderSkills(sm[1]);
     else if (dm) renderDrill(dm[1]);
     else if (hsh === '/drills') renderDrills();
     else if (hsh === '/guide') renderGuide();
     else if (hsh === '/parts') renderParts();
+    else if (lm) renderLearn(lm[1]);
+    else if (hsh === '/learn') renderLearnIndex();
     else renderHome();
     updateMini();
   }
