@@ -483,6 +483,11 @@
       return `<div class="learn-cfg"><div class="lcf-cap"><span class="lcf-kind">${kind}</span><span class="lcf-title">${esc(title)}</span><button type="button" class="lcf-copy" title="コメントを除いてコピー">コピー</button></div><div class="lcf-body">${lines.map(row).join('')}</div></div>`;
     }).join('');
   }
+  // 節の「詳しく」欄。deep: [{ h, fig, body, cfg }]。閉じた状態は見出しだけを出す
+  function learnDeep(deep) {
+    if (!deep || !deep.length) return '';
+    return `<details class="learn-deep"><summary><span class="ld-tag">詳しく</span>${deep.map(d => esc(d.h)).join(' / ')}</summary>${deep.map(d => `<div class="ld-item"><h3>${esc(d.h)}</h3><div class="${d.fig ? 'learn-grid' : ''}">${d.fig ? `<div class="learn-fig">${d.fig}</div>` : ''}<div class="learn-text">${d.body || ''}${learnCfg(d.cfg)}</div></div></div>`).join('')}</details>`;
+  }
   function renderLearn(id) {
     const sk = NW.skillIndex[id], L = NW.learn && NW.learn[id];
     if (!sk || !L) { $app.innerHTML = '<p>教材が見つかりません。 <a href="#/learn">教材の一覧へ</a></p>'; return; }
@@ -497,7 +502,7 @@
       <div class="card learn-lead"><b>ひとことで</b>　${L.lead}</div>
       <div class="learn-toc">${L.secs.map((x, i) => `<a href="javascript:void(0)" data-sec="${i}">${i + 1}. ${esc(x.h)}</a>`).join('')}${L.cmds ? '<a href="javascript:void(0)" data-sec="cmds">現場で使うコマンド</a>' : ''}${L.pitfalls ? '<a href="javascript:void(0)" data-sec="pit">よくあるつまずき</a>' : ''}<a href="javascript:void(0)" data-sec="rel">関連する演習</a></div>
       ${L.secs.map((x, i) => `<section class="card learn-sec" id="sec-${i}"><h2><span class="lnum">${i + 1}</span>${esc(x.h)}</h2>
-        <div class="${x.fig ? 'learn-grid' : ''}">${x.fig ? `<div class="learn-fig">${x.fig}</div>` : ''}<div class="learn-text">${x.body || ''}${learnCfg(x.cfg)}</div></div></section>`).join('')}
+        <div class="${x.fig ? 'learn-grid' : ''}">${x.fig ? `<div class="learn-fig">${x.fig}</div>` : ''}<div class="learn-text">${x.body || ''}${learnCfg(x.cfg)}</div></div>${learnDeep(x.deep)}</section>`).join('')}
       ${L.cmds ? `<section class="card learn-sec" id="sec-cmds"><h2>現場で使うコマンド</h2><table class="learn-cmds"><tr><th>コマンド</th><th>何が分かるか・何をするか</th></tr>${L.cmds.map(([c, d]) => `<tr><td><code>${esc(c)}</code></td><td>${d}</td></tr>`).join('')}</table></section>` : ''}
       ${L.pitfalls ? `<section class="card learn-sec" id="sec-pit"><h2>よくあるつまずき</h2><ul class="learn-pit">${L.pitfalls.map(p => `<li>${p}</li>`).join('')}</ul></section>` : ''}
       <section class="card learn-sec" id="sec-rel"><h2>関連する演習</h2>
@@ -509,6 +514,8 @@
     $app.querySelectorAll('.learn-toc a').forEach(a => a.onclick = () => document.getElementById('sec-' + a.dataset.sec).scrollIntoView({ behavior: 'smooth', block: 'start' }));
     window.scrollTo(0, 0);
     NW.K.fitHalo($app);
+    // 詳しく欄の図は開いたときに縁取りの色を合わせる（閉じている間は大きさが取れない）
+    $app.querySelectorAll('.learn-deep').forEach(d => d.addEventListener('toggle', () => { if (d.open) NW.K.fitHalo(d); }));
     $app.querySelectorAll('.lcf-copy').forEach(b => b.onclick = () => {
       const txt = [...b.closest('.learn-cfg').querySelectorAll('.lcf-row:not(.lcf-note) .lcf-cmd')].map(c => c.textContent).join('\n');
       navigator.clipboard?.writeText(txt).then(() => { b.textContent = 'コピーしました'; setTimeout(() => { b.textContent = 'コピー'; }, 1500); });
