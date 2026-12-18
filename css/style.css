@@ -279,6 +279,9 @@ details > summary.section-title { cursor: pointer; }
 .learn-grid{display:grid;grid-template-columns:minmax(0,740px) minmax(260px,1fr);gap:20px;align-items:start}
 .learn-fig svg{display:block;max-width:100%;height:auto;border:1px solid #e2e8f0;border-radius:6px}
 .learn-text{font-size:14.5px}
+.learn-part{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.learn-part:first-of-type{margin-top:4px;padding-top:0;border-top:0}
+.learn-part h3{margin:0 0 8px;font-size:15px}
 .learn-text p{margin:0 0 10px}
 .learn-text ul,.learn-text ol{margin:0 0 10px;padding-left:20px}
 .learn-text li{margin-bottom:4px}

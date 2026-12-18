@@ -506,9 +506,11 @@
     ['design', '設計', '方式の比較と、値・構成の決め方'],
     ['lead', 'リード', '要件・移行・体制・指揮の判断'],
   ];
+  // 節は fig（1 枚）＋ body か、parts（[{fig, body, cfg}]）で図と説明の組を順に並べる
+  const learnPart = x => `<div class="${x.fig ? 'learn-grid' : ''}">${x.fig ? `<div class="learn-fig">${x.fig}</div>` : ''}<div class="learn-text">${x.body || ''}${learnCfg(x.cfg)}</div></div>`;
   function learnSecs(secs) {
     return secs.map((x, i) => `<section class="card learn-sec" id="sec-${i}"><h2><span class="lnum">${i + 1}</span>${esc(x.h)}</h2>
-        <div class="${x.fig ? 'learn-grid' : ''}">${x.fig ? `<div class="learn-fig">${x.fig}</div>` : ''}<div class="learn-text">${x.body || ''}${learnCfg(x.cfg)}</div></div>${learnDeep(x.deep)}</section>`).join('');
+        ${x.fig || x.body || x.cfg ? learnPart(x) : ''}${(x.parts || []).map(p => `<div class="learn-part">${p.h ? `<h3>${esc(p.h)}</h3>` : ''}${learnPart(p)}</div>`).join('')}${learnDeep(x.deep)}</section>`).join('');
   }
   function renderLearn(id, tab) {
     const sk = NW.skillIndex[id], L0 = NW.learn && NW.learn[id], T = (NW.learnTab || {})[id] || {};

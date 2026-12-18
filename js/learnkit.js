@@ -189,7 +189,7 @@
 
   // 縦に並ぶ手順（番号・見出し・説明）。items = [[番号, 見出し, 説明, 色], ...]、1 段 56px
   const steps = (items, o = {}) => { const x = o.x || 20, w = o.w || 680, y0 = o.y || 10, g = o.gap || 56; return items.map(([n, h, d, c], i) => box(x, y0 + i * g, 46, g - 12, String(n), { c: c || 'b', bold: true, size: 16 }) + box(x + 56, y0 + i * g, w - 56, g - 12, null, { c: 'w' }) + t(x + 68, y0 + 18 + i * g, h, { bold: true }) + t(x + 68, y0 + 36 + i * g, d, { size: 11, fill: C.sub }) + (i < items.length - 1 ? arrow(x + 23, y0 + g - 12 + i * g, x + 23, y0 + g + i * g, { c: 'k' }) : '')).join(''); };
-  // 前後を並べるコマ。n コマを横（既定）か縦（o.dir === 'v'）に並べ、見出しの札とコマ間の矢印を描く。
+  // 前後を並べるコマ。n コマを横（既定）か縦（o.dir === 'v'）に並べ、見出しの札とコマ間の矢印を描く（比べるだけのコマは o.arrow = false）。
   // 戻り値 { xs, ys: 各コマの左上, w, h: コマの大きさ, s: 枠の SVG }。中身は xs[i] / ys[i] を足した座標で描く
   function panels(n, o = {}) {
     const v = o.dir === 'v', x0 = o.x ?? 20, y0 = o.y ?? 0, W = o.w ?? 680, gap = o.gap ?? (v ? 24 : 28);
@@ -201,7 +201,7 @@
       s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#fff" stroke="${C.line}"/>`;
       s += `<rect x="${x}" y="${y}" width="${w}" height="28" rx="8" fill="${fc}"/><rect x="${x}" y="${y + 20}" width="${w}" height="8" fill="${fc}"/>`;
       s += t(x + 12, y + 19, (o.heads || [])[i] || '', { size: 13, bold: true, fill: sc === C.gray ? C.ink : sc, halo: false });
-      if (i < n - 1) s += v
+      if (i < n - 1 && o.arrow !== false) s += v
         ? `<path d="M${x + w / 2 - 10},${y + h + 6} l10,12 l10,-12" fill="none" stroke="${C.gray}" stroke-width="2.5" stroke-linejoin="round"/>`
         : `<path d="M${x + w + 7},${y + h / 2 - 9} l12,9 l-12,9" fill="none" stroke="${C.gray}" stroke-width="2.5" stroke-linejoin="round"/>`;
     }

@@ -27,27 +27,6 @@
       cmds: [['show running-config | section router ospf', 'シートと 1 行ずつ突き合わせる'], ['show ip ospf neighbor', 'ネイバーの状態（FULL か）'], ['show ip ospf interface brief', 'OSPF に入った IF・エリア・ネイバー数']],
       pitfalls: ['ネイバーが FULL なことだけを見て、LAN の network 文の抜けに気づかない。', 'ネイバーが張れたあとで router-id を入れ、反映されないまま作業を終える。'],
     } },
-    'sec-nat': { build: {
-      lead: 'PAT の 4 行（inside・outside・ACL・変換規則）の入れ方と、変換されたことの確かめ方。',
-      secs: [
-        { h: '設定値と根拠', fig: cmpFig('PAT の設定値', [170, 230, 280], [
-          ['設定', '値', '誤ると起きること'],
-          ['ip nat inside', 'LAN 側の IF', ['逆にすると変換されない、', 'または戻りが変換される']],
-          ['ip nat outside', 'ISP 側の IF', '同上'],
-          ['変換対象の ACL', ['LAN のサブネットだけ', '（例: 192.168.60.0 0.0.0.255）'], ['any にすると、管理用など', '変換しない送信元まで変換する']],
-          ['変換規則', 'interface ＜外側 IF＞ overload', ['overload がないと', '1 台しか外へ出られない']],
-        ], []) },
-        { h: '投入後の確認', fig: cmpFig('PAT の投入後に見るもの', [230, 450], [
-          ['確認', '期待値'],
-          ['ping ＜外部の試験先＞ source ＜LAN 側 IF＞', '応答あり（ルータ自身の外側 IF から送る ping は変換されないので使わない）'],
-          ['show ip nat translations', 'Inside local が LAN のアドレス、Inside global が外側 IF のアドレス'],
-          ['show ip nat statistics', 'Inside / Outside の IF が正しく、Misses が増えていない'],
-          ['show access-lists ＜番号＞', '変換対象の ACL のヒット数が増えている'],
-        ], []) },
-      ],
-      cmds: [['show ip nat translations', '変換表'], ['show ip nat statistics', 'IF の向き・ヒット・ミス'], ['clear ip nat translation *', '変換表を消す（作業時間中のみ。通信が切れる）']],
-      pitfalls: ['inside と outside を逆にする。', 'ルータ自身から ping して変換を確認したつもりになる。'],
-    } },
     'rt-bgp-peer': { build: {
       lead: 'ISP との eBGP を、フィルタを先に入れてから上げる手順と、上げたあとの確認。',
       secs: [
