@@ -74,8 +74,8 @@
   const mac = svg(720, 350, `
     ${dev(360, 50, 'switch', 'SW1')}
     ${dev(160, 150, 'pc', 'PC-A', { sub: 'MAC aaaa / Gi0/1' })}${dev(360, 150, 'pc', 'PC-B', { sub: 'MAC bbbb / Gi0/2' })}${dev(560, 150, 'pc', 'PC-C', { sub: 'MAC cccc / Gi0/3' })}
-    ${wire(360, 128, 360, 66)}${wire(560, 128, 380, 66)}
-    ${arrow(170, 120, 330, 72, { c: 'b', w: 2.5, label: '① A → B', lx: -40, ly: 0 })}
+    ${wire(360, 128, 360, 90)}${wire(548, 130, 394, 58)}
+    ${arrow(170, 120, 326, 58, { c: 'b', w: 2.5, label: '① A → B', lx: -40, ly: 0 })}
     ${table(20, 210, [160, 160], [['MAC アドレス', 'ポート'], ['aaaa', 'Gi0/1  ← ① で覚えた']], { rh: 26, hl: (i) => i === 1 ? 'b' : null })}
     ${note(360, 210, 340, ['① 受けたフレームの送信元 MAC を、', '　受けたポートと一緒に覚える（学習）', '② 宛先 bbbb を知らないので、全ポートへ', '　コピーして送る（フラッディング）', '③ B が返事をすると bbbb も覚え、以後は', '　そのポートにだけ送る（転送）'])}`, 'MAC アドレステーブル — 送信元を覚え、宛先で振り分ける');
 
@@ -99,7 +99,7 @@
   const trace = svg(720, 290, `
     ${dev(80, 50, 'l3', 'CORE', { sub: 'ARP: 10.1.1.55 = 5555' })}
     ${dev(330, 50, 'switch', 'DIST1')}${dev(580, 50, 'switch', 'ACC3')}${dev(580, 180, 'pc', '探している PC')}
-    ${wire(112, 50, 296, 50)}${wire(366, 50, 546, 50)}${wire(580, 66, 580, 158)}
+    ${wire(112, 50, 296, 50)}${wire(366, 50, 546, 50)}${wire(580, 90, 580, 158)}
     ${t(204, 40, 'Gi1/0/2', { size: 11, anchor: 'middle', fill: C.sub })}${t(456, 40, 'Gi0/24', { size: 11, anchor: 'middle', fill: C.sub })}${t(596, 120, 'Gi0/7', { size: 11, fill: C.sub })}
     ${steps([[1, 'CORE: show ip arp 10.1.1.55', 'MAC 5555 が分かる'], [2, 'CORE: show mac address-table address 5555', 'Gi1/0/2 → 隣は DIST1（CDP で確認）'], [3, 'DIST1 → ACC3 と同じ手順で辿る', 'アクセスポート（Gi0/7）に着いたら終わり']], { y: 110, w: 520, gap: 56 })}`, 'MAC アドレスから接続ポートを探す');
 
@@ -123,22 +123,22 @@
   const rootdesign = svg(720, 300, `
     ${t(180, 14, '✕ 設計しないと…', { bold: true, fill: C.red, anchor: 'middle' })}${t(540, 14, '✓ コアをルートに固定', { bold: true, fill: C.green, anchor: 'middle' })}
     ${dev(100, 60, 'l3', 'CORE1')}${dev(260, 60, 'l3', 'CORE2')}${dev(180, 200, 'switch', 'ACC（古い機器）', { sub: 'MAC が一番小さい → ルート' })}
-    ${wire(130, 66, 230, 66)}${wire(110, 78, 168, 186, { c: 'k' })}${wire(250, 78, 192, 186, { c: 'k' })}
+    ${wire(130, 66, 230, 66)}${wire(118, 100, 168, 186, { c: 'k' })}${wire(242, 100, 192, 186, { c: 'k' })}
     ${t(180, 52, 'コア間がブロック', { anchor: 'middle', size: 11, fill: C.red, bold: true })}${ng(180, 76)}
     ${t(180, 270, 'コア同士の通信がアクセス SW を経由する', { anchor: 'middle', size: 12, fill: C.red })}
     <line x1="360" y1="20" x2="360" y2="280" stroke="${C.line}"/>
     ${dev(460, 60, 'l3', 'CORE1', { sub: 'priority 4096（プライマリ）' })}${dev(620, 60, 'l3', 'CORE2', { sub: 'priority 8192（セカンダリ）' })}${dev(540, 200, 'switch', 'ACC')}
-    ${wire(490, 60, 590, 60, { c: 'g', w: 2.5 })}${wire(470, 92, 528, 186, { c: 'g', w: 2 })}${wire(610, 92, 552, 186, { c: 'k', dash: true })}
+    ${wire(490, 60, 590, 60, { c: 'g', w: 2.5 })}${wire(484, 114, 528, 186, { c: 'g', w: 2 })}${wire(596, 114, 552, 186, { c: 'k', dash: true })}
     ${t(540, 270, 'ブロックはアクセス側の片方の上り線になる', { anchor: 'middle', size: 12, fill: C.green })}`, 'ルートブリッジは設計して決める');
 
   const guards = svg(720, 290, `
     ${dev(360, 36, 'l3', 'CORE（ルート）')}${dev(200, 140, 'switch', 'ACC1')}${dev(520, 140, 'switch', 'ACC2')}
-    ${wire(340, 52, 220, 124)}${wire(380, 52, 500, 124)}
+    ${wire(328, 44, 220, 124)}${wire(392, 44, 500, 124)}
     ${dev(120, 240, 'pc', 'PC')}${dev(280, 240, 'switch', '持ち込み SW')}${dev(520, 240, 'server', 'サーバ')}
-    ${wire(186, 156, 130, 220)}${wire(214, 156, 270, 224)}${wire(520, 156, 520, 214)}
-    ${box(36, 180, 120, 24, 'PortFast + BPDU Guard', { c: 'b', size: 10 })}
+    ${wire(170, 150, 130, 220)}${wire(230, 150, 270, 224)}${wire(520, 180, 520, 214)}
+    ${box(14, 176, 118, 24, 'PortFast + BPDU Guard', { c: 'b', size: 10 })}
     ${box(282, 180, 112, 24, 'BPDU 受信 → 遮断', { c: 'r', size: 10, bold: true })}
-    ${box(420, 96, 130, 24, 'Root Guard（下向き）', { c: 'p', size: 10 })}
+    ${box(326, 96, 124, 24, 'Root Guard（下向き）', { c: 'p', size: 10 })}
     ${note(560, 70, 150, ['PortFast: すぐ転送', '（端末のポート用）', 'BPDU Guard: SW を', 'つないだら遮断', 'Root Guard: 下から', 'ルートを奪わせない'])}`, '端末側のポートの保護');
 
   // ---------------------------------------------------------------- LAG
@@ -180,7 +180,7 @@
     ${dev(360, 40, 'switch', 'ACC1')}${t(400, 30, 'Gi0/5: port-security（最大 1 台）', { size: 11, fill: C.sub })}
     ${box(400, 44, 150, 26, 'Gi0/5 err-disabled', { c: 'r', bold: true, size: 11 })}
     ${dev(360, 140, 'switch', '小型ハブ')}${dev(200, 200, 'pc', 'PC（登録済み）')}${dev(520, 200, 'pc', '持ち込み PC')}
-    ${wire(360, 56, 360, 126)}${wire(328, 148, 222, 186)}${wire(392, 148, 498, 186)}
+    ${wire(360, 80, 360, 126)}${wire(328, 148, 222, 186)}${wire(392, 148, 498, 186)}
     ${t(440, 120, '2 台目の MAC → 違反', { size: 12, fill: C.red, bold: true })}
     ${note(20, 244, 680, ['登録した数より多い MAC が来るとポートを止めます。戻すには原因を取り除いてから shutdown → no shutdown。'])}`, 'ポートセキュリティ — 決めた台数以外をつながせない');
 
@@ -188,17 +188,17 @@
     ${dev(360, 40, 'switch', 'ACC1', { sub: 'DHCP Snooping 有効' })}
     ${dev(110, 170, 'server', '正規の DHCP', { sub: '（上位側）' })}${dev(610, 170, 'server', '誤って置かれた', { sub: '家庭用ルータ' })}${dev(360, 190, 'pc', 'PC')}
     ${wire(326, 54, 130, 146, { c: 'k', w: 2 })}${wire(394, 54, 590, 146, { c: 'k', w: 2 })}${wire(360, 90, 360, 168)}
-    ${box(250, 66, 60, 22, 'trust', { c: 'g', size: 11, bold: true })}${box(410, 66, 70, 22, 'untrust', { c: 'r', size: 11, bold: true })}
+    ${box(238, 40, 60, 22, 'trust', { c: 'g', size: 11, bold: true })}${box(422, 40, 70, 22, 'untrust', { c: 'r', size: 11, bold: true })}
     ${arrow(150, 160, 290, 100, { c: 'g', w: 2.5 })}${t(150, 118, 'OFFER ✓ 通す', { size: 12, fill: C.green, bold: true, anchor: 'middle' })}
     ${arrow(570, 160, 450, 108, { c: 'r', w: 2.5 })}${ng(450, 128)}${t(580, 118, 'OFFER ✕ 捨てる', { size: 12, fill: C.red, bold: true, anchor: 'middle' })}
     ${note(20, 244, 680, ['信頼するポート（上り）以外から来た DHCP の応答を捨てます。', 'DAI や IP Source Guard の元になる表（binding）も作ります。'])}`, 'DHCP Snooping — 偽の DHCP サーバを止める');
 
-  const dai = svg(720, 270, `
+  const dai = svg(720, 290, `
     ${dev(100, 50, 'pc', 'PC-A', { sub: '10.1.1.10 / aaaa' })}${dev(360, 50, 'switch', 'ACC1', { sub: 'DAI 有効' })}${dev(620, 50, 'l3', 'GW', { sub: '10.1.1.1' })}
     ${dev(360, 180, 'pc', '攻撃者', { sub: 'MAC eeee' })}
-    ${wire(124, 50, 326, 50)}${wire(394, 50, 588, 50)}${wire(360, 72, 360, 158)}
+    ${wire(124, 50, 326, 50)}${wire(394, 50, 588, 50)}${wire(360, 104, 360, 158)}
     ${arrow(400, 160, 400, 96, { c: 'r', label: '「10.1.1.1 は eeee」と偽の ARP', lx: 110, ly: 4 })}${ng(420, 110)}
-    ${note(20, 214, 680, ['DHCP Snooping の表（どの IP にどの MAC が割り当てられたか）と合わない ARP を捨て、通信の横取りを防ぎます。'])}`, 'Dynamic ARP Inspection — 偽の ARP を捨てる');
+    ${note(20, 244, 680, ['DHCP Snooping の表（どの IP にどの MAC が割り当てられたか）と合わない ARP を捨て、通信の横取りを防ぎます。'])}`, 'Dynamic ARP Inspection — 偽の ARP を捨てる');
 
   const storm = svg(720, 260, `
     ${(() => { const X = i => 60 + i * 55, Y = v => 190 - v * 1.5; const vals = [8, 10, 9, 12, 70, 110, 115, 112, 14, 10, 9, 8];
@@ -220,13 +220,13 @@
   const mlag = svg(720, 310, `
     ${t(180, 14, 'STP の冗長', { bold: true, anchor: 'middle' })}${t(540, 14, 'MC-LAG（vPC / MLAG）', { bold: true, anchor: 'middle' })}
     ${dev(100, 60, 'l3', 'CORE1')}${dev(260, 60, 'l3', 'CORE2')}${dev(180, 200, 'switch', 'ACC')}
-    ${wire(130, 60, 230, 60)}${wire(110, 78, 168, 186, { c: 'g', w: 2.5 })}${wire(250, 78, 192, 186, { c: 'r', dash: true, w: 2 })}
+    ${wire(130, 60, 230, 60)}${wire(122, 100, 168, 186, { c: 'g', w: 2.5 })}${wire(238, 100, 192, 186, { c: 'r', dash: true, w: 2 })}
     ${t(250, 140, 'ブロック', { size: 11, fill: C.red, bold: true })}
     ${t(180, 260, ['上り 2 本のうち 1 本は待機', '切替は STP の収束待ち'], { anchor: 'middle', size: 12 })}
     <line x1="360" y1="20" x2="360" y2="290" stroke="${C.line}"/>
     ${dev(460, 60, 'l3', 'CORE1')}${dev(620, 60, 'l3', 'CORE2')}${dev(540, 200, 'switch', 'ACC')}
     ${wire(490, 54, 590, 54, { c: 'p', w: 3 })}${t(540, 44, 'ピアリンク', { size: 11, anchor: 'middle', fill: C.purple, bold: true })}
-    ${wire(470, 78, 528, 186, { c: 'g', w: 2.5 })}${wire(610, 78, 552, 186, { c: 'g', w: 2.5 })}
+    ${wire(482, 100, 528, 186, { c: 'g', w: 2.5 })}${wire(598, 100, 552, 186, { c: 'g', w: 2.5 })}
     <ellipse cx="540" cy="166" rx="40" ry="12" fill="none" stroke="${C.purple}" stroke-width="2"/>${t(590, 160, 'Po1', { bold: true, fill: C.purple })}
     ${t(540, 260, ['別々の 2 台に 1 つの LAG を張る', '両方の線で転送、STP のブロックなし'], { anchor: 'middle', size: 12 })}`, 'MC-LAG — 2 台にまたがる LAG');
 
