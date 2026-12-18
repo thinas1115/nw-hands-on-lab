@@ -86,10 +86,10 @@
 
   // ---------------------------------------------------------------- 無線
   const ch24 = svg(720, 270, `
-    ${(() => { const X = c => 90 + (c - 1) * 45; let s = `<line x1="20" y1="170" x2="700" y2="170" stroke="${C.sub}"/>`;
+    ${(() => { /* 1 チャネル 5MHz、20MHz 幅 = 左右 2 チャネル分（84px） */ const X = c => 104 + (c - 1) * 42; let s = `<line x1="20" y1="170" x2="700" y2="170" stroke="${C.sub}"/>`;
       for (let c = 1; c <= 13; c++) s += t(X(c), 188, String(c), { size: 11, anchor: 'middle', fill: C.sub });
-      [1, 6, 11].forEach(c => { s += `<path d="M${X(c) - 90},170 Q${X(c)},40 ${X(c) + 90},170" fill="${c === 1 ? '#dbeafe' : c === 6 ? '#dcfce7' : '#fef3c7'}" fill-opacity="0.8" stroke="${c === 1 ? C.blue : c === 6 ? C.green : C.amber}" stroke-width="2"/>` + t(X(c), 100, 'ch ' + c, { size: 13, anchor: 'middle', bold: true }); });
-      s += `<path d="M${X(3) - 90},170 Q${X(3)},60 ${X(3) + 90},170" fill="none" stroke="${C.red}" stroke-width="2" stroke-dasharray="5 3"/>` + t(X(3), 62, 'ch 3 ✕', { size: 12, anchor: 'middle', bold: true, fill: C.red });
+      [1, 6, 11].forEach(c => { s += `<path d="M${X(c) - 84},170 Q${X(c)},40 ${X(c) + 84},170" fill="${c === 1 ? '#dbeafe' : c === 6 ? '#dcfce7' : '#fef3c7'}" fill-opacity="0.8" stroke="${c === 1 ? C.blue : c === 6 ? C.green : C.amber}" stroke-width="2"/>` + t(X(c), 100, 'ch ' + c, { size: 13, anchor: 'middle', bold: true }); });
+      s += `<path d="M${X(3) - 84},170 Q${X(3)},60 ${X(3) + 84},170" fill="none" stroke="${C.red}" stroke-width="2" stroke-dasharray="5 3"/>` + t(X(3), 62, 'ch 3 ✕', { size: 12, anchor: 'middle', bold: true, fill: C.red });
       return s; })()}
     ${note(20, 204, 680, ['2.4GHz 帯は 1 つのチャネルが約 20MHz 幅で、隣同士が重なります。重ならないのは 1・6・11 の 3 つだけ。', '5GHz 帯は重ならないチャネルが多く、企業の無線は 5GHz（と 6GHz）を中心に設計します。'])}`, '2.4GHz 帯のチャネル');
 

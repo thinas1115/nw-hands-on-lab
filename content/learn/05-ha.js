@@ -45,12 +45,12 @@
     ${t(180, 14, '✕ STP ルートと HSRP Active が別', { bold: true, fill: C.red, anchor: 'middle' })}${t(540, 14, '✓ 同じ機器にそろえる', { bold: true, fill: C.green, anchor: 'middle' })}
     ${dev(100, 70, 'l3', 'CORE1')}${dev(260, 70, 'l3', 'CORE2')}${t(100, 44, 'STP ルート', { size: 11, anchor: 'middle', fill: C.sub })}${t(260, 44, 'HSRP Active', { size: 11, anchor: 'middle', fill: C.sub })}${dev(180, 210, 'switch', 'ACC')}
     ${wire(130, 64, 230, 64, { c: 'k', w: 2 })}${wire(122, 110, 168, 196, { c: 'k', w: 2 })}${wire(238, 110, 192, 196, { c: 'k', dash: true })}${t(240, 150, 'ブロック', { size: 11, fill: C.red })}
-    ${arrow(176, 186, 134, 112, { c: 'r', w: 2.5 })}${arrow(130, 74, 228, 74, { c: 'r', w: 2.5 })}
+    ${side(168, 196, 122, 110, { c: 'r', w: 2.5, off: 14, trim: [8, 8] })}${side(130, 64, 230, 64, { c: 'r', w: 2.5, off: -12, trim: [4, 6] })}
     ${t(180, 272, 'PC → CORE1 → CORE2（GW）と遠回り', { anchor: 'middle', size: 12, fill: C.red })}
     <line x1="360" y1="20" x2="360" y2="290" stroke="${C.line}"/>
     ${dev(460, 70, 'l3', 'CORE1')}${dev(620, 70, 'l3', 'CORE2')}${t(460, 44, 'STP ルート + Active', { size: 11, anchor: 'middle', fill: C.sub })}${t(620, 44, '予備', { size: 11, anchor: 'middle', fill: C.sub })}${dev(540, 210, 'switch', 'ACC')}
     ${wire(490, 64, 590, 64, { c: 'k', w: 2 })}${wire(482, 110, 528, 196, { c: 'g', w: 2.5 })}${wire(598, 110, 552, 196, { c: 'k', dash: true })}
-    ${arrow(536, 186, 494, 112, { c: 'g', w: 2.5 })}
+    ${side(528, 196, 482, 110, { c: 'g', w: 2.5, off: 14, trim: [8, 8] })}
     ${t(540, 272, 'PC → CORE1（GW）とまっすぐ', { anchor: 'middle', size: 12, fill: C.green })}`, 'STP のルートと HSRP の Active をそろえる');
 
   // ---------------------------------------------------------------- トラッキング
@@ -88,8 +88,8 @@
 
   const sla = svg(720, 300, `
     ${dev(100, 60, 'router', 'R1')}${dev(400, 60, 'isp', 'ISP 網')}${dev(640, 60, 'server', '監視先', { sub: '8.8.8.8 など' })}
-    ${wire(130, 60, 370, 60, { w: 2 })}${wire(430, 60, 620, 60, { w: 2 })}
-    ${arrow(130, 44, 616, 44, { c: 'b', label: 'IP SLA: 5 秒ごとに ping', size: 11 })}
+    ${wire(130, 60, 356, 60, { w: 2 })}${wire(440, 60, 620, 60, { w: 2 })}
+    ${arrow(130, 26, 616, 26, { c: 'b', label: 'IP SLA: 5 秒ごとに ping', size: 11 })}
     ${steps([[1, 'ip sla 1: icmp-echo 8.8.8.8 / frequency 5', '一定間隔で到達確認をする'], [2, 'track 10 ip sla 1 reachability', '応答が無くなったら track が Down'], [3, '使い道: HSRP の priority を下げる / 経路を消す', 'ip route 0.0.0.0 0.0.0.0 ISP-A track 10 → Down なら経路が消え、予備の経路に替わる']], { y: 118, gap: 56 })}`, 'IP SLA — その先まで届くかを確かめる');
 
   const bfd = svg(720, 260, `
