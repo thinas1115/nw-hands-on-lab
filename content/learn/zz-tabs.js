@@ -6,7 +6,6 @@
     lv3: {
       'l1-media': { 'FEC のカウンタ': 'ops' },
       'l1-duplex': { '片方だけ固定したとき': 'ops' },
-      'sec-harden': { 'SSH のエラー': 'ops' },
       'ts-logs': { '*': 'ops' },
       'test-ha': { '*': 'build' },
       'test-opsec': { '*': 'build' },
@@ -15,7 +14,6 @@
     lv4: {
       'ts-method': { '*': 'ops' },
       'ts-complex': { '*': 'ops' },
-      'sec-harden': { '*': 'build' },
       'ts-incident': { '*': 'lead' },
       'mig-design': { '*': 'lead' },
       'ops-lifecycle': { '*': 'lead' },
