@@ -570,7 +570,7 @@
       <h3 id="levels">役割とレベル</h3>
       <p class="small">課題は 1 つの役割とレベルの組み合わせに属し、測るスキルを 1 つ持ちます（課題カードの先頭のタグ）。レベルは役割の中での段階で、1 = 手順や指示どおりにできる、2 = 一人で任せられる、3 = 他人の作業をレビューし、難しい案件を引き受けられる、です。障害対応は運用に含めています。</p>
       <table class="lv-table"><tr><th>役割</th><th>レベル</th><th>できること</th><th>任せられる業務</th></tr>
-      ${Object.entries(NW.roles).map(([r, v]) => [1, 2, 3].map(n => `<tr>${n === 1 ? `<td rowspan="3"><b>${esc(v.name)}</b><br><span class="small">${esc(v.desc)}</span></td>` : ''}<td><span class="badge lv role-${r}">${esc(v.name)} ${n}</span></td><td>${esc(v.levels[n].can)}</td><td><ul>${v.levels[n].job.map(x => `<li>${esc(x)}</li>`).join('')}</ul></td></tr>`).join('')).join('')}
+      ${Object.entries(NW.roles).map(([r, v]) => [1, 2, 3].map(n => `<tr>${n === 1 ? `<td rowspan="3"><b>${esc(v.name)}</b><br><span class="small">${esc(v.desc)}</span></td>` : ''}<td class="nw"><span class="badge lv role-${r}">${esc(v.name)} ${n}</span></td><td>${esc(v.levels[n].can)}</td><td><ul>${v.levels[n].job.map(x => `<li>${esc(x)}</li>`).join('')}</ul></td></tr>`).join('')).join('')}
       </table>
       <p class="small">推奨の順路: ${NW.route.map((k, i) => `${i + 1}. ${esc(NW.cellName(k))}`).join(' → ')}</p>
       <h3>計算ドリル</h3>
