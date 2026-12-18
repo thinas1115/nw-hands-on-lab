@@ -168,7 +168,7 @@
       ${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${537 + i * 6.5}" y="62" width="3.5" height="14" fill="#eab308"/>`).join('')}
       <path d="M548,60 l0,-14 l28,0 l0,14" fill="none" stroke="#0369a1" stroke-width="2"/>
       <rect x="548" y="110" width="28" height="62" fill="#3b82f6"/>
-      ${T(562, 196, 'RJ45（LAN ケーブル）', { anchor: 'middle', bold: true })}${T(562, 212, 'UTP の銅線。8 本の線', { anchor: 'middle', size: 11 })}${T(562, 226, 'ツメを押して抜く', { anchor: 'middle', size: 11 })}
+      ${T(562, 196, 'RJ45（LAN ケーブル）', { anchor: 'middle', bold: true })}${T(562, 212, 'UTP の銅線（芯線 8 本）', { anchor: 'middle', size: 11 })}${T(562, 226, 'ツメを押して抜く', { anchor: 'middle', size: 11 })}
     </g>
     ${note(244, ['コネクタの先端（フェルールの端面）に汚れやほこりが付くと、光が弱くなり',
       'エラーの原因になります。抜いたコネクタには必ずキャップを付け、',
@@ -262,7 +262,7 @@
   // ---------------------------------------------------------------- 受信レベル
   const scaleX = d => 60 + (2 - d) * 26;   // +2 dBm → 60, -22 → 684
   const dom = svg(720, 320, `
-    ${T(20, 26, '受信パワー（Rx dBm）の読み方 — SFP-10G-SR の例', { size: 15, bold: true })}
+    ${T(20, 26, '受信パワー（Rx dBm）の読み方（SFP-10G-SR の例）', { size: 15, bold: true })}
     <rect x="${scaleX(0.5)}" y="70" width="${scaleX(-1.0) - scaleX(0.5)}" height="26" fill="#fde68a"/>
     <rect x="${scaleX(-1.0)}" y="70" width="${scaleX(-9.9) - scaleX(-1.0)}" height="26" fill="#bbf7d0"/>
     <rect x="${scaleX(-9.9)}" y="70" width="${scaleX(-11.9) - scaleX(-9.9)}" height="26" fill="#fde68a"/>

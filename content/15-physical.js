@@ -25,7 +25,7 @@ ${rows.map(r => line(r.port, r.rx, th.rx, r.rxFlag)).join('\n')}`;
   // ================================================================ 1. モジュール取り付け後のチェック（Lv1）
   const inst = {
     id: 'l1-module-install-check', stage: 1, level: 1, type: 'trouble', time: '25分',
-    title: '光モジュールを挿したあとのチェック — アップリンク増設の立ち会い',
+    title: '光モジュールを挿したあとのチェック（アップリンク増設の立ち会い）',
     skills: ['SFP の取り付け', 'ポートのランプ', 'show interfaces status / transceiver / inventory', 'err-disabled'],
     scenario: `
       <p>2 階のアクセススイッチ ACC-SW12 のアップリンクを増やします。現地の作業員が、ACC-SW12 の <b>Te1/1/3</b> と <b>Te1/1/4</b> に 10G の光モジュール（設計では <code>SFP-10G-SR</code>）を挿し、マルチモードの光ファイバ（OM4）で DIST-SW01 / DIST-SW02 につなぎました。</p>

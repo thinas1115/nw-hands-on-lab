@@ -562,7 +562,7 @@ Network Destination        Netmask          Gateway       Interface  Metric
         explain: '設定後、ping / tracert でサーバまでの経路が GW (192.168.10.1) 経由になったことを確認します。' },
       { kind: 'choice', title: '再発防止', q: 'この端末が固定 IP である必然性は特にありませんでした。再発防止として最も効果的なものは？',
         options: ['固定IP設定の手順書に GW を太字で書く', 'DHCP に切り替え、固定にしたい場合は DHCP の予約（MAC 予約）で配布する', 'GW を .254 にも設定し、両方応答させる', '経理部用に別 VLAN を作る'],
-        answer: 1, explain: '手入力はミスの温床です。端末は原則 DHCP、アドレスを固定したい端末は<b>DHCP 予約</b>で集中管理すると、GW・DNS の変更時も一括で反映できます。' },
+        answer: 1, explain: '手入力の設定は誤りが起きやすいので、端末は原則 DHCP にし、アドレスを固定したい端末は<b>DHCP 予約</b>で集中管理すると、GW・DNS の変更時も一括で反映できます。' },
     ],
     debrief: `
       <h3>メッセージの読み分け</h3>
