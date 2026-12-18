@@ -66,6 +66,13 @@
   }
   const arrow = (x1, y1, x2, y2, o = {}) => line(x1, y1, x2, y2, Object.assign({ end: true }, o));
   const wire = (x1, y1, x2, y2, o = {}) => line(x1, y1, x2, y2, Object.assign({ end: false }, o));
+  // 線 (x1,y1)→(x2,y2) と平行な矢印。o.off だけ横にずらす（進む向きの右が正）。o.trim = [始点側, 終点側] で両端を詰める
+  function side(x1, y1, x2, y2, o = {}) {
+    const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, off = o.off ?? 14, [a, b] = o.trim || [10, 10];
+    const ex = x2 - ux * b - uy * off, ey = y2 - uy * b + ux * off;
+    // o.ng: 矢じりの少し先に ✕（届かない・捨てる）
+    return arrow(x1 + ux * a - uy * off, y1 + uy * a + ux * off, ex, ey, Object.assign({}, o, { off: o.loff })) + (o.ng ? ng(ex + ux * 13, ey + uy * 13 + 6) : '');
+  }
   // 丸数字
   const num = (x, y, n, c = 'b') => `<circle cx="${x}" cy="${y}" r="10" fill="${tone(c)[0]}"/>${t(x, y + 4, String(n), { size: 12, anchor: 'middle', bold: true, fill: '#fff' })}`;
   // 説明枠（行の配列から高さを自動計算）
@@ -180,21 +187,23 @@
 
   // 縦に並ぶ手順（番号・見出し・説明）。items = [[番号, 見出し, 説明, 色], ...]、1 段 56px
   const steps = (items, o = {}) => { const x = o.x || 20, w = o.w || 680, y0 = o.y || 10, g = o.gap || 56; return items.map(([n, h, d, c], i) => box(x, y0 + i * g, 46, g - 12, String(n), { c: c || 'b', bold: true, size: 16 }) + box(x + 56, y0 + i * g, w - 56, g - 12, null, { c: 'w' }) + t(x + 68, y0 + 18 + i * g, h, { bold: true }) + t(x + 68, y0 + 36 + i * g, d, { size: 11, fill: C.sub }) + (i < items.length - 1 ? arrow(x + 23, y0 + g - 12 + i * g, x + 23, y0 + g + i * g, { c: 'k' }) : '')).join(''); };
-  // 前後を並べるコマ。n コマを横に並べ、見出しの札とコマ間の「→」を描く。
-  // 戻り値 { xs: 各コマの左端, w: コマの幅, s: 枠の SVG }。中身は xs[i] を足した座標で描く
+  // 前後を並べるコマ。n コマを横（既定）か縦（o.dir === 'v'）に並べ、見出しの札とコマ間の矢印を描く。
+  // 戻り値 { xs, ys: 各コマの左上, w, h: コマの大きさ, s: 枠の SVG }。中身は xs[i] / ys[i] を足した座標で描く
   function panels(n, o = {}) {
-    const x0 = o.x ?? 20, y = o.y ?? 0, h = o.h ?? 200, gap = o.gap ?? 28, W = o.w ?? 680;
-    const w = (W - gap * (n - 1)) / n, xs = [];
+    const v = o.dir === 'v', x0 = o.x ?? 20, y0 = o.y ?? 0, W = o.w ?? 680, gap = o.gap ?? (v ? 24 : 28);
+    const w = v ? W : (W - gap * (n - 1)) / n, h = o.h ?? 200, xs = [], ys = [];
     let s = '';
     for (let i = 0; i < n; i++) {
-      const x = x0 + i * (w + gap); xs.push(x);
+      const x = v ? x0 : x0 + i * (w + gap), y = v ? y0 + i * (h + gap) : y0; xs.push(x); ys.push(y);
       const [sc, fc] = tone((o.tones || [])[i] || 'k');
       s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#fff" stroke="${C.line}"/>`;
-      s += `<rect x="${x}" y="${y}" width="${w}" height="26" rx="8" fill="${fc}"/><rect x="${x}" y="${y + 18}" width="${w}" height="8" fill="${fc}"/>`;
-      s += t(x + 10, y + 18, (o.heads || [])[i] || '', { size: 12, bold: true, fill: sc === C.gray ? C.ink : sc, halo: false });
-      if (i < n - 1) s += `<path d="M${x + w + 7},${y + h / 2 - 9} l12,9 l-12,9" fill="none" stroke="${C.gray}" stroke-width="2.5" stroke-linejoin="round"/>`;
+      s += `<rect x="${x}" y="${y}" width="${w}" height="28" rx="8" fill="${fc}"/><rect x="${x}" y="${y + 20}" width="${w}" height="8" fill="${fc}"/>`;
+      s += t(x + 12, y + 19, (o.heads || [])[i] || '', { size: 13, bold: true, fill: sc === C.gray ? C.ink : sc, halo: false });
+      if (i < n - 1) s += v
+        ? `<path d="M${x + w / 2 - 10},${y + h + 6} l10,12 l10,-12" fill="none" stroke="${C.gray}" stroke-width="2.5" stroke-linejoin="round"/>`
+        : `<path d="M${x + w + 7},${y + h / 2 - 9} l12,9 l-12,9" fill="none" stroke="${C.gray}" stroke-width="2.5" stroke-linejoin="round"/>`;
     }
-    return { xs, w, s };
+    return { xs, ys, w, h, s };
   }
   // 色の付いた図形の上にある文字は、縁取りをその図形の色に合わせる（白い縁が浮かないように）。表示後に呼ぶ
   function fitHalo(root) {
@@ -215,7 +224,7 @@
       });
     });
   }
-  NW.K = { C, fitHalo, panels, svg, steps, t, box, line, arrow, wire, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
+  NW.K = { C, fitHalo, panels, svg, steps, t, box, line, arrow, wire, side, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
 
   // 教材の登録。NW.learn[skillId] = { lead, secs: [{ h, fig, body }], cmds, pitfalls, links }
   NW.learn = NW.learn || {};

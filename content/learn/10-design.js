@@ -1,6 +1,6 @@
 // 教材: 設計・試験・移行
 (function () {
-  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, C } = NW.K;
+  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
 
   // ---------------------------------------------------------------- 非機能要件
   const six = svg(720, 270, `
@@ -131,18 +131,24 @@
     ${note(20, 196, 680, ['リハーサルで手順の誤りと所要時間を確かめ、切り戻しの判断時刻を決めます。', '当日の後も、数日は旧環境を消さずに残し、問題が出たら戻れるようにしておきます。'])}`, '移行までの段取り');
 
   const arpc = (() => {
-    const P = panels(3, { y: 4, h: 250, heads: ['① 入替前', '② 入替直後', '③ GARP を受けた後'], tones: ['k', 'r', 'g'] });
+    const P = panels(3, { dir: 'v', y: 4, h: 210, heads: ['① 入替前', '② 新しい GW に入れ替えた直後', '③ 新しい GW が GARP を出した後'], tones: ['k', 'r', 'g'] });
+    const msg = [['PC は GW（10.1.10.1）の MAC を', 'ARP で調べて覚えている（旧 MAC）。'], ['!旧 GW を外しても、PC の ARP には', '!旧 MAC が残る（数分〜4 時間）。', '!PC は居ない旧 MAC 宛てに送り続ける。'], ['新 GW の GARP「10.1.10.1 は新 MAC」で', 'PC の ARP が書き換わり、', '新 GW に届くようになる。']];
     let s = P.s;
     P.xs.forEach((x, i) => {
-      const pc = x + 40, gw = x + 158, O = 66, N = 152;
-      s += dev(pc, 126, 'pc', 'PC') + dev(gw, O, 'l3', '旧 GW', { sub: i === 0 ? '旧 MAC' : '撤去' });
-      if (i > 0) s += dev(gw, N, 'l3', '新 GW', { sub: '新 MAC' }) + ng(gw, O);
-      if (i === 0) s += arrow(pc + 26, 116, gw - 36, O, { c: 'g', w: 2.5 });
-      if (i === 1) s += arrow(pc + 26, 116, gw - 36, O + 4, { c: 'r', w: 2, dash: true }) + t(pc + 40, 72, '旧 MAC 宛て', { size: 11, fill: C.red, bold: true, anchor: 'middle' });
-      if (i === 2) s += arrow(gw - 36, N - 6, pc + 26, 130, { c: 'p', dash: true }) + t(x + 76, 166, 'GARP', { size: 11, fill: C.purple, bold: true, anchor: 'middle' }) + arrow(pc + 26, 140, gw - 36, N + 6, { c: 'g', w: 2.5 });
-      s += box(x + 10, 212, P.w - 20, 26, 'ARP: 10.1.10.1 = ' + (i === 2 ? '新 MAC' : '旧 MAC'), { c: ['k', 'r', 'g'][i], size: 11, bold: true });
+      const y = P.ys[i], pc = x + 70, gw = x + 300, O = y + 70, N = y + 150;
+      // 撤去した旧 GW は薄く描き、赤の点線で囲む（機器の上に ✕ は重ねない）
+      const old = dev(gw, O, 'l3', '旧 GW', { sub: i === 0 ? '10.1.10.1 / 旧 MAC' : '撤去' });
+      s += dev(pc, y + 100, 'pc', 'PC') + (i === 0 ? old : `<g opacity="0.35">${old}</g><rect x="${gw - 39}" y="${O - 19}" width="78" height="36" rx="6" fill="none" stroke="${C.red}" stroke-width="1.8" stroke-dasharray="5 3"/>`);
+      if (i > 0) s += dev(gw, N, 'l3', '新 GW', { sub: '10.1.10.1 / 新 MAC' });
+      if (i === 0) s += arrow(pc + 30, y + 92, gw - 40, O, { c: 'g', w: 3 });
+      if (i === 1) s += arrow(pc + 30, y + 92, gw - 44, O, { c: 'r', w: 2.5, dash: true }) + t(x + 180, y + 70, '旧 MAC 宛て', { size: 12, fill: C.red, bold: true, anchor: 'middle' });
+      // ③ は PC と新 GW を結ぶ見えない線の両側に、平行な 2 本の矢印（GARP と通信）
+      if (i === 2) s += side(gw - 36, N, pc + 30, y + 104, { c: 'p', w: 2.5, dash: true, off: 9, trim: [6, 6], label: 'GARP', size: 12, bold: true, ly: -10 }) + side(pc + 30, y + 104, gw - 36, N, { c: 'g', w: 3, off: 9, trim: [6, 6] });
+      s += box(x + 14, y + 170, 170, 26, 'ARP: 10.1.10.1 = ' + (i === 2 ? '新 MAC' : '旧 MAC'), { c: ['k', 'r', 'g'][i], size: 12, bold: true });
+      s += note(x + 420, y + 48, 250, msg[i]);
     });
-    return svg(720, 320, s + note(20, 266, 680, ['GW を入れ替えると、PC の ARP キャッシュ（数分〜4 時間）に古い MAC が残り、②の間は通信できません。', '新 GW から Gratuitous ARP を出す・仮想 MAC（HSRP）を引き継ぐ・PC 側で arp -d、などで対処します。']), 'キャッシュに残る古い情報');
+    const H = 3 * 210 + 2 * 24 + 4;
+    return svg(720, H + 80, s + note(20, H + 12, 680, ['新 GW から Gratuitous ARP を出す・仮想 MAC（HSRP）を引き継ぐ・PC 側で arp -d、などで②の時間を無くします。', 'IP を変えずに機器を入れ替える移行では、MAC が変わることを手順書に書いておきます。']), 'キャッシュに残る古い情報');
   })();
 
   // ---------------------------------------------------------------- DC・クラウド

@@ -1,6 +1,6 @@
 // 教材: L2 スイッチング
 (function () {
-  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, C } = NW.K;
+  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
   const VC = { 10: 'b', 20: 'g', 30: 'a', 99: 'k' };
   // スイッチの前面（ポートの色 = VLAN）。ports = [[番号, vlan], ...]
   const front = (x, y, ports, o = {}) => `<rect x="${x}" y="${y}" width="${o.w || ports.length * 46 + 20}" height="50" rx="5" fill="#334155"/>` + (o.name ? t(x + 10, y - 6, o.name, { bold: true }) : '')
@@ -83,25 +83,27 @@
 
   // ---------------------------------------------------------------- MAC / ARP
   const mac = (() => {
-    const P = panels(3, { y: 4, h: 300, heads: ['① A → B を受けた', '② B の場所を知らない', '③ B が返事をした'], tones: ['b', 'a', 'g'] });
+    const P = panels(3, { dir: 'v', y: 4, h: 256, heads: ['① A が B 宛てに送った', '② スイッチは B の場所を知らない', '③ B が A に返事をした'], tones: ['b', 'a', 'g'] });
+    const msg = [['送信元 MAC aaaa を、受けた', 'ポート Gi0/1 と一緒に覚える（学習）。'], ['宛先 bbbb は表に無いので、', '受けたポート以外の全部へコピー', '（フラッディング）。C にも届く。'], ['送信元 bbbb を Gi0/2 で覚える。', '宛先 aaaa は表にあるので Gi0/1 だけへ。', '以後 A⇔B は C に届かない。']];
     let s = P.s;
     P.xs.forEach((x, i) => {
-      const S = x + P.w / 2, X = [x + 38, S, x + P.w - 38], Y = 170, top = 92, bot = Y - 26;
-      s += dev(S, 58, 'switch', 'SW1');
-      ['A', 'B', 'C'].forEach((n, k) => { s += dev(X[k], Y, 'pc', n + ' ' + n.toLowerCase().repeat(4), { sub: 'Gi0/' + (k + 1) }); });
-      const p = k => [S + (X[k] - S) * 0.15, top, X[k], bot];
+      const y = P.ys[i], S = x + 200, X = [x + 70, S, x + 330], Y = y + 190, top = y + 102, bot = Y - 28;
+      s += dev(S, y + 60, 'switch', 'SW1');
+      ['A', 'B', 'C'].forEach((n, k) => { s += dev(X[k], Y, 'pc', 'PC-' + n, { sub: n.toLowerCase().repeat(4) + ' / Gi0/' + (k + 1) }); });
+      const p = k => [S + (X[k] - S) * 0.16, top, X[k], bot];
       [0, 1, 2].forEach(k => { const [a, b, c, d] = p(k); s += wire(a, b, c, d); });
-      // 通信の向きは線の右側に平行な矢印で示す
-      const go = (k, up, c, dash) => { const [a, b, cc, d] = p(k), dx = k === 1 ? 12 : 10, dy = k === 0 ? 6 : k === 2 ? -6 : 0; return up ? arrow(cc + dx, d - 4 + dy, a + dx, b + 8 + dy, { c, w: 2.5, dash }) : arrow(a + dx, b + 8 + dy, cc + dx, d - 4 + dy, { c, w: 2.5, dash }); };
+      // 通信の向きは線と平行な矢印で示す。矢印は三角形の外側（C 側は右）に置き、他の線と交わらないようにする
+      const go = (k, up, c, dash) => { const [a, b, cc, d] = p(k), off = k === 0 ? 14 : -14; return up ? side(cc, d, a, b, { c, w: 3, dash, off: -off, trim: [6, 8] }) : side(a, b, cc, d, { c, w: 3, dash, off, trim: [8, 6] }); };
       if (i === 0) s += go(0, true, 'b');
       if (i === 1) s += go(1, false, 'a', true) + go(2, false, 'a', true);
       if (i === 2) s += go(1, true, 'g') + go(0, false, 'g');
-      s += t(S, 236, ['送信元 aaaa を Gi0/1 で覚える', '全ポートへコピー（フラッディング）', 'bbbb も覚え、以後は 1 本に送る'][i], { size: 11, anchor: 'middle', bold: true, fill: [C.blue, C.amber, C.green][i] });
+      s += note(x + 410, y + 40, 258, msg[i]);
       const rows = [['MAC', 'ポート'], ['aaaa', 'Gi0/1']];
       if (i === 2) rows.push(['bbbb', 'Gi0/2']);
-      s += table(x + 12, 246, [70, P.w - 94], rows, { rh: 18, size: 11, hl: (r) => (i === 0 && r === 1) || (i === 2 && r === 2) ? 'b' : null });
+      s += t(x + 410, y + 142, 'MAC アドレステーブル', { size: 12, bold: true, fill: C.sub });
+      s += table(x + 410, y + 150, [100, 158], rows, { rh: 24, size: 12, hl: (r) => (i === 0 && r === 1) || (i === 2 && r === 2) ? 'b' : null });
     });
-    return svg(720, 310, s, 'MAC アドレステーブル — 送信元を覚え、宛先で振り分ける');
+    return svg(720, 3 * 256 + 2 * 24 + 8, s, 'MAC アドレステーブル — 送信元を覚え、宛先で振り分ける');
   })();
 
   const arp = svg(720, 290, `
@@ -137,21 +139,28 @@
     ${note(20, 238, 680, ['冗長のために輪（ループ）を作ると、ブロードキャストが永遠に回ります（ブロードキャストストーム）。'], 'r')}`, 'STP がないとどうなるか');
 
   const roles = (() => {
-    const P = panels(2, { y: 4, h: 250, heads: ['① 平常', '② SW1–SW3 間が切れた後'], tones: ['k', 'r'] });
-    const tag = (x, y, l, c) => box(x - 13, y - 9, 26, 18, l, { c, size: 10, bold: true });
+    const P = panels(2, { dir: 'v', y: 4, h: 250, heads: ['① 平常', '② SW1–SW3 間の線が切れた後'], tones: ['k', 'r'] });
+    const tag = (x, y, l, c) => box(x - 14, y - 10, 28, 20, l, { c, size: 11, bold: true });
+    const msg = [['SW1 がルートブリッジ。', 'SW2・SW3 はルート向きのポートが R。', 'SW2–SW3 の線は SW3 側を A（代替）', 'にしてブロックし、ループを切る。'],
+      ['SW3 の R（SW1 向き）が切れたので、', '予備だった A が R になり転送を始める。', 'RSTP なら 1 秒未満〜数秒で切り替わる。', 'SW3 は SW2 経由で SW1 に届く。']];
     let s = P.s;
     P.xs.forEach((x, i) => {
-      const T = [x + 163, 66], L = [x + 62, 186], R = [x + 264, 186];
-      s += dev(T[0], T[1], 'switch', 'SW1', { sub: 'ルート 4096' }) + dev(L[0], L[1], 'switch', 'SW2', { sub: '32768' }) + dev(R[0], R[1], 'switch', 'SW3', { sub: '32768' });
-      s += wire(T[0] - 26, 82, L[0] + 18, 168, { w: 2.5, c: 'g' });
-      s += i === 0 ? wire(T[0] + 26, 82, R[0] - 18, 168, { w: 2.5, c: 'g' }) : wire(T[0] + 26, 82, R[0] - 18, 168, { w: 2, c: 'r', dash: true }) + ng(T[0] + 50, 124);
-      s += wire(L[0] + 36, 186, R[0] - 36, 186, i === 0 ? { w: 2.5, c: 'k', dash: true } : { w: 2.5, c: 'g' });
-      s += tag(T[0] - 44, 96, 'D', 'g') + tag(L[0] + 4, 150, 'R', 'b') + tag(L[0] + 52, 172, 'D', 'g');
-      if (i === 0) s += tag(T[0] + 44, 96, 'D', 'g') + tag(R[0] - 4, 150, 'R', 'b') + tag(R[0] - 52, 172, 'A', 'r') + t(x + 163, 204, 'ブロック', { size: 11, anchor: 'middle', fill: C.red, bold: true });
-      else s += tag(R[0] - 52, 172, 'R', 'b') + t(x + 163, 204, 'A → R になり転送を始める', { size: 11, anchor: 'middle', fill: C.green, bold: true });
-      s += t(x + 163, 238, ['SW3 は直接 SW1 へ', 'SW3 は SW2 経由で SW1 へ'][i], { size: 11, anchor: 'middle', bold: true, fill: [C.ink, C.green][i] });
+      const y = P.ys[i], T = [x + 210, y + 68], L = [x + 80, y + 196], R = [x + 340, y + 196];
+      s += dev(T[0], T[1], 'switch', 'SW1', { sub: 'ルートブリッジ' }) + dev(L[0], L[1], 'switch', 'SW2', { sub: 'priority 32768' }) + dev(R[0], R[1], 'switch', 'SW3', { sub: 'priority 32768' });
+      // 線は機器の枠から始め、ポートの役割（R/D/A）は線の外側、ポート寄りに置く
+      const e1 = [T[0] - 32, T[1] + 8, L[0] + 16, L[1] - 14], e2 = [T[0] + 32, T[1] + 8, R[0] - 16, R[1] - 14], e3 = [L[0] + 32, L[1], R[0] - 32, R[1]];
+      const at = (e, f, off) => { const [x1, y1, x2, y2] = e, l = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / l, uy = (y2 - y1) / l; return [x1 + (x2 - x1) * f - uy * off, y1 + (y2 - y1) * f + ux * off]; };
+      const tagAt = (e, f, off, l, c) => { const [px, py] = at(e, f, off); return tag(px, py, l, c); };
+      s += wire(...e1, { w: 2.5, c: 'g' });
+      s += i === 0 ? wire(...e2, { w: 2.5, c: 'g' }) : wire(...e2, { w: 2, c: 'r', dash: true }) + ng(...at(e2, 0.5, 0).map((v, k) => v + (k ? 6 : 0)));
+      s += wire(...e3, i === 0 ? { w: 2.5, c: 'k', dash: true } : { w: 2.5, c: 'g' });
+      s += tagAt(e1, 0.16, 20, 'D', 'g') + tagAt(e1, 0.84, 20, 'R', 'b') + tagAt(e3, 0.1, -18, 'D', 'g');
+      if (i === 0) s += tagAt(e2, 0.16, -20, 'D', 'g') + tagAt(e2, 0.84, -20, 'R', 'b') + tagAt(e3, 0.9, -18, 'A', 'r') + t(x + 210, L[1] + 22, 'ブロック', { size: 12, anchor: 'middle', fill: C.red, bold: true });
+      else s += tagAt(e3, 0.9, -18, 'R', 'b') + t(x + 210, L[1] + 22, '転送を始める', { size: 12, anchor: 'middle', fill: C.green, bold: true });
+      s += note(x + 420, y + 50, 250, msg[i]);
     });
-    return svg(720, 340, s + note(20, 266, 680, ['R = ルートポート（ルートへの一番近い出口）　D = 指定ポート（その線の代表、転送する）', 'A = 代替ポート（ブロック。予備として待機し、障害時に転送へ切り替わる）', 'ルートブリッジは priority（同じなら MAC アドレス）が一番小さいスイッチが選ばれます。']), 'ルートブリッジとポートの役割');
+    const H = 2 * 250 + 24 + 4;
+    return svg(720, H + 84, s + note(20, H + 12, 680, ['R = ルートポート（ルートへの一番近い出口）　D = 指定ポート（その線の代表、転送する）', 'A = 代替ポート（ブロック。予備として待機し、障害時に転送へ切り替わる）', 'ルートブリッジは priority（同じなら MAC アドレス）が一番小さいスイッチが選ばれます。']), 'ルートブリッジとポートの役割');
   })();
 
   const rootdesign = svg(720, 300, `
@@ -211,22 +220,28 @@
 
   // ---------------------------------------------------------------- L2 セキュリティ
   const portsec = (() => {
-    const P = panels(2, { y: 4, h: 240, heads: ['① 登録済みの PC だけ', '② ハブで PC を持ち込んだ'], tones: ['g', 'r'] });
+    const P = panels(2, { dir: 'v', y: 4, h: 312, heads: ['① 登録済みの PC だけがつながっている', '② ハブをつないで PC を持ち込んだ'], tones: ['g', 'r'] });
+    const msg = [['Gi0/5 は最大 1 台。最初の PC の MAC を', '覚えて、通常どおり転送する。'], ['!2 台目の MAC が来た時点でポートごと', '!止まる（err-disabled）。登録済みの', '!PC も通信できなくなる。', '戻すには原因を外してから', 'shutdown → no shutdown。']];
     let s = P.s;
     P.xs.forEach((x, i) => {
-      const C0 = x + 163;
-      s += dev(C0, 62, 'switch', 'ACC1', { sub: 'Gi0/5: 最大 1 台' });
+      const y = P.ys[i], C0 = x + 200;
+      s += dev(C0, y + 62, 'switch', 'ACC1', { sub: 'Gi0/5（最大 1 台）' });
       if (i === 0) {
-        s += dev(C0, 186, 'pc', 'PC（登録済み）') + wire(C0, 112, C0, 162, { c: 'g', w: 2.5 });
-        s += box(C0 + 20, 126, 110, 22, 'Gi0/5 up', { c: 'g', size: 11, bold: true });
+        s += dev(C0, y + 222, 'pc', 'PC（登録済み）') + wire(C0, y + 108, C0, y + 198, { c: 'g', w: 3 });
+        s += box(C0 + 20, y + 138, 100, 24, 'Gi0/5 up', { c: 'g', size: 12, bold: true });
       } else {
-        s += dev(C0, 152, 'switch', '小型ハブ') + dev(x + 70, 200, 'pc', 'PC（登録済み）') + dev(x + 256, 200, 'pc', '持ち込み PC');
-        s += wire(C0, 112, C0, 136, { c: 'r', dash: true }) + ng(C0 - 14, 124) + wire(C0 - 32, 162, x + 92, 184) + wire(C0 + 32, 162, x + 234, 184);
-        s += box(C0 + 20, 114, 130, 22, 'Gi0/5 err-disabled', { c: 'r', size: 11, bold: true });
-        s += t(x + 256, 166, '2 台目の MAC', { size: 11, anchor: 'middle', fill: C.red, bold: true });
+        const H = y + 190, Py = y + 262, Lx = x + 70, Rx = x + 330;
+        s += dev(C0, H, 'switch', '小型ハブ') + dev(Lx, Py, 'pc', 'PC（登録済み）') + dev(Rx, Py, 'pc', '持ち込み PC');
+        s += wire(C0, y + 108, C0, H - 14, { c: 'r', dash: true }) + ng(C0, y + 154);
+        s += wire(C0 - 32, H + 8, Lx + 24, Py - 16) + wire(C0 + 32, H + 8, Rx - 24, Py - 16);
+        // 持ち込み PC の MAC がハブを通って ACC1 に届き、ポートが止まる
+        s += side(Rx - 24, Py - 16, C0 + 32, H + 8, { c: 'r', w: 3, off: -14, trim: [8, 22] }) + side(C0, H - 14, C0, y + 108, { c: 'r', w: 3, off: 14, trim: [6, 6] });
+        s += t(Rx + 34, Py - 2, '2 台目の MAC', { size: 12, fill: C.red, bold: true });
+        s += box(C0 + 26, y + 120, 150, 24, 'Gi0/5 err-disabled', { c: 'r', size: 12, bold: true });
       }
+      s += note(x + 420, y + 50, 250, msg[i]);
     });
-    return svg(720, 310, s + note(20, 256, 680, ['!2 台目の MAC が来た時点でポートごと止まり、登録済みの PC も通信できなくなります。', '戻すには原因を取り除いてから shutdown → no shutdown。']), 'ポートセキュリティ — 決めた台数以外をつながせない');
+    return svg(720, 2 * 312 + 24 + 8, s, 'ポートセキュリティ — 決めた台数以外をつながせない');
   })();
 
   const snoop = svg(720, 300, `
@@ -276,20 +291,25 @@
     ${t(540, 260, ['別々の 2 台に 1 つの LAG を張る', '両方の線で転送、STP のブロックなし'], { anchor: 'middle', size: 12 })}`, 'MC-LAG — 2 台にまたがる LAG');
 
   const split = (() => {
-    const P = panels(3, { y: 4, h: 226, heads: ['① 平常', '② ピアリンクだけ切れた', '③ 両方切れた'], tones: ['k', 'a', 'r'] });
+    const P = panels(3, { dir: 'v', y: 4, h: 236, heads: ['① 平常', '② ピアリンクだけ切れた', '③ ピアリンクもキープアライブも切れた'], tones: ['k', 'a', 'r'] });
+    const msg = [['ピアリンクで設定と MAC を同期し、', 'キープアライブで相手の生死を確かめる。', 'ACC からは 1 本の LAG に見え、', '両方の線で転送する。'],
+      ['キープアライブで「相手は生きている」', 'と分かるので、従（CORE2）が', 'vPC のポートを止める。', 'ACC は CORE1 側の線だけで続く。'],
+      ['!お互いに「相手が落ちた」と判断し、', '!両方が主として動く', '!（スプリットブレイン）。MAC の学習や', '!STP がばらばらになり不安定になる。']];
     let s = P.s;
     P.xs.forEach((x, i) => {
-      const A = x + 50, B = x + 158, Y = 70, S = x + P.w / 2;
-      s += dev(A, Y, 'l3', 'CORE1', { sub: i === 1 ? '主' : '' }) + dev(B, Y, 'l3', 'CORE2', { sub: i === 1 ? '従: ポート停止' : '' }) + dev(S, 166, 'switch', 'ACC');
-      // ピアリンク（太い紫）とキープアライブ（細い点線、上を通る別経路）
-      s += i === 0 ? wire(A + 30, Y - 4, B - 30, Y - 4, { c: 'p', w: 3 }) : wire(A + 30, Y - 4, B - 30, Y - 4, { c: 'r', dash: true }) + ng(S, Y - 4);
-      s += i === 2 ? wire(A, 54, B, 54, { c: 'r', dash: true, via: [[A, 44], [B, 44]] }) + ng(S, 44) : wire(A, 54, B, 54, { c: 'k', dash: true, via: [[A, 44], [B, 44]] });
-      s += wire(A + 6, 120, S - 12, 150, { c: 'g', w: 2.5 });
-      s += i === 1 ? wire(B - 6, 120, S + 12, 150, { c: 'r', dash: true }) : wire(B - 6, 120, S + 12, 150, { c: 'g', w: 2.5 });
-      s += t(S, 220, ['両方の線で転送', '相手は生きている → 片方だけ止める', '!両方が「主」に（スプリットブレイン）'][i], { size: 11, anchor: 'middle', bold: true, fill: [C.ink, C.amber, C.red][i] });
+      const y = P.ys[i], A = x + 100, B = x + 300, S = x + 200, Y = y + 92, Z = y + 196;
+      s += dev(A, Y, 'l3', 'CORE1', { sub: i === 1 ? '主' : '' }) + dev(B, Y, 'l3', 'CORE2', { sub: i === 1 ? '従: vPC ポート停止' : '' }) + dev(S, Z, 'switch', 'ACC');
+      // キープアライブ（上を回る細い点線）とピアリンク（太い紫）
+      s += wire(A, Y - 16, B, Y - 16, { c: i === 2 ? 'r' : 'k', dash: true, via: [[A, y + 50], [B, y + 50]] }) + (i === 2 ? ng(S + 110, y + 56) : '') + t(S, y + 44, 'キープアライブ', { size: 11, anchor: 'middle', fill: i === 2 ? C.red : C.sub });
+      s += i === 0 ? wire(A + 36, Y, B - 36, Y, { c: 'p', w: 4 }) : wire(A + 36, Y, B - 36, Y, { c: 'r', dash: true }) + ng(S, Y + 6);
+      s += t(S, Y + 18, 'ピアリンク', { size: 11, anchor: 'middle', fill: i === 0 ? C.purple : C.red, bold: true });
+      s += wire(A + 10, Y + 48, S - 20, Z - 18, { c: 'g', w: 3 });
+      s += i === 1 ? wire(B - 10, Y + 48, S + 20, Z - 18, { c: 'r', dash: true }) : wire(B - 10, Y + 48, S + 20, Z - 18, { c: 'g', w: 3 });
+      s += `<ellipse cx="${S}" cy="${Z - 26}" rx="34" ry="9" fill="none" stroke="${C.purple}" stroke-width="2"/>`;
+      s += note(x + 420, y + 48, 250, msg[i]);
     });
-    s += t(20 + 8, 252, '紫の太線 = ピアリンク（設定と MAC を同期）　点線 = キープアライブ（管理線など別経路で相手の生死を確認）', { size: 11, fill: C.sub });
-    return svg(720, 300, s + note(20, 262, 680, ['対策: ピアリンクは別々のラインカードの 2 本以上、キープアライブはピアリンクと別の経路で通す。']), 'MC-LAG の 2 本の大事な線');
+    const H = 3 * 236 + 2 * 24 + 4;
+    return svg(720, H + 62, s + note(20, H + 12, 680, ['対策: ピアリンクは別々のラインカードの 2 本以上、キープアライブはピアリンクと別の経路（管理用の線など）で通す。']), 'MC-LAG の 2 本の大事な線');
   })();
 
   NW.addLearn({
