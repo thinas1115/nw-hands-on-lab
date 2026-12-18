@@ -25,13 +25,13 @@ circuits:
   - {id: c-hq, provider: キャリア, service: 広域イーサネット (IP MTU 1400 以下), bandwidth: 1G}
   - {id: c-ngy, provider: キャリア, service: 広域イーサネット (IP MTU 1400 以下), bandwidth: 100M}
 domains:
-  - {id: area0, name: OSPF Area 0}
+  - {id: area0, name: OSPF Area 0, protocol: ospf, members: ["HQ-RT01:Gi0/2", "BR-RT02:Gi0/2", "HQ-RT01:Gi0/1", "HQ-RT03:Gi0/1"]}
 links:
   - {type: wan-circuit, endpoints: ["HQ-RT01:Gi0/2", wideether], circuit: c-hq}
   - {type: wan-circuit, endpoints: ["BR-RT02:Gi0/2", wideether], circuit: c-ngy}
   - {type: lan-cable, endpoints: ["HQ-RT01:Gi0/1", "HQ-RT03:Gi0/1"], speed: 1G, media: UTP Cat6}
-  - {type: logical, endpoints: ["HQ-RT01", "BR-RT02"], via: wideether, domain: area0, description: "OSPF 隣接 (EXSTART で停止)"}
-  - {type: logical, endpoints: ["HQ-RT01", "HQ-RT03"], domain: area0, description: "OSPF 隣接 (FULL)"}
+  - {type: logical, endpoints: ["HQ-RT01", "BR-RT02"], via: wideether, description: "OSPF 隣接 (EXSTART で停止)"}
+  - {type: logical, endpoints: ["HQ-RT01", "HQ-RT03"], description: "OSPF 隣接 (FULL)"}
 views:
   - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared}
   - {id: logical, title: 論理構成 (OSPF), layers: [logical], order: declared, note: 名古屋拠点 LAN と本社の他ルータは省略}

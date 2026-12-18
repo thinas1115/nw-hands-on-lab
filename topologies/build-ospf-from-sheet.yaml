@@ -20,11 +20,11 @@ circuits:
 segments:
   - {id: br5lan, site: br5, name: 第5拠点 LAN, vlan: 10, ipv4: 10.5.10.0/24}
 domains:
-  - {id: area0, name: OSPF Area 0}
+  - {id: area0, name: OSPF Area 0, protocol: ospf, members: ["HQ-RT01:Gi0/5", "BR5-RT01:Gi0/0"]}
 links:
   - {type: wan-circuit, endpoints: ["HQ-RT01:Gi0/5", "BR5-RT01:Gi0/0"], circuit: c-wan5}
   - {type: lan-cable, endpoints: ["BR5-RT01:Gi0/1", "BR5-SW01:Gi0/1"], speed: 1G, media: UTP Cat6}
-  - {type: logical, endpoints: ["HQ-RT01:Gi0/5", "BR5-RT01:Gi0/0"], domain: area0, description: "OSPF 隣接 (10.5.0.0/30)"}
+  - {type: logical, endpoints: ["HQ-RT01:Gi0/5", "BR5-RT01:Gi0/0"], description: "OSPF 隣接 (10.5.0.0/30)"}
 views:
   - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], note: "拠点の端末は省略。Gi0/1 は BR5-SW01 へのトランク (VLAN 10)"}
   - {id: logical, title: 論理構成 (OSPF / サブネット), layers: [logical], show_l3: all, note: "HQ-RT01 側の OSPF は設定済み"}

@@ -25,13 +25,11 @@ clouds:
 circuits:
   - {id: c-a, provider: ISP-A, service: インターネット接続, bandwidth: 1G}
   - {id: c-b, provider: ISP-B, service: インターネット接続, bandwidth: 1G}
-domains:
-  - {id: as65001, name: AS65001 (iBGP)}
 links:
   - {type: wan-circuit, endpoints: ["EDGE-RT01:Gi0/0", isp-a], circuit: c-a}
   - {type: wan-circuit, endpoints: ["EDGE-RT02:Gi0/0", isp-b], circuit: c-b}
   - {type: lan-cable, endpoints: ["EDGE-RT01:Gi0/3", "EDGE-RT02:Gi0/3"], speed: 1G, media: UTP Cat6}
-  - {type: logical, endpoints: ["EDGE-RT01", "EDGE-RT02"], domain: as65001, description: iBGP}
+  - {type: logical, endpoints: ["EDGE-RT01:Lo0", "EDGE-RT02:Lo0"], description: iBGP}
 views:
   - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], note: 配下のコア・サーバは省略}
   - {id: logical, title: 論理構成 (iBGP / ループバック), layers: [logical], show_l3: all, note: "iBGP は Lo0 同士 (1.1.1.1 ⇔ 2.2.2.2) で張る設計。Lo0 の到達性は 10.0.12.0/30 上の OSPF で確保"}
