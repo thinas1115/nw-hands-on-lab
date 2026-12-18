@@ -267,6 +267,17 @@
   // Lv 別の教材を登録する: NW.addLearnLv({ スキルID: { lv3: { lead, secs: [{ h, fig, body, cfg, deep }], cmds, pitfalls, links }, lv4: {...} } })
   NW.learnLv = NW.learnLv || {};
   NW.addLearnLv = obj => Object.entries(obj).forEach(([id, byLv]) => { NW.learnLv[id] = Object.assign(NW.learnLv[id] || {}, byLv); });
+  // 役割タブの教材を登録する: NW.addLearnTab({ スキルID: { mech|ops|build|design|lead: { lead, secs, cmds, pitfalls } } })
+  // lv3 / lv4 で書いた節は content/learn/zz-tabs.js がタブへ振り分ける
+  NW.learnTab = NW.learnTab || {};
+  NW.addLearnTab = obj => Object.entries(obj).forEach(([id, byTab]) => Object.entries(byTab).forEach(([k, v]) => {
+    const T = (NW.learnTab[id] = NW.learnTab[id] || {}), cur = T[k];
+    if (!cur) { T[k] = Object.assign({ secs: [] }, v); return; }
+    cur.secs = cur.secs.concat(v.secs || []);
+    if (v.cmds) cur.cmds = (cur.cmds || []).concat(v.cmds);
+    if (v.pitfalls) cur.pitfalls = (cur.pitfalls || []).concat(v.pitfalls);
+    if (v.lead) cur.lead = cur.lead ? cur.lead + '<br>' + v.lead : v.lead;
+  }));
   NW.addLearnCfg = obj => Object.entries(obj).forEach(([id, bySec]) => Object.entries(bySec).forEach(([h, cfg]) => {
     const sec = NW.learn[id] && NW.learn[id].secs.find(x => x.h === h);
     if (sec) sec.cfg = (sec.cfg || []).concat(cfg); else console.warn('設定例の節が見つかりません:', id, h);
