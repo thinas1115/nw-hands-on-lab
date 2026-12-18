@@ -315,7 +315,7 @@ NW.addLearnCfg({
         'router ospf 1',
         ' auto-cost reference-bandwidth 100000',
       ]],
-      ['設定例: 特定の線だけコストを直接決める', [
+      ['設定例: 特定のインターフェースだけコストを直接決める', [
         'interface GigabitEthernet0/2',
         ' ip ospf cost 1000   ! 予備回線を使いにくくする',
       ]],

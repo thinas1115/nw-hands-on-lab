@@ -31,7 +31,7 @@
     let s = panels(2, { dir: 'v', y: 4, h: 170, heads: ['① 通常', '② CORE1 が故障'], tones: ['k', 'r'] }).s;
     const y3 = 4 + 2 * (170 + G);
     s += `<path d="M${360 - 10},${4 + 170 + G + 170 + 6} l10,12 l10,-12" fill="none" stroke="${C.gray}" stroke-width="2.5" stroke-linejoin="round"/>`;
-    s += panels(1, { dir: 'v', y: y3, h: 210, heads: ['③ CORE1 が復旧 — preempt の有無で分かれる'], tones: ['a'] }).s;
+    s += panels(1, { dir: 'v', y: y3, h: 210, heads: ['③ CORE1 が復旧（preempt の有無で動きが分かれる）'], tones: ['a'] }).s;
     s += pair(120, 4 + 76, 'Active', 'Standby') + note(420, 4 + 50, 250, ['priority の高い CORE1 が Active。', 'PC の GW（仮想 IP）を受け持つ。']);
     s += pair(120, 4 + 194 + 76, '停止', 'Active', true) + note(420, 4 + 194 + 50, 250, ['Hello が途切れ、Hold time の後に', 'CORE2 が Active を引き継ぐ。']);
     s += t(40, y3 + 52, 'preempt なし', { size: 13, bold: true }) + t(380, y3 + 52, 'preempt あり（CORE1 に設定）', { size: 13, bold: true });
@@ -90,14 +90,14 @@
     ${dev(100, 60, 'router', 'R1')}${dev(400, 60, 'isp', 'ISP 網')}${dev(640, 60, 'server', '監視先', { sub: '8.8.8.8 など' })}
     ${wire(130, 60, 356, 60, { w: 2 })}${wire(440, 60, 620, 60, { w: 2 })}
     ${arrow(130, 26, 616, 26, { c: 'b', label: 'IP SLA: 5 秒ごとに ping', size: 11 })}
-    ${steps([[1, 'ip sla 1: icmp-echo 8.8.8.8 / frequency 5', '一定間隔で到達確認をする'], [2, 'track 10 ip sla 1 reachability', '応答が無くなったら track が Down'], [3, '使い道: HSRP の priority を下げる / 経路を消す', 'ip route 0.0.0.0 0.0.0.0 ISP-A track 10 → Down なら経路が消え、予備の経路に替わる']], { y: 118, gap: 56 })}`, 'IP SLA — その先まで届くかを確かめる');
+    ${steps([[1, 'ip sla 1: icmp-echo 8.8.8.8 / frequency 5', '一定間隔で到達確認をする'], [2, 'track 10 ip sla 1 reachability', '応答が無くなったら track が Down'], [3, '使い道: HSRP の priority を下げる / 経路を消す', 'ip route 0.0.0.0 0.0.0.0 ISP-A track 10 → Down なら経路が消え、予備の経路に替わる']], { y: 118, gap: 56 })}`, 'IP SLA（その先の宛先まで届くかを確かめる）');
 
   const bfd = svg(720, 260, `
     ${(() => { const X = ms => 140 + ms / 40000 * 460; let s = '';
       [['OSPF 既定', 40000, 'k', 'Dead 40 秒'], ['OSPF 短縮', 4000, 'a', 'Dead 4 秒'], ['BFD', 900, 'g', '300ms × 3 = 0.9 秒']].forEach(([n, ms, c, l], i) => {
         const y = 20 + i * 52; s += t(20, y + 20, n, { bold: true }) + `<rect x="140" y="${y}" width="${Math.max(X(ms) - 140, 6)}" height="30" rx="3" fill="${NW.K.C[{ k: 'grayL', a: 'amberL', g: 'greenL' }[c]]}" stroke="${NW.K.C[{ k: 'gray', a: 'amber', g: 'green' }[c]]}"/>` + t(Math.max(X(ms), 150) + 8, y + 20, l, { size: 12, bold: true });
       }); return s; })()}
-    ${note(20, 180, 680, ['BFD は「生きているか」だけを短い間隔で確かめる専用の仕組みで、OSPF・BGP・スタティックに知らせます。', '光の途中の中継装置の故障など、ポートがリンクダウンしない障害でも速く気付けます。'])}`, 'BFD — 障害の検知を 1 秒以下に');
+    ${note(20, 180, 680, ['BFD は相手に届くかだけを短い間隔で確かめる専用のプロトコルで、OSPF・BGP・スタティックに知らせます。', '光の途中の中継装置の故障など、ポートがリンクダウンしない障害でも速く気付けます。'])}`, 'BFD（障害を 1 秒以下で検知する）');
 
   const tdesign = svg(720, 250, `
     ${table(20, 6, [160, 250, 270], [
@@ -135,10 +135,10 @@
     'ha-fhrp': {
       lead: 'HSRP / VRRP は 2 台のルータで 1 つの仮想 IP を受け持ち、片方が落ちても PC の GW を変えずに通信を続けさせる仕組みです。',
       secs: [
-        { h: '仮想 IP', fig: vip, body: `<p>PC は GW を 1 つしか設定できません。その GW を「2 台のうち元気な方」が受け持つのが FHRP です。</p><p>2 台は Hello を送り合い、priority が高い方が Active になります。</p>` },
+        { h: '仮想 IP', fig: vip, body: `<p>PC は GW を 1 つしか設定できません。その GW を 2 台のうち動いている方が受け持つのが FHRP です。</p><p>2 台は Hello を送り合い、priority が高い方が Active になります。</p>` },
         { h: '切替の流れ', fig: fail, body: `<p>Active が落ちると、Standby は Hold time が切れるのを待ってから Active になります。待っている間は通信が止まります。</p><p>Active になった機器は Gratuitous ARP を出し、スイッチの MAC テーブルを書き換えます。</p>` },
         { h: 'priority と preempt', fig: preempt, body: `<p>preempt は「自分の方が priority が高ければ Active を取り返す」設定です。設計で決めた機器に戻したい場合は必要です。</p><p class="pt">取り返すときにも一瞬切れるので、業務時間中に戻したくないときはあえて preempt を付けない設計もあります。</p>` },
-        { h: 'STP とそろえる', fig: align, body: `<p>L2 の中心（STP ルート）と L3 の出口（HSRP Active）が別の機器だと、通信が余計な線を通ります。VLAN ごとに両方を同じ機器にそろえます。</p>` },
+        { h: 'STP とそろえる', fig: align, body: `<p>L2 の中心（STP ルート）と L3 の出口（HSRP Active）が別の機器だと、通信が余計なリンクを通って遠回りします。VLAN ごとに両方を同じ機器にそろえます。</p>` },
       ],
       cmds: [
         ['show standby brief', 'グループごとの状態（Active / Standby）、priority、preempt（P）、仮想 IP'],
@@ -156,7 +156,7 @@
       lead: '冗長の仕組みは、自分のポートの状態しか知りません。上流の障害や「その先まで届くか」をトラッキングや IP SLA で見せて、切替の判断に使います。',
       secs: [
         { h: '上流の障害を伝える', fig: trackp, body: `<p>R1 の WAN が切れても、HSRP の Hello は LAN 側でやり取りできるので R1 は Active のままです（②）。WAN のインターフェースを track し、落ちたら priority を下げて R2 に譲らせます（③）。</p><p>priority を下げるだけでは、R2 側に preempt が無いと Active は替わりません。両方に preempt を入れます。</p>` },
-        { h: 'IP SLA', fig: sla, body: `<p>ISP の網の中で障害が起きると、自分のポートは up のままです。IP SLA で先の宛先に ping を送り続け、届かなくなったら経路を消すか priority を下げます。</p><p>フローティングスタティック（AD を大きくした予備のスタティック）と組み合わせるのが定番です。</p>` },
+        { h: 'IP SLA', fig: sla, body: `<p>ISP の網の中で障害が起きると、自分のポートは up のままです。IP SLA で先の宛先に ping を送り続け、届かなくなったら経路を消すか priority を下げます。</p><p>フローティングスタティック（AD を大きくした予備のスタティック）と組み合わせるのが一般的です。</p>` },
         { h: 'BFD', fig: bfd, body: `<p>OSPF や BGP の Hello は数十秒単位なので、気付くのが遅れます。BFD は数百ミリ秒間隔で確認し、落ちたらすぐルーティングに知らせます。</p><p>両端で設定が必要で、対向の機器（ISP 側）も対応している必要があります。</p>` },
         { h: '何を見て切り替えるか', fig: tdesign, body: `<p>見るものによって、気付ける障害が違います。要件（どの障害で何秒以内に切り替えたいか）から選びます。</p>` },
       ],

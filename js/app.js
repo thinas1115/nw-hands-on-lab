@@ -552,7 +552,7 @@
       const s = P.drills[d.id] || { ok: 0, n: 0 };
       return `<a class="lab-card" href="#/drill/${d.id}"><div class="title">${esc(d.name)}</div><div class="meta">${esc(d.desc)}</div><div class="small">正答 ${s.ok} / ${s.n}</div></a>`;
     }).join('');
-    $app.innerHTML = `<h1>計算ドリル</h1><p class="lead">設計・切り分けの土台になる計算を、ランダム出題で反復練習します。暗算 or 紙で解くのがおすすめです。</p><div class="drill-grid">${items}</div>`;
+    $app.innerHTML = `<h1>計算ドリル</h1><p class="lead">設計・切り分けで使う計算を、ランダム出題で反復練習します。暗算 or 紙で解くのがおすすめです。</p><div class="drill-grid">${items}</div>`;
   }
   function renderDrill(id) {
     const d = NW.drills.find(x => x.id === id); if (!d) return renderDrills();
