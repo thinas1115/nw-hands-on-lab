@@ -379,3 +379,11 @@ details > summary.section-title { cursor: pointer; }
   .tp-steps,.tp-tools{grid-template-columns:1fr}
 }
 @media (max-width:640px){.tp-matrix .tp-ex,.tp-matrix .tp-ex-h{display:none}}
+.learn-deep{margin-top:14px;border:1px solid var(--line);border-radius:8px;background:#f8fafc}
+.learn-deep>summary{cursor:pointer;padding:10px 14px;font-size:14px;font-weight:600;color:#1e293b;list-style:none}
+.learn-deep>summary::-webkit-details-marker{display:none}
+.learn-deep>summary::before{content:'▸';display:inline-block;width:16px;color:#64748b}
+.learn-deep[open]>summary::before{content:'▾'}
+.learn-deep .ld-tag{display:inline-block;background:#1e3a8a;color:#fff;font-size:12px;border-radius:4px;padding:1px 8px;margin-right:8px}
+.learn-deep .ld-item{padding:4px 14px 14px;border-top:1px solid var(--line)}
+.learn-deep .ld-item h3{font-size:15px;margin:12px 0 10px}
