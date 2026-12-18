@@ -1,0 +1,14 @@
+nwdsl: "0.1"
+network: {name: design-hsrp-params}
+sites: [{id: hq, name: 本社}]
+devices:
+  - {id: CORE-SW01, site: hq, role: l3switch, interfaces: [{name: Te1/0/1}, {name: Te1/0/2}, {name: Gi1/0/3}]}
+  - {id: CORE-SW02, site: hq, role: l3switch, interfaces: [{name: Te1/0/1}, {name: Te1/0/2}, {name: Gi1/0/3}]}
+  - {id: ACC-SW01, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/2}]}
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Te1/0/1", "CORE-SW02:Te1/0/1"], lag: Po1, speed: 10G, media: DAC}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Te1/0/2", "CORE-SW02:Te1/0/2"], lag: Po1}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/3", "ACC-SW01:Gi0/1"], speed: 1G, media: SMF}
+  - {type: lan-cable, endpoints: ["CORE-SW02:Gi1/0/3", "ACC-SW01:Gi0/2"]}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "アクセススイッチは代表 1 台のみ記載。VLAN 10 / 20 / 31 / 45 は全アクセススイッチに通す"}

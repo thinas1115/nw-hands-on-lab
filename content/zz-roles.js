@@ -1,0 +1,127 @@
+// 課題の「役割 × レベル」と「測るスキル」（Issue: 役割とレベルの 2 軸への見直し）
+// [役割, レベル, 測るスキル]。役割: ops=運用（障害対応を含む）, build=構築, design=設計, lead=リード
+(function () {
+  const M = {
+    // 運用 1: 手順どおりの定型変更・一次対応、機器 1 台で完結する障害
+    'ops-alert-first-response': ['ops', 1, 'ts-incident'],
+    'ops-standard-change': ['ops', 1, 'ops-change'],
+    'ops-rma-replace': ['ops', 1, 'ops-lifecycle'],
+    'post-check-compare': ['ops', 1, 'ops-change'],
+    'l2-access-vlan': ['ops', 1, 'l2-vlan'],
+    'l2-default-gateway': ['ops', 1, 'l2-arp'],
+    'l2-find-port-by-mac': ['ops', 1, 'l2-arp'],
+    'l2-portsec-errdisable': ['ops', 1, 'l2-sec'],
+    'l1-fiber-txrx-swap': ['ops', 1, 'l1-media'],
+    'dhcp-dns-option-wrong': ['ops', 1, 'svc-dns'],
+    'dns-stale-cache': ['ops', 1, 'svc-dns'],
+    'ntp-log-timestamp': ['ops', 1, 'svc-ntp'],
+    'pc-traceroute-isolate': ['ops', 1, 'ts-method'],
+    // 運用 2: 複数機器にまたがる障害を show とログで切り分け、原因の機器と設定を特定
+    'acl-guest-dns': ['ops', 2, 'sec-acl'],
+    'archive-diff-rollback': ['ops', 2, 'ops-config'],
+    'capture-arp-duplicate-ip': ['ops', 2, 'ops-capture'],
+    'capture-ospf-hello': ['ops', 2, 'rt-ospf-adj'],
+    'ospf-passive-default': ['ops', 2, 'rt-ospf-adj'],
+    'ospf-reference-bandwidth': ['ops', 2, 'rt-ospf-design'],
+    'rt-static-return': ['ops', 2, 'rt-static'],
+    'dhcp-relay-missing': ['ops', 2, 'svc-dhcp'],
+    'hsrp-preempt-missing': ['ops', 2, 'ha-fhrp'],
+    'hsrp-track-failover': ['ops', 2, 'ha-track'],
+    'ipv6-ra-missing': ['ops', 2, 'ip-v6'],
+    'l1-fiber-dirty-connector': ['ops', 2, 'l1-media'],
+    'l2-duplex-mismatch': ['ops', 2, 'l1-duplex'],
+    'l2-mac-flap-loop': ['ops', 2, 'l2-stp'],
+    'l2-newfloor-noip': ['ops', 2, 'ts-complex'],
+    'l2-trunk-allowed': ['ops', 2, 'l2-trunk'],
+    'lag-hash-iperf': ['ops', 2, 'l2-lag'],
+    'lag-member-suspended': ['ops', 2, 'l2-lag'],
+    'nat-acl-order': ['ops', 2, 'sec-nat'],
+    'nat-hairpin-dns': ['ops', 2, 'sec-nat'],
+    'nat-inside-missing': ['ops', 2, 'sec-nat'],
+    'bgp-ibgp-update-source': ['ops', 2, 'rt-bgp-peer'],
+    'bgp-next-hop-self': ['ops', 2, 'rt-bgp-peer'],
+    'dot1x-radius-key': ['ops', 2, 'sec-nac'],
+    'ipsec-phase1-mismatch': ['ops', 2, 'sec-vpn'],
+    'nat-vpn-exemption': ['ops', 2, 'sec-vpn'],
+    'pbr-guest-isp2': ['ops', 2, 'rt-pbr'],
+    'vrf-ip-removed': ['ops', 2, 'rt-vrf'],
+    // 運用 3: show だけでは見えない障害を、仕組み・キャプチャ・時系列から原因究明し、恒久対策を立てる
+    'ospf-mtu-exstart': ['ops', 3, 'rt-ospf-adj'],
+    'bgp-second-isp-no-advert': ['ops', 3, 'rt-bgp-policy'],
+    'fw-asymmetric-return': ['ops', 3, 'sec-fw'],
+    'nat-pat-exhaustion': ['ops', 3, 'sec-nat'],
+    'nat-sip-alg-capture': ['ops', 3, 'ops-capture'],
+    'qos-voice-policy': ['ops', 3, 'svc-qos'],
+    'redist-route-map': ['ops', 3, 'rt-redist'],
+    'stp-root-moved': ['ops', 3, 'l2-stp'],
+    'capture-tcp-mtu-blackhole': ['ops', 3, 'base-model'],
+    'ops-incident-report': ['ops', 3, 'ops-doc'],
+    'final-branch-smb': ['ops', 3, 'ts-complex'],
+    // 構築 1: パラメータシートと手順書どおりに投入し、決められた確認ができる
+    'l1-module-install-check': ['build', 1, 'l1-media'],
+    'ops-branch-build': ['build', 1, 'l2-vlan'],
+    'build-ospf-from-sheet': ['build', 1, 'rt-ospf-adj'],
+    'build-pat-from-sheet': ['build', 1, 'sec-nat'],
+    // 構築 2: 設定値を根拠を持って決め、手順書と前後の確認を自分で作る
+    'ops-uplink-move-procedure': ['build', 2, 'ops-change'],
+    'iperf-wan-acceptance': ['build', 2, 'test-perf'],
+    'ssh-hardening': ['build', 2, 'sec-harden'],
+    'build-bgp-isp-peer': ['build', 2, 'rt-bgp-peer'],
+    'test-nfr-ops-security-exec': ['build', 2, 'test-opsec'],
+    // 構築 3: 他人の手順書・設定・自動化をレビューし、大規模な作業を段取りする
+    'ansible-playbook-review': ['build', 3, 'ops-auto'],
+    'build-ospf-template-review': ['build', 3, 'rt-ospf-design'],
+    'test-procedure-review': ['build', 3, 'ops-change'],
+    // 設計 1: 決められた設計ルールに沿ってパラメータを決める
+    'design-floor-vlan-ports': ['design', 1, 'l2-vlan'],
+    'design-branch-ip-plan': ['design', 1, 'ip-subnet'],
+    'design-hsrp-params': ['design', 1, 'ha-fhrp'],
+    // 設計 2: 1 つの機能・拠点の詳細設計と、その試験観点・合否基準
+    'design-wan-bandwidth': ['design', 2, 'req-nfr'],
+    'rt-floating-static': ['design', 2, 'rt-static'],
+    'snmp-monitor-design': ['design', 2, 'ops-monitor'],
+    'stp-root-design': ['design', 2, 'l2-stp'],
+    'wlan-channel-design': ['design', 2, 'svc-wlan'],
+    'acl-design-server': ['design', 2, 'sec-acl'],
+    'lb-healthcheck-design': ['design', 2, 'svc-lb'],
+    'ospf-area-design': ['design', 2, 'rt-ospf-design'],
+    'rfc2544-router-throughput': ['design', 2, 'test-perf'],
+    'test-viewpoint-coverage': ['design', 2, 'test-coverage'],
+    // 設計 3: 複数の機能をまたぐ詳細設計と試験設計、設計レビュー
+    'design-ha-core': ['design', 3, 'ha-fhrp'],
+    'fw-zone-policy-design': ['design', 3, 'sec-fw'],
+    'test-failover-plan': ['design', 3, 'test-ha'],
+    'bfd-convergence-design': ['design', 3, 'ha-converge'],
+    'stack-mlag-design': ['design', 3, 'l2-stack'],
+    'test-nfr-performance': ['design', 3, 'test-perf'],
+    'test-plan-from-requirements': ['design', 3, 'test-coverage'],
+    // リード 1: 要件を数値にし、方式の候補を比べて採用案を決める
+    'design-wan-selection': ['lead', 1, 'sec-vpn'],
+    'design-basic-from-requirements': ['lead', 1, 'req-nfr'],
+    'design-wan-proposal-decision': ['lead', 1, 'req-nfr'],
+    'ipv6-dualstack-design': ['lead', 1, 'ip-v6'],
+    'test-nfr-availability': ['lead', 1, 'req-nfr'],
+    // リード 2: 外部組織が絡む方式と、移行の全体を決める
+    'bgp-multihoming-design': ['lead', 2, 'rt-bgp-policy'],
+    'carrier-l3vpn-migration': ['lead', 2, 'mig-design'],
+    'design-migration-core': ['lead', 2, 'mig-design'],
+    'nat-overlap-merge': ['lead', 2, 'sec-nat'],
+    // リード 3: 重大障害の指揮と、技術判断の最終責任
+    'ops-major-incident-command': ['lead', 3, 'ts-incident'],
+    'lead-cutover-go-nogo': ['lead', 3, 'mig-design'],
+  };
+  NW.labRoles = M;
+  for (const l of NW.labs) {
+    const r = M[l.id];
+    if (!r) { console.warn('役割の当てはめが無い課題', l.id); continue; }
+    [l.role, l.rlv, l.skill] = r;
+    if (!(l.skillIds || []).includes(l.skill)) l.skillIds = [l.skill].concat(l.skillIds || []);
+  }
+})();
+// 推奨の進め方の順に並べ替える（同じ役割 × レベルの中は元の順）
+(function () {
+  const idx = l => { const i = NW.route.indexOf(l.role + l.rlv); return i < 0 ? 99 : i; };
+  const orig = new Map(NW.labs.map((l, i) => [l, i]));
+  NW.labs.sort((a, b) => idx(a) - idx(b) || orig.get(a) - orig.get(b));
+  NW.cellName = k => `${NW.roles[k.slice(0, -1)].name} ${k.slice(-1)}`;
+})();

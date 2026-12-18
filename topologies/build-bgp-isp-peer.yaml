@@ -1,0 +1,23 @@
+nwdsl: "0.1"
+network: {name: build-bgp-isp-peer}
+sites:
+  - {id: hq, name: 本社 (AS 65010)}
+devices:
+  - id: EDGE-RT01
+    site: hq
+    role: router
+    platform: メモリ 4GB (フルルート不可)
+    interfaces:
+      - {name: Gi0/0, ipv4: 198.51.100.2/30}
+      - {name: Gi0/1, ipv4: 10.0.255.1/30}
+  - {id: CORE-SW01, site: hq, role: l3switch, interfaces: [{name: Gi1/0/48, ipv4: 10.0.255.2/30}]}
+clouds:
+  - {id: isp, name: ISP-A (AS 64500), kind: internet}
+circuits:
+  - {id: c-ispa, provider: ISP-A, service: インターネット接続 (BGP), bandwidth: 1G}
+links:
+  - {type: wan-circuit, endpoints: ["EDGE-RT01:Gi0/0", isp], circuit: c-ispa}
+  - {type: lan-cable, endpoints: ["EDGE-RT01:Gi0/1", "CORE-SW01:Gi1/0/48"], speed: 1G, media: SMF}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], note: "ISP 側のピアアドレスは 198.51.100.1。割り当てブロックは 203.0.113.0/24"}
+  - {id: l3, title: 論理構成 (サブネット), layers: [logical], show_l3: all, note: "社内の経路は OSPF で CORE-SW01 から受け取っている (BGP には入れない)"}

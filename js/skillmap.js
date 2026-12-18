@@ -172,6 +172,12 @@
     'ops-major-incident-command': ['ts-complex', 'l2-stp', 'ops-change', 'ts-incident', 'ops-doc'],
     'design-wan-proposal-decision': ['req-nfr', 'mig-design', 'sec-vpn', 'ops-doc'],
     'ops-branch-build': ['l2-vlan', 'l2-trunk', 'svc-dhcp', 'rt-ospf-adj', 'sec-nat', 'test-coverage'],
+    'build-ospf-from-sheet': ['rt-ospf-adj', 'ops-change'],
+    'build-pat-from-sheet': ['sec-nat', 'ops-change'],
+    'build-bgp-isp-peer': ['rt-bgp-peer', 'rt-bgp-policy', 'ops-change'],
+    'design-hsrp-params': ['ha-fhrp', 'ip-plan'],
+    'build-ospf-template-review': ['rt-ospf-design', 'rt-ospf-adj', 'ops-auto', 'ops-change'],
+    'lead-cutover-go-nogo': ['mig-design', 'test-ha', 'req-nfr', 'ops-doc'],
   };
   NW.drillSkills = { subnet: ['ip-subnet'], hosts: ['ip-subnet'], wildcard: ['sec-acl', 'ip-subnet'], summary: ['ip-plan', 'rt-ospf-design'], lpm: ['rt-principle'], acl: ['sec-acl'], optloss: ['l1-media'] };
   NW.skillIndex = {};

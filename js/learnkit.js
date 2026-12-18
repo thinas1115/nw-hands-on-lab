@@ -189,7 +189,7 @@
 
   // 縦に並ぶ手順（番号・見出し・説明）。items = [[番号, 見出し, 説明, 色], ...]、1 段 56px
   const steps = (items, o = {}) => { const x = o.x || 20, w = o.w || 680, y0 = o.y || 10, g = o.gap || 56; return items.map(([n, h, d, c], i) => box(x, y0 + i * g, 46, g - 12, String(n), { c: c || 'b', bold: true, size: 16 }) + box(x + 56, y0 + i * g, w - 56, g - 12, null, { c: 'w' }) + t(x + 68, y0 + 18 + i * g, h, { bold: true }) + t(x + 68, y0 + 36 + i * g, d, { size: 11, fill: C.sub }) + (i < items.length - 1 ? arrow(x + 23, y0 + g - 12 + i * g, x + 23, y0 + g + i * g, { c: 'k' }) : '')).join(''); };
-  // 前後を並べるコマ。n コマを横（既定）か縦（o.dir === 'v'）に並べ、見出しの札とコマ間の矢印を描く。
+  // 前後を並べるコマ。n コマを横（既定）か縦（o.dir === 'v'）に並べ、見出しの札とコマ間の矢印を描く（比べるだけのコマは o.arrow = false）。
   // 戻り値 { xs, ys: 各コマの左上, w, h: コマの大きさ, s: 枠の SVG }。中身は xs[i] / ys[i] を足した座標で描く
   function panels(n, o = {}) {
     const v = o.dir === 'v', x0 = o.x ?? 20, y0 = o.y ?? 0, W = o.w ?? 680, gap = o.gap ?? (v ? 24 : 28);
@@ -201,7 +201,7 @@
       s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#fff" stroke="${C.line}"/>`;
       s += `<rect x="${x}" y="${y}" width="${w}" height="28" rx="8" fill="${fc}"/><rect x="${x}" y="${y + 20}" width="${w}" height="8" fill="${fc}"/>`;
       s += t(x + 12, y + 19, (o.heads || [])[i] || '', { size: 13, bold: true, fill: sc === C.gray ? C.ink : sc, halo: false });
-      if (i < n - 1) s += v
+      if (i < n - 1 && o.arrow !== false) s += v
         ? `<path d="M${x + w / 2 - 10},${y + h + 6} l10,12 l10,-12" fill="none" stroke="${C.gray}" stroke-width="2.5" stroke-linejoin="round"/>`
         : `<path d="M${x + w + 7},${y + h / 2 - 9} l12,9 l-12,9" fill="none" stroke="${C.gray}" stroke-width="2.5" stroke-linejoin="round"/>`;
     }
@@ -226,7 +226,34 @@
       });
     });
   }
-  NW.K = { C, fitHalo, panels, svg, steps, t, box, line, arrow, wire, side, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
+  // 文字列を幅 w（px）に収まるように句読点・空白の所で折り返す（全角 12px・半角 7px で見積もる）。配列はそのまま
+  const cw = ch => /[\x00-\x7f]/.test(ch) ? 7 : 12;
+  function wrap(str, w) {
+    if (Array.isArray(str)) return str;
+    const out = []; let cur = '', cut = -1, width = 0;
+    for (const ch of str) {
+      cur += ch; width += cw(ch);
+      if ('、。・）'.includes(ch)) cut = cur.length; else if (ch === '（' && cur.length > 1) cut = cur.length - 1;
+      if (width > w && cut <= 0) { const sp = cur.lastIndexOf(' '); cut = sp > 0 ? sp + 1 : cur.length - 1; }
+      if (width > w && cut > 0) { out.push(cur.slice(0, cut).trim()); cur = cur.slice(cut); width = [...cur].reduce((a, c) => a + cw(c), 0); cut = -1; }
+    }
+    if (cur.trim()) { if (out.length && [...cur.trim()].length <= 3) out[out.length - 1] += cur.trim(); else out.push(cur.trim()); }
+    return out.length > 1 ? out : str;
+  }
+  // note の行を枠（680px）に収まるように折り返す。先頭 '!' は赤のまま
+  const wrapLines = (lines, w = 630) => lines.flatMap(l => { const red = l.startsWith('!'), x = wrap(red ? l.slice(1) : l, w); return [].concat(x).map(y => red ? '!' + y : y); });
+  // 比較表 ＋ 説明の図。rows[0] が見出し。セルは列の幅で自動で折り返す
+  function cmpFig(title, widths, rows, lines, o = {}) {
+    rows = rows.map((r, i) => r.map((c, j) => i === 0 ? c : wrap(c, widths[j] - 26)));
+    lines = wrapLines(lines);
+    const n = Math.max(...rows.map(r => Math.max(...r.map(c => Array.isArray(c) ? c.length : 1))));
+    const rh = o.rh || (n > 2 ? 62 : n > 1 ? 46 : 34), th = rows.length * rh, y0 = o.y || 6;
+    return svg(720, y0 + th + (lines.length ? 14 + noteH(lines.length) : 0) + 6, (o.pre || '') + table(20, y0, widths, rows, { rh, size: 12, boldCol: o.boldCol ?? 0, mono: o.mono, hl: o.hl }) + (lines.length ? note(20, y0 + th + 14, 680, lines) : ''), title);
+  }
+  // ビット配置の図（RFC の図と同じ 32 ビット幅、1 ビット 20px）。rows = [[[名前, ビット数, 色], ...], ...]
+  const bits = (y, rows, o = {}) => { const W = o.bw || 20, X0 = 40; return [0, 8, 16, 24, 31].map(b => t(X0 + b * W + (b === 31 ? W : 0), y - 6, String(b), { size: 10, fill: C.sub, anchor: b === 31 ? 'end' : 'start' })).join('')
+    + rows.map((r, i) => pkt(X0, y + i * 30, r.map(([n, b, c]) => [n, b * W, c]), { size: 11 })).join(''); };
+  NW.K = { C, fitHalo, wrap, wrapLines, cmpFig, bits, panels, svg, steps, t, box, line, arrow, wire, side, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
 
   // 教材の登録。NW.learn[skillId] = { lead, secs: [{ h, fig, body }], cmds, pitfalls, links }
   NW.learn = NW.learn || {};
@@ -237,6 +264,20 @@
     if (sec) sec.deep = (sec.deep || []).concat(items); else console.warn('詳しく欄の節が見つかりません:', id, h);
   }));
   // 節ごとの設定例を節の見出しで登録する: NW.addLearnCfg({ スキルID: { 節の見出し: [[見出し, [行, ...]], ...] } })
+  // Lv 別の教材を登録する: NW.addLearnLv({ スキルID: { lv3: { lead, secs: [{ h, fig, body, cfg, deep }], cmds, pitfalls, links }, lv4: {...} } })
+  NW.learnLv = NW.learnLv || {};
+  NW.addLearnLv = obj => Object.entries(obj).forEach(([id, byLv]) => { NW.learnLv[id] = Object.assign(NW.learnLv[id] || {}, byLv); });
+  // 役割タブの教材を登録する: NW.addLearnTab({ スキルID: { mech|ops|build|design|lead: { lead, secs, cmds, pitfalls } } })
+  // lv3 / lv4 で書いた節は content/learn/zz-tabs.js がタブへ振り分ける
+  NW.learnTab = NW.learnTab || {};
+  NW.addLearnTab = obj => Object.entries(obj).forEach(([id, byTab]) => Object.entries(byTab).forEach(([k, v]) => {
+    const T = (NW.learnTab[id] = NW.learnTab[id] || {}), cur = T[k];
+    if (!cur) { T[k] = Object.assign({ secs: [] }, v); return; }
+    cur.secs = cur.secs.concat(v.secs || []);
+    if (v.cmds) cur.cmds = (cur.cmds || []).concat(v.cmds);
+    if (v.pitfalls) cur.pitfalls = (cur.pitfalls || []).concat(v.pitfalls);
+    if (v.lead) cur.lead = cur.lead ? cur.lead + '<br>' + v.lead : v.lead;
+  }));
   NW.addLearnCfg = obj => Object.entries(obj).forEach(([id, bySec]) => Object.entries(bySec).forEach(([h, cfg]) => {
     const sec = NW.learn[id] && NW.learn[id].secs.find(x => x.h === h);
     if (sec) sec.cfg = (sec.cfg || []).concat(cfg); else console.warn('設定例の節が見つかりません:', id, h);
