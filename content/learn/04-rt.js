@@ -47,17 +47,19 @@
     ${note(480, 270, 230, ['回線 A の経路が消えると、', '回線 B の経路が表に入る'])}`, 'フローティングスタティック — AD を大きくした予備');
 
   const fsteps = (() => {
-    const P = panels(2, { y: 4, h: 236, heads: ['① 普段', '② 回線 A のポートがダウン'], tones: ['g', 'r'] });
+    const P = panels(2, { dir: 'v', y: 4, h: 210, heads: ['① 普段', '② 回線 A のポートがダウン'], tones: ['g', 'r'] });
     let s = P.s;
     P.xs.forEach((x, i) => {
-      const R = x + 44, M = x + 166, H = x + 284;
-      s += dev(R, 100, 'router', 'R1') + dev(M, 62, 'isp', '回線 A') + dev(M, 150, 'isp', '回線 B') + dev(H, 104, 'server', '本社');
-      s += (i === 0 ? wire(R + 26, 90, M - 30, 64, { c: 'g', w: 3 }) : wire(R + 26, 90, M - 30, 64, { c: 'r', dash: true }) + ng(R + 62, 77));
-      s += wire(R + 26, 112, M - 30, 146, i === 1 ? { c: 'g', w: 3 } : { c: 'k', dash: true });
-      s += wire(M + 30, 64, H - 20, 98) + wire(M + 30, 146, H - 20, 112);
-      s += term(x + 12, 184, P.w - 24, i === 0 ? ['R1# show ip route static', 'S  10.0.0.0/8 [1/0] via 回線A'] : ['R1# show ip route static', 'S  10.0.0.0/8 [250/0] via 回線B'], { size: 11 });
+      const y = P.ys[i], R = x + 60, M = x + 200, H = x + 340;
+      s += dev(R, y + 110, 'router', 'R1') + dev(M, y + 64, 'isp', '回線 A（AD 1）') + dev(M, y + 160, 'isp', '回線 B（AD 250）') + dev(H, y + 112, 'server', '本社');
+      s += i === 0 ? wire(R + 28, y + 100, M - 34, y + 66, { c: 'g', w: 3 }) : wire(R + 28, y + 100, M - 34, y + 66, { c: 'r', dash: true }) + ng(R + 74, y + 82);
+      s += wire(R + 28, y + 122, M - 34, y + 156, i === 1 ? { c: 'g', w: 3 } : { c: 'k', dash: true });
+      s += wire(M + 36, y + 66, H - 22, y + 104) + wire(M + 36, y + 156, H - 22, y + 120);
+      s += t(x + 420, y + 58, i === 0 ? '経路表には回線 A の経路だけが入る' : '!AD 1 の経路が消え、予備が入る', { size: 12, bold: true });
+      s += term(x + 420, y + 70, 250, i === 0 ? ['R1# show ip route static', 'S 10.0.0.0/8 [1/0]', '     via 回線A'] : ['R1# show ip route static', 'S 10.0.0.0/8 [250/0]', '     via 回線B'], { size: 12 });
     });
-    return svg(720, 300, s + note(20, 250, 680, ['!ポートが up のまま先で切れると①の経路は消えず、切り替わりません（IP SLA + track で対策）。']), '切り替わる流れ');
+    const H = 2 * 210 + 24 + 4;
+    return svg(720, H + 56, s + note(20, H + 12, 680, ['!ポートが up のまま先で切れると①の経路は消えず、切り替わりません（IP SLA + track で対策）。']), '切り替わる流れ');
   })();
 
   // ---------------------------------------------------------------- OSPF 隣接

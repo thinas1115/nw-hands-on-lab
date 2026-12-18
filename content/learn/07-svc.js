@@ -98,18 +98,19 @@
     ${note(560, 40, 150, ['隣の AP とは', '違うチャネルにする', '同じチャネルが近いと', '譲り合って遅くなる'])}`, 'AP の配置とチャネル');
 
   const wlc = (() => {
-    const P = panels(2, { y: 4, h: 250, heads: ['① AP1 につながっている', '② AP2 の近くへ移動した'], tones: ['b', 'g'] });
+    const P = panels(2, { dir: 'v', y: 4, h: 230, heads: ['① AP1 につながっている', '② AP2 の近くへ移動した'], tones: ['b', 'g'] });
+    const msg = [['PC は AP1 経由で SSID corp に', 'つながり（VLAN 20）、', 'IP 10.1.20.15 を持っている。'], ['電波の強い AP2 につなぎ替える。', 'SSID・VLAN が同じなので、IP は', '10.1.20.15 のまま。通信は続く。', 'AP の切替は WLC がまとめて管理する。']];
     let s = P.s;
     P.xs.forEach((x, i) => {
-      const W = x + P.w / 2, A1 = x + 74, A2 = x + 252, pc = i === 0 ? A1 : A2;
-      s += dev(W, 54, 'server', 'WLC') + dev(A1, 140, 'ap', 'AP1') + dev(A2, 140, 'ap', 'AP2');
-      s += wire(W - 22, 70, A1 + 10, 124, { c: 'k', dash: true }) + wire(W + 22, 70, A2 - 10, 124, { c: 'k', dash: true });
-      s += dev(pc, 214, 'pc', '', {}) + wire(pc, 194, pc, 168, { c: 'b', dash: true, w: 2 });
-      s += t(pc + (i === 0 ? 32 : -32), 210, 'IP 10.1.20.15', { size: 11, anchor: i === 0 ? 'start' : 'end', bold: true, fill: C.blue });
-      if (i === 1) s += arrow(A1 + 30, 214, A2 - 36, 214, { c: 'k', dash: true });
-      s += t(W, 244, ['SSID: corp / VLAN 20', 'SSID・VLAN・IP はそのまま'][i], { size: 11, anchor: 'middle', bold: true, fill: [C.ink, C.green][i] });
+      const y = P.ys[i], W = x + 200, A1 = x + 80, A2 = x + 320, pc = i === 0 ? A1 : A2;
+      s += dev(W, y + 62, 'server', 'WLC') + dev(A1, y + 130, 'ap', 'AP1') + dev(A2, y + 130, 'ap', 'AP2');
+      s += wire(W - 24, y + 76, A1 + 12, y + 112, { c: 'k', dash: true }) + wire(W + 24, y + 76, A2 - 12, y + 112, { c: 'k', dash: true });
+      s += dev(pc, y + 196, 'pc', 'PC', { sub: '' }) + wire(pc, y + 172, pc, y + 156, { c: 'b', dash: true, w: 2 });
+      s += t(pc + (i === 0 ? 34 : -34), y + 200, 'IP 10.1.20.15', { size: 12, anchor: i === 0 ? 'start' : 'end', bold: true, fill: C.blue });
+      if (i === 1) s += arrow(A1 + 20, y + 214, A2 - 40, y + 214, { c: 'k', dash: true, label: '移動', size: 11 });
+      s += note(x + 420, y + 50, 250, msg[i]);
     });
-    return svg(720, 300, s + note(20, 266, 680, ['WLC が AP をまとめて管理し、端末の接続先 AP だけを切り替えます。IP が変わらないので通信が続きます。']), 'WLC とローミング');
+    return svg(720, 2 * 230 + 24 + 8, s, 'WLC とローミング');
   })();
 
   // ---------------------------------------------------------------- QoS
@@ -138,19 +139,20 @@
 
   // ---------------------------------------------------------------- LB
   const vipf = (() => {
-    const P = panels(2, { y: 4, h: 250, heads: ['① 3 台とも応答', '② Web3 が応答しない'], tones: ['g', 'r'] });
+    const P = panels(2, { dir: 'v', y: 4, h: 250, heads: ['① 3 台とも応答している', '② Web3 がヘルスチェックに応答しない'], tones: ['g', 'r'] });
+    const msg = [['利用者は VIP（203.0.113.20:443）に', '接続する。LB は 3 台に振り分ける。'], ['!Web3 が応答しないので、LB は', '!Web3 を振り分け先から外す。', '残り 2 台に振り分ける。VIP は', '変わらないので利用者は気付かない。']];
     let s = P.s;
     P.xs.forEach((x, i) => {
-      const U = x + 52, L = x + 154, S = x + 272;
-      s += dev(U, 136, 'cloud', '利用者') + dev(L, 136, 'lb', 'LB', { sub: 'VIP .20:443' }) + wire(U + 32, 136, L - 30, 136, { w: 2 });
+      const y = P.ys[i], U = x + 60, L = x + 190, S = x + 340;
+      s += dev(U, y + 140, 'cloud', '利用者') + dev(L, y + 140, 'lb', 'LB', { sub: 'VIP 203.0.113.20' }) + wire(U + 34, y + 140, L - 30, y + 140, { w: 2 });
       [0, 1, 2].forEach(k => {
-        const y = 56 + k * 66, down = i === 1 && k === 2;
-        s += dev(S, y, 'server', 'Web' + (k + 1));
-        s += down ? wire(L + 30, 142, S - 24, y, { c: 'r', dash: true }) + ng(S + 32, y - 6) : arrow(L + 30, 130 + (k - 1) * 6, S - 24, y, { c: 'g', w: 2 });
+        const yy = y + 66 + k * 70, down = i === 1 && k === 2;
+        s += dev(S, yy, 'server', 'Web' + (k + 1));
+        s += down ? wire(L + 30, y + 148, S - 26, yy, { c: 'r', dash: true }) + ng(S + 34, yy - 6) : arrow(L + 30, y + 134 + (k - 1) * 6, S - 26, yy, { c: 'g', w: 2.5 });
       });
-      s += t(x + P.w / 2, 242, ['3 台に振り分ける', '!Web3 を外し、2 台に振り分ける'][i], { size: 11, anchor: 'middle', bold: true, fill: [C.green, C.red][i] });
+      s += note(x + 420, y + 50, 250, msg[i]);
     });
-    return svg(720, 320, s + note(20, 266, 680, ['LB は定期的にサーバを確認（ヘルスチェック）し、応答しないサーバには振り分けません。', '利用者から見える VIP は変わらないので、1 台止まっても利用者は気付きません。']), 'VIP とヘルスチェック');
+    return svg(720, 2 * 250 + 24 + 8, s, 'VIP とヘルスチェック');
   })();
 
   const snatf = svg(720, 300, `
