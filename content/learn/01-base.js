@@ -1,6 +1,6 @@
 // 教材: 基礎・物理層
 (function () {
-  const { svg, steps, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, C } = NW.K;
+  const { svg, steps, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, C } = NW.K;
 
   // ---------------------------------------------------------------- OSI / TCP-IP
   const layers = [

@@ -1,6 +1,6 @@
 // 教材: 運用・監視・自動化
 (function () {
-  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, C } = NW.K;
+  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, C } = NW.K;
   // 折れ線グラフ（vals は 0〜100）。th = [[値, 色, ラベル], ...]
   const chart = (x, y, w, h, vals, th = [], o = {}) => {
     const X = i => x + i * w / (vals.length - 1), Y = v => y + h - v / 100 * h;

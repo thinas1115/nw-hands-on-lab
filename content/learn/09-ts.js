@@ -1,6 +1,6 @@
 // 教材: トラブルシュート
 (function () {
-  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, C } = NW.K;
+  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, C } = NW.K;
 
   // ---------------------------------------------------------------- 切り分け手法
   const layers = svg(720, 310, `
