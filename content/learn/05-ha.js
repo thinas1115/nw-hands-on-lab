@@ -1,6 +1,6 @@
 // 教材: 冗長化・可用性
 (function () {
-  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, C } = NW.K;
+  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, C } = NW.K;
 
   // ---------------------------------------------------------------- FHRP
   const vip = svg(720, 300, `
@@ -23,15 +23,26 @@
       return s; })()}
     ${note(20, 130, 680, ['Standby は Hello が Hold time（既定 10 秒）届かないと、相手が落ちたと判断して Active になります。', 'その間は PC の通信が止まります。タイマを短くする（Hello 1 秒 / Hold 3 秒）か、', 'BFD と組み合わせると切替時間を短くできます。', '機器が完全に止まらず「Hello は出ているが転送できない」障害には気付けない点にも注意します。'])}`, 'Active が落ちたときの切替');
 
-  const preempt = svg(720, 260, `
-    ${table(20, 6, [200, 230, 250], [
-      ['', 'preempt なし', 'preempt あり（CORE1 に設定）'],
-      ['① 通常', 'CORE1 Active（110）', 'CORE1 Active（110）'],
-      ['② CORE1 故障', 'CORE2 Active', 'CORE2 Active'],
-      ['③ CORE1 復旧', 'CORE2 のまま', 'CORE1 が取り返す'],
-      ['結果', '!設計と違う機器が Active', '設計どおりに戻る'],
-    ], { rh: 32, hl: (i, j) => i === 3 && j === 1 ? 'r' : i === 3 && j === 2 ? 'g' : i === 4 && j === 1 ? 'r' : i === 4 && j === 2 ? 'g' : null })}
-    ${note(20, 176, 680, ['priority が高くても、preempt がないと「後から来た方」は Active を取り返しません。', '復旧直後はルーティングがまだ整っていないことがあるので、preempt delay（例: 60 秒）を付けるのが普通です。'])}`, 'priority と preempt');
+  const preempt = (() => {
+    const P = panels(3, { y: 4, h: 214, heads: ['① 通常', '② CORE1 故障', '③ CORE1 復旧'], tones: ['k', 'r', 'a'] });
+    const role = (x, y, r) => box(x - 34, y, 68, 20, r, { c: { Active: 'g', Standby: 'k', 停止: 'r' }[r], size: 11, bold: true });
+    let s = P.s;
+    [['Active', 'Standby'], ['停止', 'Active']].forEach(([r1, r2], i) => {
+      const x = P.xs[i], A = x + 54, B = x + 154;
+      s += dev(A, 76, 'l3', 'CORE1', { sub: 'priority 110' }) + dev(B, 76, 'l3', 'CORE2', { sub: 'priority 100' });
+      s += role(A, 136, r1) + role(B, 136, r2);
+      if (i === 1) s += ng(A, 76);
+      s += t(x + P.w / 2, 192, ['CORE1 が Active', '!CORE2 が引き継ぐ'][i], { size: 11, anchor: 'middle', bold: true, fill: [C.ink, C.red][i] });
+    });
+    // ③ は preempt の有無で結果が分かれる
+    const x = P.xs[2], A = x + 54, B = x + 154;
+    s += `<line x1="${x}" y1="118" x2="${x + P.w}" y2="118" stroke="${C.line}"/>`;
+    [[34, 'preempt なし', 'Standby', 'Active', '!設計と違う機器が Active'], [126, 'preempt あり', 'Active', 'Standby', '設計どおり CORE1 に戻る']].forEach(([y, h, r1, r2, msg]) => {
+      s += t(x + 10, y + 12, h, { size: 11, bold: true }) + t(A, y + 32, 'CORE1', { size: 11, anchor: 'middle', bold: true }) + t(B, y + 32, 'CORE2', { size: 11, anchor: 'middle', bold: true });
+      s += role(A, y + 38, r1) + role(B, y + 38, r2) + t(x + P.w / 2, y + 76, msg, { size: 11, anchor: 'middle', bold: true, fill: msg.startsWith('!') ? C.red : C.green });
+    });
+    return svg(720, 290, s + note(20, 230, 680, ['priority が高くても、preempt がないと「後から来た方」は Active を取り返しません。', '復旧直後はルーティングがまだ整っていないことがあるので、preempt delay（例: 60 秒）を付けるのが普通です。']), 'priority と preempt');
+  })();
 
   const align = svg(720, 300, `
     ${t(180, 14, '✕ STP ルートと HSRP Active が別', { bold: true, fill: C.red, anchor: 'middle' })}${t(540, 14, '✓ 同じ機器にそろえる', { bold: true, fill: C.green, anchor: 'middle' })}
@@ -46,14 +57,24 @@
     ${t(540, 272, 'PC → CORE1（GW）とまっすぐ', { anchor: 'middle', size: 12, fill: C.green })}`, 'STP のルートと HSRP の Active をそろえる');
 
   // ---------------------------------------------------------------- トラッキング
-  const trackp = svg(720, 310, `
-    ${dev(220, 50, 'router', 'R1', { sub: 'Active（110）' })}${dev(500, 50, 'router', 'R2', { sub: 'Standby（100）' })}
-    ${dev(220, 200, 'isp', 'ISP-A')}${dev(500, 200, 'isp', 'ISP-B')}
-    ${wire(220, 104, 220, 180, { c: 'r', dash: true, w: 2 })}${ng(220, 146)}${wire(500, 104, 500, 180, { c: 'g', w: 2 })}
-    ${t(236, 150, 'WAN 断', { size: 12, fill: C.red, bold: true })}
-    ${box(296, 110, 160, 40, ['track で priority −20', '110 → 90 < 100'], { c: 'a', size: 11, bold: true })}
-    ${arrow(456, 124, 486, 106, { c: 'g' })}${t(520, 140, 'R2 が Active に', { size: 12, bold: true, fill: C.green })}
-    ${note(20, 244, 680, ['トラッキングがないと、R1 は LAN 側が元気なので Active のまま。PC の通信は R1 に来て、', '!行き先がなく捨てられます（ブラックホール）。上流の状態を見て priority を下げる設定が必要です。'])}`, '上流の障害を FHRP に伝える');
+  const trackp = (() => {
+    const P = panels(3, { y: 4, h: 230, heads: ['① 平常', '② WAN 断（トラッキングなし）', '③ WAN 断（トラッキングあり）'], tones: ['k', 'r', 'g'] });
+    const st = [['Active 110', 'Standby 100', 'a'], ['Active 110', 'Standby 100', 'a'], ['Standby 90', 'Active 100', 'b']];
+    let s = P.s;
+    P.xs.forEach((x, i) => {
+      const [s1, s2, act] = st[i], A = x + 52, B = x + 156;
+      s += dev(A, 66, 'router', 'R1', { sub: s1 }) + dev(B, 66, 'router', 'R2', { sub: s2 });
+      s += dev(A, 168, 'isp', 'ISP-A') + dev(B, 168, 'isp', 'ISP-B');
+      s += i === 0 ? wire(A, 112, A, 154) : wire(A, 112, A, 154, { c: 'r', dash: true }) + ng(A, 133);
+      s += wire(B, 112, B, 154);
+      // PC からの通信がどこへ行くか
+      if (i === 0) s += arrow(A + 14, 114, A + 14, 150, { c: 'g', w: 3 });
+      if (i === 1) s += t(A + 14, 138, '捨てられる', { size: 11, bold: true, fill: C.red });
+      if (i === 2) s += arrow(B - 14, 114, B - 14, 150, { c: 'g', w: 3 });
+      s += t(x + P.w / 2, 224, ['通信は R1 → ISP-A', '!R1 が Active のまま', 'R2 が Active → ISP-B'][i], { size: 11, anchor: 'middle', bold: true, fill: [C.ink, C.red, C.green][i] });
+    });
+    return svg(720, 310, s + note(20, 244, 680, ['トラッキングがないと、R1 は LAN 側が元気なので Active のまま。PC の通信は R1 に来て、', '!行き先がなく捨てられます（ブラックホール）。track で WAN 断を見て priority を下げます。']), '上流の障害を FHRP に伝える');
+  })();
 
   const sla = svg(720, 300, `
     ${dev(100, 60, 'router', 'R1')}${dev(400, 60, 'isp', 'ISP 網')}${dev(640, 60, 'server', '監視先', { sub: '8.8.8.8 など' })}

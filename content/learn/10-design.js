@@ -1,6 +1,6 @@
 // 教材: 設計・試験・移行
 (function () {
-  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, C } = NW.K;
+  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, C } = NW.K;
 
   // ---------------------------------------------------------------- 非機能要件
   const six = svg(720, 270, `
@@ -130,11 +130,20 @@
       s += t(40, 176, '30 日前', { size: 11, fill: C.sub }) + t(X(31), 176, '当日', { size: 11, fill: C.sub, anchor: 'end' }); return s; })()}
     ${note(20, 196, 680, ['リハーサルで手順の誤りと所要時間を確かめ、切り戻しの判断時刻を決めます。', '当日の後も、数日は旧環境を消さずに残し、問題が出たら戻れるようにしておきます。'])}`, '移行までの段取り');
 
-  const arpc = svg(720, 270, `
-    ${dev(120, 90, 'pc', 'PC', { sub: 'ARP: 10.1.10.1 = 旧 MAC' })}${dev(520, 30, 'l3', '旧 GW', { sub: '撤去' })}${dev(520, 140, 'l3', '新 GW', { sub: '10.1.10.1 / 新 MAC' })}
-    ${arrow(150, 80, 480, 34, { c: 'r', dash: true })}${t(300, 40, '古い MAC に送り続ける', { size: 12, fill: C.red, anchor: 'middle' })}${ng(470, 60)}
-    ${arrow(484, 144, 150, 104, { c: 'g' })}${t(320, 148, 'Gratuitous ARP で知らせる', { size: 12, fill: C.green, anchor: 'middle' })}
-    ${note(20, 196, 680, ['GW を入れ替えると、PC の ARP キャッシュ（数分〜4 時間）に古い MAC が残ります。', '新 GW から Gratuitous ARP を出す・仮想 MAC（HSRP）を引き継ぐ・PC 側で arp -d、などで対処します。'])}`, 'キャッシュに残る古い情報');
+  const arpc = (() => {
+    const P = panels(3, { y: 4, h: 250, heads: ['① 入替前', '② 入替直後', '③ GARP を受けた後'], tones: ['k', 'r', 'g'] });
+    let s = P.s;
+    P.xs.forEach((x, i) => {
+      const pc = x + 40, gw = x + 158, O = 66, N = 152;
+      s += dev(pc, 126, 'pc', 'PC') + dev(gw, O, 'l3', '旧 GW', { sub: i === 0 ? '旧 MAC' : '撤去' });
+      if (i > 0) s += dev(gw, N, 'l3', '新 GW', { sub: '新 MAC' }) + ng(gw, O);
+      if (i === 0) s += arrow(pc + 26, 116, gw - 36, O, { c: 'g', w: 2.5 });
+      if (i === 1) s += arrow(pc + 26, 116, gw - 36, O + 4, { c: 'r', w: 2, dash: true }) + t(pc + 40, 72, '旧 MAC 宛て', { size: 11, fill: C.red, bold: true, anchor: 'middle' });
+      if (i === 2) s += arrow(gw - 36, N - 6, pc + 26, 130, { c: 'p', dash: true }) + t(x + 76, 166, 'GARP', { size: 11, fill: C.purple, bold: true, anchor: 'middle' }) + arrow(pc + 26, 140, gw - 36, N + 6, { c: 'g', w: 2.5 });
+      s += box(x + 10, 212, P.w - 20, 26, 'ARP: 10.1.10.1 = ' + (i === 2 ? '新 MAC' : '旧 MAC'), { c: ['k', 'r', 'g'][i], size: 11, bold: true });
+    });
+    return svg(720, 320, s + note(20, 266, 680, ['GW を入れ替えると、PC の ARP キャッシュ（数分〜4 時間）に古い MAC が残り、②の間は通信できません。', '新 GW から Gratuitous ARP を出す・仮想 MAC（HSRP）を引き継ぐ・PC 側で arp -d、などで対処します。']), 'キャッシュに残る古い情報');
+  })();
 
   // ---------------------------------------------------------------- DC・クラウド
   const leaf = svg(720, 290, `

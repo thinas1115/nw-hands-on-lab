@@ -1,6 +1,6 @@
 // 教材: L2 スイッチング
 (function () {
-  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, C } = NW.K;
+  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, C } = NW.K;
   const VC = { 10: 'b', 20: 'g', 30: 'a', 99: 'k' };
   // スイッチの前面（ポートの色 = VLAN）。ports = [[番号, vlan], ...]
   const front = (x, y, ports, o = {}) => `<rect x="${x}" y="${y}" width="${o.w || ports.length * 46 + 20}" height="50" rx="5" fill="#334155"/>` + (o.name ? t(x + 10, y - 6, o.name, { bold: true }) : '')
@@ -53,15 +53,26 @@
     ${arrow(140, 126, 440, 126, { c: 'a', label: 'VLAN 30', ly: -6 })}${ng(462, 132)}${t(480, 130, 'SW2 が受け取らない', { size: 12, fill: C.red, bold: true })}
     ${note(20, 164, 680, ['許可 VLAN（allowed vlan）は、トランク上を通してよい VLAN のリストです。', '両端のリストに入っている VLAN だけが通ります。片側に足し忘れると、その VLAN だけ通信できません。', '!ポートは up / up のままなので、ランプやリンク状態では気付けません。'])}`, '許可 VLAN — 両端で一致している VLAN だけ通る');
 
-  const addcmd = svg(720, 300, `
-    ${t(20, 14, '例: VLAN 10,20 を許可しているトランクに VLAN 30 を足したい', { bold: true })}
-    ${box(20, 30, 330, 160, null, { c: 'r' })}${t(36, 54, '✕ 危険な書き方', { bold: true, fill: C.red })}
-    ${term(36, 66, 298, ['switchport trunk allowed vlan 30'])}
-    ${t(36, 120, ['→ リストが「30 だけ」に置き換わる', '→ VLAN 10,20 が一斉に切れる'], { size: 12, fill: C.red, bold: true })}
-    ${box(370, 30, 330, 160, null, { c: 'g' })}${t(386, 54, '✓ 正しい書き方', { bold: true, fill: C.green })}
-    ${term(386, 66, 298, ['switchport trunk allowed vlan add 30'])}
-    ${t(386, 120, ['→ 今のリストに 30 を足す', '→ 10,20,30 になる'], { size: 12, fill: C.green, bold: true })}
-    ${note(20, 206, 680, ['外すときは remove を使います（switchport trunk allowed vlan remove 30）。', '作業前に show interfaces trunk で今のリストを記録し、作業後に同じコマンドで比べます。'])}`, '許可 VLAN を変えるときの書き方');
+  const addcmd = (() => {
+    const VC = { 10: 'b', 20: 'g', 30: 'p' };
+    // トランクの絵: 両端のスイッチと、通る VLAN の線（cut は切れた VLAN）
+    const trunk = (x, y, w, ok, cut = []) => {
+      let s = box(x, y, 34, 16 + 20 * (ok.length + cut.length), 'SW1', { c: 'k', size: 10, bold: true }) + box(x + w - 34, y, 34, 16 + 20 * (ok.length + cut.length), 'SW2', { c: 'k', size: 10, bold: true });
+      [...ok, ...cut].forEach((v, k) => {
+        const yy = y + 18 + k * 20, isCut = cut.includes(v);
+        s += isCut ? wire(x + 34, yy, x + w - 34, yy, { c: 'r', dash: true }) + t(x + w / 2, yy + 4, '✕ VLAN ' + v + ' 切断', { size: 10, anchor: 'middle', bold: true, fill: C.red }) : wire(x + 34, yy, x + w - 34, yy, { c: VC[v], w: 2.5 }) + t(x + w / 2, yy - 2, 'VLAN ' + v, { size: 10, anchor: 'middle', bold: true, fill: { b: C.blue, g: C.green, p: C.purple }[VC[v]] });
+      });
+      return s;
+    };
+    let s = t(20, 14, '例: VLAN 10,20 を許可しているトランクに VLAN 30 を足したい', { bold: true });
+    s += box(20, 30, 200, 236, null, { c: 'k' }) + t(32, 52, '作業前', { bold: true }) + trunk(32, 120, 176, [10, 20]);
+    s += t(32, 210, 'allowed vlan 10,20', { size: 11, mono: true });
+    s += `<path d="M226,148 l14,0" stroke="${C.gray}" stroke-width="2.5"/><path d="M240,88 l0,120" stroke="${C.gray}" stroke-width="2.5"/>`;
+    s += arrow(240, 88, 256, 88, { c: 'k' }) + arrow(240, 208, 256, 208, { c: 'k' });
+    s += box(262, 30, 438, 116, null, { c: 'r' }) + t(274, 50, '✕ switchport trunk allowed vlan 30', { bold: true, fill: C.red, mono: true, size: 12 }) + trunk(274, 62, 230, [30], [10, 20]) + t(516, 92, ['→ リストが「30 だけ」', '→ 10,20 が一斉に切れる'], { size: 11, fill: C.red, bold: true });
+    s += box(262, 154, 438, 116, null, { c: 'g' }) + t(274, 174, '✓ switchport trunk allowed vlan add 30', { bold: true, fill: C.green, mono: true, size: 12 }) + trunk(274, 186, 230, [10, 20, 30]) + t(516, 216, ['→ 今のリストに 30 を足す', '→ 10,20,30 になる'], { size: 11, fill: C.green, bold: true });
+    return svg(720, 340, s + note(20, 282, 680, ['外すときは remove を使います（switchport trunk allowed vlan remove 30）。', '作業前に show interfaces trunk で今のリストを記録し、作業後に同じコマンドで比べます。']), '許可 VLAN を変えるときの書き方');
+  })();
 
   const native = svg(720, 260, `
     ${dev(90, 60, 'switch', 'SW1', { sub: 'native vlan 1' })}${dev(630, 60, 'switch', 'SW2', { sub: 'native vlan 99' })}
@@ -71,13 +82,27 @@
     ${note(20, 136, 680, ['ネイティブ VLAN は「トランク上でタグを付けずに送る VLAN」です。', '両端で番号が違うと、別の VLAN にフレームが混ざります（CDP がミスマッチを警告します）。', '運用では両端を同じ、使っていない番号にそろえます。'])}`, 'ネイティブ VLAN — 両端でそろえる');
 
   // ---------------------------------------------------------------- MAC / ARP
-  const mac = svg(720, 350, `
-    ${dev(360, 50, 'switch', 'SW1')}
-    ${dev(160, 150, 'pc', 'PC-A', { sub: 'MAC aaaa / Gi0/1' })}${dev(360, 150, 'pc', 'PC-B', { sub: 'MAC bbbb / Gi0/2' })}${dev(560, 150, 'pc', 'PC-C', { sub: 'MAC cccc / Gi0/3' })}
-    ${wire(360, 128, 360, 90)}${wire(548, 130, 394, 58)}
-    ${arrow(170, 120, 326, 58, { c: 'b', w: 2.5, label: '① A → B', lx: -40, ly: 0 })}
-    ${table(20, 210, [160, 160], [['MAC アドレス', 'ポート'], ['aaaa', 'Gi0/1  ← ① で覚えた']], { rh: 26, hl: (i) => i === 1 ? 'b' : null })}
-    ${note(360, 210, 340, ['① 受けたフレームの送信元 MAC を、', '　受けたポートと一緒に覚える（学習）', '② 宛先 bbbb を知らないので、全ポートへ', '　コピーして送る（フラッディング）', '③ B が返事をすると bbbb も覚え、以後は', '　そのポートにだけ送る（転送）'])}`, 'MAC アドレステーブル — 送信元を覚え、宛先で振り分ける');
+  const mac = (() => {
+    const P = panels(3, { y: 4, h: 300, heads: ['① A → B を受けた', '② B の場所を知らない', '③ B が返事をした'], tones: ['b', 'a', 'g'] });
+    let s = P.s;
+    P.xs.forEach((x, i) => {
+      const S = x + P.w / 2, X = [x + 38, S, x + P.w - 38], Y = 170, top = 92, bot = Y - 26;
+      s += dev(S, 58, 'switch', 'SW1');
+      ['A', 'B', 'C'].forEach((n, k) => { s += dev(X[k], Y, 'pc', n + ' ' + n.toLowerCase().repeat(4), { sub: 'Gi0/' + (k + 1) }); });
+      const p = k => [S + (X[k] - S) * 0.15, top, X[k], bot];
+      [0, 1, 2].forEach(k => { const [a, b, c, d] = p(k); s += wire(a, b, c, d); });
+      // 通信の向きは線の右側に平行な矢印で示す
+      const go = (k, up, c, dash) => { const [a, b, cc, d] = p(k), dx = k === 1 ? 12 : 10, dy = k === 0 ? 6 : k === 2 ? -6 : 0; return up ? arrow(cc + dx, d - 4 + dy, a + dx, b + 8 + dy, { c, w: 2.5, dash }) : arrow(a + dx, b + 8 + dy, cc + dx, d - 4 + dy, { c, w: 2.5, dash }); };
+      if (i === 0) s += go(0, true, 'b');
+      if (i === 1) s += go(1, false, 'a', true) + go(2, false, 'a', true);
+      if (i === 2) s += go(1, true, 'g') + go(0, false, 'g');
+      s += t(S, 236, ['送信元 aaaa を Gi0/1 で覚える', '全ポートへコピー（フラッディング）', 'bbbb も覚え、以後は 1 本に送る'][i], { size: 11, anchor: 'middle', bold: true, fill: [C.blue, C.amber, C.green][i] });
+      const rows = [['MAC', 'ポート'], ['aaaa', 'Gi0/1']];
+      if (i === 2) rows.push(['bbbb', 'Gi0/2']);
+      s += table(x + 12, 246, [70, P.w - 94], rows, { rh: 18, size: 11, hl: (r) => (i === 0 && r === 1) || (i === 2 && r === 2) ? 'b' : null });
+    });
+    return svg(720, 310, s, 'MAC アドレステーブル — 送信元を覚え、宛先で振り分ける');
+  })();
 
   const arp = svg(720, 290, `
     ${seq([['PC-A 10.1.1.10', 120, 'b'], ['スイッチ', 360, 'g'], ['GW 10.1.1.1', 600, 'a']], [
@@ -111,14 +136,23 @@
     ${t(360, 130, ['ブロードキャストが', '回り続け、増え続ける'], { anchor: 'middle', bold: true, fill: C.red })}
     ${note(20, 238, 680, ['冗長のために輪（ループ）を作ると、ブロードキャストが永遠に回ります（ブロードキャストストーム）。'], 'r')}`, 'STP がないとどうなるか');
 
-  const roles = svg(720, 340, `
-    ${dev(360, 40, 'switch', 'SW1')}${t(400, 36, 'ルートブリッジ（priority 4096）', { size: 12, bold: true, fill: C.blue })}
-    ${dev(170, 210, 'switch', 'SW2', { sub: 'priority 32768' })}${dev(550, 210, 'switch', 'SW3', { sub: 'priority 32768' })}
-    ${wire(334, 58, 196, 192, { w: 2.5, c: 'g' })}${wire(386, 58, 524, 192, { w: 2.5, c: 'g' })}${wire(206, 210, 514, 210, { w: 2.5, c: 'k', dash: true })}
-    ${box(296, 86, 26, 18, 'D', { c: 'g', size: 10, bold: true })}${box(398, 86, 26, 18, 'D', { c: 'g', size: 10, bold: true })}
-    ${box(206, 160, 26, 18, 'R', { c: 'b', size: 10, bold: true })}${box(488, 160, 26, 18, 'R', { c: 'b', size: 10, bold: true })}
-    ${box(222, 186, 26, 18, 'D', { c: 'g', size: 10, bold: true })}${box(474, 186, 26, 18, 'A', { c: 'r', size: 10, bold: true })}${t(440, 200, 'ブロック', { size: 11, anchor: 'end', fill: C.red, bold: true })}
-    ${note(20, 266, 680, ['R = ルートポート（ルートへの一番近い出口）　D = 指定ポート（その線の代表、転送する）', 'A = 代替ポート（ブロック。予備として待機し、障害時に転送へ切り替わる）', 'ルートブリッジは priority（同じなら MAC アドレス）が一番小さいスイッチが選ばれます。'])}`, 'ルートブリッジとポートの役割');
+  const roles = (() => {
+    const P = panels(2, { y: 4, h: 250, heads: ['① 平常', '② SW1–SW3 間が切れた後'], tones: ['k', 'r'] });
+    const tag = (x, y, l, c) => box(x - 13, y - 9, 26, 18, l, { c, size: 10, bold: true });
+    let s = P.s;
+    P.xs.forEach((x, i) => {
+      const T = [x + 163, 66], L = [x + 62, 186], R = [x + 264, 186];
+      s += dev(T[0], T[1], 'switch', 'SW1', { sub: 'ルート 4096' }) + dev(L[0], L[1], 'switch', 'SW2', { sub: '32768' }) + dev(R[0], R[1], 'switch', 'SW3', { sub: '32768' });
+      s += wire(T[0] - 26, 82, L[0] + 18, 168, { w: 2.5, c: 'g' });
+      s += i === 0 ? wire(T[0] + 26, 82, R[0] - 18, 168, { w: 2.5, c: 'g' }) : wire(T[0] + 26, 82, R[0] - 18, 168, { w: 2, c: 'r', dash: true }) + ng(T[0] + 50, 124);
+      s += wire(L[0] + 36, 186, R[0] - 36, 186, i === 0 ? { w: 2.5, c: 'k', dash: true } : { w: 2.5, c: 'g' });
+      s += tag(T[0] - 44, 96, 'D', 'g') + tag(L[0] + 4, 150, 'R', 'b') + tag(L[0] + 52, 172, 'D', 'g');
+      if (i === 0) s += tag(T[0] + 44, 96, 'D', 'g') + tag(R[0] - 4, 150, 'R', 'b') + tag(R[0] - 52, 172, 'A', 'r') + t(x + 163, 204, 'ブロック', { size: 11, anchor: 'middle', fill: C.red, bold: true });
+      else s += tag(R[0] - 52, 172, 'R', 'b') + t(x + 163, 204, 'A → R になり転送を始める', { size: 11, anchor: 'middle', fill: C.green, bold: true });
+      s += t(x + 163, 238, ['SW3 は直接 SW1 へ', 'SW3 は SW2 経由で SW1 へ'][i], { size: 11, anchor: 'middle', bold: true, fill: [C.ink, C.green][i] });
+    });
+    return svg(720, 340, s + note(20, 266, 680, ['R = ルートポート（ルートへの一番近い出口）　D = 指定ポート（その線の代表、転送する）', 'A = 代替ポート（ブロック。予備として待機し、障害時に転送へ切り替わる）', 'ルートブリッジは priority（同じなら MAC アドレス）が一番小さいスイッチが選ばれます。']), 'ルートブリッジとポートの役割');
+  })();
 
   const rootdesign = svg(720, 300, `
     ${t(180, 14, '✕ 設計しないと…', { bold: true, fill: C.red, anchor: 'middle' })}${t(540, 14, '✓ コアをルートに固定', { bold: true, fill: C.green, anchor: 'middle' })}
@@ -176,13 +210,24 @@
     ${note(20, 168, 680, ['(s) や (I) のメンバがあると、帯域と冗長が足りない状態です。リンクは up なので気付きにくく、', '監視で「メンバ数」を見ておくのが大切です。外れた原因は、速度・VLAN・mode の違いを両端で比べます。'])}`, 'show etherchannel summary の見方');
 
   // ---------------------------------------------------------------- L2 セキュリティ
-  const portsec = svg(720, 280, `
-    ${dev(360, 40, 'switch', 'ACC1')}${t(400, 30, 'Gi0/5: port-security（最大 1 台）', { size: 11, fill: C.sub })}
-    ${box(400, 44, 150, 26, 'Gi0/5 err-disabled', { c: 'r', bold: true, size: 11 })}
-    ${dev(360, 140, 'switch', '小型ハブ')}${dev(200, 200, 'pc', 'PC（登録済み）')}${dev(520, 200, 'pc', '持ち込み PC')}
-    ${wire(360, 80, 360, 126)}${wire(328, 148, 222, 186)}${wire(392, 148, 498, 186)}
-    ${t(440, 120, '2 台目の MAC → 違反', { size: 12, fill: C.red, bold: true })}
-    ${note(20, 244, 680, ['登録した数より多い MAC が来るとポートを止めます。戻すには原因を取り除いてから shutdown → no shutdown。'])}`, 'ポートセキュリティ — 決めた台数以外をつながせない');
+  const portsec = (() => {
+    const P = panels(2, { y: 4, h: 240, heads: ['① 登録済みの PC だけ', '② ハブで PC を持ち込んだ'], tones: ['g', 'r'] });
+    let s = P.s;
+    P.xs.forEach((x, i) => {
+      const C0 = x + 163;
+      s += dev(C0, 62, 'switch', 'ACC1', { sub: 'Gi0/5: 最大 1 台' });
+      if (i === 0) {
+        s += dev(C0, 186, 'pc', 'PC（登録済み）') + wire(C0, 112, C0, 162, { c: 'g', w: 2.5 });
+        s += box(C0 + 20, 126, 110, 22, 'Gi0/5 up', { c: 'g', size: 11, bold: true });
+      } else {
+        s += dev(C0, 152, 'switch', '小型ハブ') + dev(x + 70, 200, 'pc', 'PC（登録済み）') + dev(x + 256, 200, 'pc', '持ち込み PC');
+        s += wire(C0, 112, C0, 136, { c: 'r', dash: true }) + ng(C0 - 14, 124) + wire(C0 - 32, 162, x + 92, 184) + wire(C0 + 32, 162, x + 234, 184);
+        s += box(C0 + 20, 114, 130, 22, 'Gi0/5 err-disabled', { c: 'r', size: 11, bold: true });
+        s += t(x + 256, 166, '2 台目の MAC', { size: 11, anchor: 'middle', fill: C.red, bold: true });
+      }
+    });
+    return svg(720, 310, s + note(20, 256, 680, ['!2 台目の MAC が来た時点でポートごと止まり、登録済みの PC も通信できなくなります。', '戻すには原因を取り除いてから shutdown → no shutdown。']), 'ポートセキュリティ — 決めた台数以外をつながせない');
+  })();
 
   const snoop = svg(720, 300, `
     ${dev(360, 40, 'switch', 'ACC1', { sub: 'DHCP Snooping 有効' })}
@@ -230,8 +275,22 @@
     <ellipse cx="540" cy="166" rx="40" ry="12" fill="none" stroke="${C.purple}" stroke-width="2"/>${t(590, 160, 'Po1', { bold: true, fill: C.purple })}
     ${t(540, 260, ['別々の 2 台に 1 つの LAG を張る', '両方の線で転送、STP のブロックなし'], { anchor: 'middle', size: 12 })}`, 'MC-LAG — 2 台にまたがる LAG');
 
-  const split = svg(720, 260, `
-    ${steps([[1, 'ピアリンク（2 台の間の太い線）', '設定と MAC テーブルを同期する。切れると片方がポートを止める'], [2, 'キープアライブ（管理線など別経路）', '相手が生きているかを確認。ピアリンクだけ切れたのか、相手が落ちたのかを見分ける'], [3, '両方切れると…', '!お互いに「相手が落ちた」と判断して両方が主役になる（スプリットブレイン）', 'r'], [4, '対策', 'ピアリンクは別々のラインカードの 2 本以上、キープアライブは別の経路で']])}`, 'MC-LAG の 2 本の大事な線');
+  const split = (() => {
+    const P = panels(3, { y: 4, h: 226, heads: ['① 平常', '② ピアリンクだけ切れた', '③ 両方切れた'], tones: ['k', 'a', 'r'] });
+    let s = P.s;
+    P.xs.forEach((x, i) => {
+      const A = x + 50, B = x + 158, Y = 70, S = x + P.w / 2;
+      s += dev(A, Y, 'l3', 'CORE1', { sub: i === 1 ? '主' : '' }) + dev(B, Y, 'l3', 'CORE2', { sub: i === 1 ? '従: ポート停止' : '' }) + dev(S, 166, 'switch', 'ACC');
+      // ピアリンク（太い紫）とキープアライブ（細い点線、上を通る別経路）
+      s += i === 0 ? wire(A + 30, Y - 4, B - 30, Y - 4, { c: 'p', w: 3 }) : wire(A + 30, Y - 4, B - 30, Y - 4, { c: 'r', dash: true }) + ng(S, Y - 4);
+      s += i === 2 ? wire(A, 54, B, 54, { c: 'r', dash: true, via: [[A, 44], [B, 44]] }) + ng(S, 44) : wire(A, 54, B, 54, { c: 'k', dash: true, via: [[A, 44], [B, 44]] });
+      s += wire(A + 6, 120, S - 12, 150, { c: 'g', w: 2.5 });
+      s += i === 1 ? wire(B - 6, 120, S + 12, 150, { c: 'r', dash: true }) : wire(B - 6, 120, S + 12, 150, { c: 'g', w: 2.5 });
+      s += t(S, 220, ['両方の線で転送', '相手は生きている → 片方だけ止める', '!両方が「主」に（スプリットブレイン）'][i], { size: 11, anchor: 'middle', bold: true, fill: [C.ink, C.amber, C.red][i] });
+    });
+    s += t(20 + 8, 252, '紫の太線 = ピアリンク（設定と MAC を同期）　点線 = キープアライブ（管理線など別経路で相手の生死を確認）', { size: 11, fill: C.sub });
+    return svg(720, 300, s + note(20, 262, 680, ['対策: ピアリンクは別々のラインカードの 2 本以上、キープアライブはピアリンクと別の経路で通す。']), 'MC-LAG の 2 本の大事な線');
+  })();
 
   NW.addLearn({
     'l2-vlan': {
