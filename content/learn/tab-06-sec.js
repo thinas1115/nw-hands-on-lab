@@ -1,7 +1,7 @@
 // 教材の役割タブ（仕組み・構築・設計）: セキュリティ
 // 表 1 枚に説明を詰めず、構成図・処理の流れ・前後のコマ・計算の図に分けて、図ごとに説明を付ける
 (function () {
-  const { svg, t, box, arrow, wire, side, dev, note, noteH, term, termH, panels, zone, num, ng, ok, C } = NW.K;
+  const { svg, t, box, arrow, wire, side, dev, note, noteH, term, termH, panels, zone, num, ng, ok, seq, bits, pkt, C } = NW.K;
 
   // パケットのヘッダの札。rows = [[項目, 値, 色?], ...]。色を付けた行は書き換わった値
   const chip = (x, y, w, rows, o = {}) => {
@@ -457,7 +457,417 @@
     return svg(720, P.ys[2] + P.h + 8, s, 'FW の冗長化方式');
   })();
 
+  // ================================================================ sec-vpn
+  // --- 仕組み 1: IKEv2 の 4 メッセージ
+  const ikeMsgs = (() => {
+    const s = seq([['拠点ルータ BR1', 130], ['本社ルータ HQ', 590]], [
+      ['拠点ルータ BR1', '本社ルータ HQ', '① IKE_SA_INIT 要求: 暗号方式の候補・DH の公開値・Nonce', 'b'],
+      ['本社ルータ HQ', '拠点ルータ BR1', '② IKE_SA_INIT 応答: 選んだ方式・DH の公開値・Nonce', 'b'],
+      ['拠点ルータ BR1', '拠点ルータ BR1', '両側が DH から同じ鍵を計算 → ここから先は暗号化', 'k'],
+      ['拠点ルータ BR1', '本社ルータ HQ', '③ IKE_AUTH 要求: ID・認証データ・IPsec SA の候補・暗号化する範囲', 'g'],
+      ['本社ルータ HQ', '拠点ルータ BR1', '④ IKE_AUTH 応答: ID・認証データ・選んだ IPsec SA・範囲', 'g'],
+    ], { y: 4, gap: 34 });
+    return svg(720, 4 + 30 + 5 * 34 + 14, s, 'IKEv2: 4 メッセージで最初の IPsec SA までできる');
+  })();
+
+  // --- 仕組み 1 の 2 枚目: できあがる SA
+  const ikeSas = (() => {
+    let s = '';
+    s += dev(70, 110, 'router', 'BR1', { sub: '203.0.113.2' }) + dev(650, 110, 'router', 'HQ', { sub: '198.51.100.1' });
+    s += box(120, 40, 480, 34, 'IKE SA（1 本・双方向）: 鍵の更新・死活確認（DPD）・SA の削除に使う', { c: 'b', size: 11.5 });
+    s += arrow(120, 110, 600, 110, { c: 'g' }) + t(360, 102, 'IPsec SA（BR1 → HQ）SPI 0x1A2B3C4D', { size: 11.5, anchor: 'middle', fill: C.green, bold: true });
+    s += arrow(600, 140, 120, 140, { c: 'g' }) + t(360, 160, 'IPsec SA（HQ → BR1）SPI 0x5E6F7A8B', { size: 11.5, anchor: 'middle', fill: C.green, bold: true });
+    s += t(20, 196, 'IPsec SA は向きごとに 1 本ずつ。受け側は ESP ヘッダの SPI で、どの SA の鍵で復号するかを決める', { size: 11, fill: C.sub });
+    return svg(720, 206, s, 'IKEv2 の後にできる SA');
+  })();
+
+  // --- 仕組み 1 の 3 枚目: 途中に NAT があるとき（NAT-T）
+  const ikeNatT = (() => {
+    const P = panels(2, { dir: 'v', arrow: false, y: 4, h: 140, heads: ['途中に NAT が無い: IKE は UDP 500、データは ESP（プロトコル番号 50）', '途中に NAT がある: IKE_AUTH から UDP 4500 に移り、ESP も UDP 4500 に入れて送る'], tones: ['k', 'a'] });
+    let s = P.s;
+    [0, 1].forEach(i => {
+      const y = P.ys[i] + 86;
+      s += dev(60, y, 'router', 'BR1') + dev(660, y, 'router', 'HQ') + wire(90, y, 630, y);
+      if (i) { s += dev(250, y, 'router', 'NAT') + t(250, y - 28, 'ポートを書き換える', { size: 11, fill: C.amber, anchor: 'middle' }); }
+      s += box(380, y - 40, 200, 24, i ? 'UDP 4500 ＋ ESP' : 'IP ＋ ESP（ポートなし）', { c: i ? 'a' : 'k', size: 11 });
+    });
+    s += t(20, P.ys[1] + P.h + 24, 'ESP にはポート番号が無いので、PAT の装置は変換できない。UDP に入れると、ポートで変換できる', { size: 11, fill: C.sub });
+    return svg(720, P.ys[1] + P.h + 34, s, 'NAT 越えの IPsec（NAT-T）');
+  })();
+
+  // --- 運用: どこで止まったか
+  const ikeStop = (() => {
+    let s = '';
+    const X = [90, 270, 450, 630], M = [['IKE_SA_INIT', '要求 / 応答'], ['（暗号化の開始）', ''], ['IKE_AUTH', '要求 / 応答'], ['IPsec SA', 'できる']];
+    M.forEach(([a, b], i) => { s += box(X[i] - 75, 20, 150, 44, b ? [a, b] : a, { c: i === 3 ? 'g' : 'b', size: 11.5, bold: true }); if (i < 3) s += arrow(X[i] + 77, 42, X[i + 1] - 77, 42, { c: 'k' }); });
+    const F = [[0, '応答が来ない', 'UDP 500 / 4500 の遮断、相手のアドレスの誤り'], [0, 'NO_PROPOSAL_CHOSEN', '暗号・完全性・DH グループが不一致'], [2, 'AUTHENTICATION_FAILED', '事前共有鍵・ID（アドレス・FQDN）が不一致'], [2, 'TS_UNACCEPTABLE', '暗号化する範囲が両端で一致しない']];
+    F.forEach(([k, n, why], i) => {
+      const y = 92 + i * 52, x = X[k];
+      s += (F.findIndex(f => f[0] === k) === i ? `<line x1="${x}" y1="66" x2="${x}" y2="${y - 6}" stroke="${C.red}" stroke-dasharray="3 3"/>` : '') + ng(x, y + 14);
+      s += t(x + 18, y + 8, n, { size: 12, bold: true, fill: C.red }) + t(x + 18, y + 26, why, { size: 11, fill: C.sub });
+    });
+    return svg(720, 92 + 4 * 52 + 6, s, 'どこで止まったか、何が返ってきたか');
+  })();
+  const ikeShow = (() => {
+    let s = term(20, 4, 680, ['#BR1# show crypto ikev2 sa', 'Tunnel-id Local              Remote             fvrf/ivrf   Status', '1         203.0.113.2/500  198.51.100.1/500   none/none   IN-NEG', '#BR1# show logging | include IKEV2', '!%IKEV2-5-RECV_CONNECTION_REQUEST ... ', '!%IKEV2-3-NEG_ABORT: Negotiation aborted due to ERROR: Auth exchange failed'], { size: 11.5 });
+    const y = termH(6) + 22;
+    s += t(20, y, 'IN-NEG のまま進まない = ネゴシエーション中で止まっている。READY になれば IKE SA はできている', { size: 11.5 });
+    s += t(20, y + 22, 'ログの Auth exchange failed → 止まったのは IKE_AUTH。鍵か ID を両端で突き合わせる', { size: 11.5 });
+    return svg(720, y + 32, s, '止まった段階を show とログで見る');
+  })();
+
+  // --- 仕組み 2: ESP の形式（ビット配置）と、増えるバイト数
+  const espFmt = (() => {
+    let s = bits(24, [
+      [['SPI（どの IPsec SA か）', 32, 'b']],
+      [['シーケンス番号（再送攻撃の検出）', 32, 'b']],
+      [['IV（暗号方式で長さが決まる）', 32]],
+      [['元の IP パケット（暗号化）', 32, 'g']],
+      [['パディング', 16, 'g'], ['Pad Length', 8, 'g'], ['Next Header', 8, 'g']],
+      [['ICV（完全性チェック値）', 32]],
+    ]);
+    s += t(700, 24 + 6 * 30 + 18, '緑 = 暗号化される部分', { size: 11, fill: C.green, anchor: 'end' });
+    return svg(720, 24 + 6 * 30 + 28, s, 'ESP のパケット形式（トンネルモード）');
+  })();
+  const espSize = (() => {
+    let s = '';
+    const sc = 0.4, bar = (y, parts) => { let x = 20; parts.forEach(([l, n, c]) => { const w = n * sc; s += box(x, y, w, 30, w > 60 ? l : '', { c, r: 0, size: 11 }); x += w; }); return x; };
+    s += t(20, 16, '元のパケット 1,500 バイト', { size: 12, bold: true });
+    bar(24, [['IP 20 ＋ TCP 20 ＋ データ 1,460', 1500, 'w']]);
+    s += t(20, 82, 'ESP で包むと（AES-CBC・SHA の例）', { size: 12, bold: true });
+    const e = bar(90, [['新 IP 20', 20, 'k'], ['ESP 8', 8, 'b'], ['IV 16', 16, 'k'], ['元のパケット 1,500', 1500, 'g'], ['', 18, 'g'], ['ICV 12', 12, 'k']]);
+    s += t(e + 8, 110, '≒ 1,574', { size: 12, bold: true, fill: C.red }) + t(20, 140, '↑ 先頭: 新 IP 20 ＋ ESP 8 ＋ IV 16', { size: 11, fill: C.sub }) + t(e, 140, '末尾: パディング・ICV 12 ↑', { size: 11, fill: C.sub, anchor: 'end' }).replace('y="140"', 'y="158"');
+    s += `<line x1="${20 + 1500 * sc}" y1="66" x2="${20 + 1500 * sc}" y2="130" stroke="${C.red}" stroke-dasharray="4 3"/>` + t(20 + 1500 * sc, 146, 'MTU 1500', { size: 11, fill: C.red, anchor: 'middle' });
+    s += t(20, 176, ['1,500 を超えるので断片化される（DF ビットが立っていれば廃棄）。', 'トンネル IF の MTU を 1400、TCP の MSS を 1360 にして、元のパケットを最初から小さくしておく'], { size: 11, fill: C.sub, lh: 18 });
+    return svg(720, 210, s, '暗号化で増えるバイト数と MTU');
+  })();
+
+  // --- 設計: 拠点間 VPN の方式
+  const vpnKinds = (() => {
+    const P = panels(4, { dir: 'v', arrow: false, y: 4, h: 150, heads: ['ポリシーベース: ACL に一致した通信を暗号化する', 'ルートベース（VTI）: トンネル IF を作り、ルーティングで通す通信を決める', 'DMVPN: ハブとスポーク。スポーク間は必要なときに直接トンネルを作る', 'SD-WAN: コントローラが設定と経路を配り、アプリごとに回線を選ぶ'], tones: ['k', 'b', 'p', 't'] });
+    let s = P.s;
+    let y = P.ys[0] + 72;
+    s += dev(80, y, 'router', 'BR1') + dev(640, y, 'router', 'HQ') + wire(110, y, 610, y, { dash: true });
+    s += box(210, y - 42, 300, 26, 'crypto ACL: 10.2.0.0/16 → 10.0.0.0/8', { c: 'k', size: 11 });
+    s += t(360, y + 24, '範囲を変えるたびに両端の ACL を直す', { size: 11, fill: C.sub, anchor: 'middle' });
+    y = P.ys[1] + 72;
+    s += dev(80, y, 'router', 'BR1') + dev(640, y, 'router', 'HQ') + `<rect x="110" y="${y - 8}" width="500" height="16" rx="8" fill="${C.blueL}" stroke="${C.blue}"/>` + t(360, y + 4, 'Tunnel0（IPsec で保護）', { size: 11, anchor: 'middle', fill: C.blue, halo: false });
+    s += t(360, y - 22, 'OSPF / BGP をトンネル上で流す → 通す通信は経路で決まる', { size: 11, fill: C.sub, anchor: 'middle' });
+    y = P.ys[2] + 40;
+    s += dev(360, y + 14, 'router', 'HUB') + dev(150, y + 78, 'router', 'SP1') + dev(570, y + 78, 'router', 'SP2');
+    s += wire(332, y + 22, 178, y + 70) + wire(388, y + 22, 542, y + 70) + wire(182, y + 82, 538, y + 82, { dash: true, c: 'p' });
+    s += t(360, y + 76, '必要なときだけ直接のトンネル', { size: 11, fill: C.purple, anchor: 'middle' });
+    y = P.ys[3] + 30;
+    s += box(310, y + 2, 100, 26, 'コントローラ', { c: 't', size: 11 }) + dev(150, y + 70, 'router', '拠点') + dev(570, y + 70, 'router', 'DC');
+    s += wire(180, y + 62, 540, y + 62, { c: 'b' }) + wire(180, y + 78, 540, y + 78, { c: 'a' });
+    s += t(360, y + 56, '閉域網', { size: 11, fill: C.blue, anchor: 'middle' }) + t(360, y + 94, 'インターネット', { size: 11, fill: C.amber, anchor: 'middle' });
+    s += `<line x1="330" y1="${y + 28}" x2="190" y2="${y + 52}" stroke="${C.teal}" stroke-dasharray="3 2"/><line x1="390" y1="${y + 28}" x2="530" y2="${y + 52}" stroke="${C.teal}" stroke-dasharray="3 2"/>`;
+    return svg(720, P.ys[3] + P.h + 8, s, '拠点間 VPN の方式');
+  })();
+
+  // ================================================================ sec-nac
+  // PC ─ スイッチ ─ RADIUS
+  const nacTopo = (y, o = {}) => dev(60, y, 'pc', 'PC', { sub: o.pc ?? '00:1b:21:3a:4f:10' }) + dev(330, y, 'switch', 'ACC-SW01', { sub: 'Gi1/0/5' }) + dev(640, y, 'server', 'RADIUS', { sub: '10.0.9.10' })
+    + wire(82, y, 298, y) + wire(362, y, 622, y);
+  // --- 仕組み 1: 2 つの区間で EAP の包み方が違う
+  const eapWrap = (() => {
+    let s = nacTopo(50);
+    s += t(190, 30, 'EAPOL', { size: 12, bold: true, fill: C.blue, anchor: 'middle' }) + t(490, 30, 'RADIUS（UDP 1812）', { size: 12, bold: true, fill: C.purple, anchor: 'middle' });
+    s += pkt(40, 120, [['宛先 01-80-C2-00-00-03', 170, 'k'], ['タイプ 0x888E', 100, 'k'], ['EAP', 60, 'g']], { size: 11 });
+    s += pkt(356, 160, [['IP / UDP 1812', 110, 'k'], ['Access-Request', 110, 'p'], ['EAP-Message 属性', 120, 'g']], { size: 11 });
+    s += t(40, 168, 'イーサネットのフレームに直接入れる（IP アドレスは不要）', { size: 11, fill: C.sub });
+    s += t(356, 208, 'EAP の中身はそのまま属性に入れて中継する', { size: 11, fill: C.sub });
+    s += `<line x1="${40 + 300}" y1="152" x2="${356 + 280}" y2="158" stroke="${C.green}" stroke-dasharray="4 3"/>`;
+    return svg(720, 218, s, 'EAP を運ぶ 2 つの区間');
+  })();
+  // --- 仕組み 1 の 2 枚目: 認証の前後でポートが通すもの
+  const nacPort = (() => {
+    const P = panels(2, { dir: 'v', y: 4, h: 140, heads: ['① 認証の前: ポートは EAPOL だけを通す', '② Access-Accept（VLAN 20）を受けた後: ポートを VLAN 20 に入れて全部通す'], tones: ['r', 'g'] });
+    let s = P.s;
+    let y = P.ys[0] + 74;
+    s += nacTopo(y, { pc: '' }) + side(82, y, 298, y, { off: -12, c: 'b' }) + t(190, y - 20, 'EAPOL → 通す', { size: 11, fill: C.blue, anchor: 'middle' });
+    s += side(82, y, 298, y, { off: 14, c: 'r', ng: true, trim: [10, 30] }) + t(150, y + 48, 'DHCP・ARP などは廃棄', { size: 11, fill: C.red, anchor: 'middle' });
+    y = P.ys[1] + 74;
+    s += nacTopo(y, { pc: '' }) + side(82, y, 298, y, { off: -12, c: 'g' }) + t(190, y - 20, 'DHCP・業務の通信', { size: 11, fill: C.green, anchor: 'middle' });
+    s += box(400, y + 14, 200, 24, 'Gi1/0/5: Authorized・VLAN 20', { c: 'g', size: 11 });
+    return svg(720, P.ys[1] + P.h + 8, s, '認証の前後でポートが通すもの');
+  })();
+  // --- 仕組み 1 の 3 枚目: やり取り（PEAP の例）
+  const eapSeq = (() => {
+    const s = seq([['PC', 90], ['ACC-SW01', 330], ['RADIUS', 600]], [
+      ['ACC-SW01', 'PC', 'EAP-Request / Identity（リンクアップで送る）', 'b'],
+      ['PC', 'ACC-SW01', 'EAP-Response / Identity: user01', 'b'],
+      ['ACC-SW01', 'RADIUS', 'Access-Request（EAP を格納）', 'p'],
+      ['RADIUS', 'ACC-SW01', 'Access-Challenge（PEAP 開始）', 'p'],
+      ['ACC-SW01', 'ACC-SW01', '⋮ TLS とパスワードの検証を数往復中継', 'k'],
+      ['RADIUS', 'ACC-SW01', 'Access-Accept（VLAN 20 の属性）', 'g'],
+      ['ACC-SW01', 'PC', 'EAP-Success', 'g'],
+    ], { y: 4, gap: 32 });
+    return svg(720, 4 + 30 + 7 * 32 + 14, s, '802.1X のやり取り（PEAP の例）');
+  })();
+
+  // --- 仕組み 2: Access-Request の属性はどこから来るか
+  const radReq = (() => {
+    let s = nacTopo(50, {});
+    const A = [['User-Name（1）', 'user01', 'PC が名乗った Identity'], ['Calling-Station-Id（31）', '00-1B-21-3A-4F-10', 'PC の MAC アドレス'], ['NAS-Port-Id（87）', 'GigabitEthernet1/0/5', '認証したスイッチのポート'], ['NAS-IP-Address（4）', '10.0.1.21', 'スイッチ自身のアドレス'], ['EAP-Message（79）', '（EAP の中身）', 'PC とのやり取りをそのまま']];
+    s += t(400, 122, 'Access-Request の属性', { size: 12, bold: true, fill: C.purple });
+    A.forEach(([n, v, from], i) => { const y = 132 + i * 30; s += box(400, y, 300, 26, null, { c: 'p', r: 3 }) + t(408, y + 18, n, { size: 11, bold: true, halo: false }) + t(692, y + 18, v, { size: 11, mono: true, anchor: 'end', halo: false }) + t(390, y + 18, from, { size: 11, fill: C.sub, anchor: 'end' }); });
+    s += t(20, 300, 'RADIUS はこれらの値でポリシー（どの VLAN に入れるか、認証方式は何か）を選ぶ', { size: 11, fill: C.sub });
+    return svg(720, 310, s, 'スイッチが RADIUS に送る属性');
+  })();
+  // --- 仕組み 2 の 2 枚目: 動的 VLAN は 3 つの属性がそろったときだけ
+  const radVlan = (() => {
+    const P = panels(2, { dir: 'v', arrow: false, y: 4, h: 136, heads: ['✓ Tunnel 系の 3 属性がそろっている → VLAN 20 に入る', '✕ Tunnel-Medium-Type が欠けている → 設定どおりの VLAN（10）のまま'], tones: ['g', 'r'] });
+    let s = P.s;
+    [0, 1].forEach(i => {
+      const y = P.ys[i] + 40;
+      const A = [['Tunnel-Type（64）', '13（VLAN）'], ['Tunnel-Medium-Type（65）', '6（802）'], ['Tunnel-Private-Group-ID（81）', '20']];
+      A.forEach(([n, v], k) => { const miss = i === 1 && k === 1; s += box(40, y + k * 30, 380, 26, null, { c: miss ? 'r' : 'g', r: 3, dash: miss }) + t(50, y + k * 30 + 18, n, { size: 11, bold: true, halo: false, fill: miss ? C.red : C.ink }) + t(410, y + k * 30 + 18, miss ? '（無い）' : v, { size: 11, mono: true, anchor: 'end', halo: false, fill: miss ? C.red : C.ink }); });
+      s += arrow(430, y + 40, 500, y + 40, { c: i ? 'r' : 'g' }) + box(510, y + 22, 180, 36, i ? 'Gi1/0/5: VLAN 10' : 'Gi1/0/5: VLAN 20', { c: i ? 'r' : 'g', size: 12, bold: true });
+    });
+    return svg(720, P.ys[1] + P.h + 8, s, 'Access-Accept で VLAN を割り当てる');
+  })();
+  // --- 仕組み 2 の 3 枚目: 共有鍵の不一致
+  const radKey = (() => {
+    let s = nacTopo(60);
+    s += side(362, 60, 622, 60, { off: -12, c: 'p' }) + t(490, 34, 'Access-Request', { size: 11, fill: C.purple, anchor: 'middle' });
+    s += side(622, 60, 362, 60, { off: -14, c: 'r', ng: true, trim: [10, 40] }) + t(500, 104, 'Message-Authenticator が合わない → 廃棄', { size: 11, fill: C.red, anchor: 'middle' });
+    s += term(20, 140, 680, ['#ACC-SW01# show radius statistics', '            Auth.', 'Requests:     12', '!Responses:     0', '!Timeouts:     12', '%RADIUS-4-RADIUS_DEAD: RADIUS server 10.0.9.10:1812 is not responding.'], { size: 11.5 });
+    s += t(20, 140 + termH(6) + 18, '!スイッチからは「応答が無い」と見える。RADIUS 側のログには鍵の不一致（Invalid Message-Authenticator）が出る', { size: 11.5 });
+    return svg(720, 140 + termH(6) + 28, s, 'スイッチと RADIUS の共有鍵が違うとき');
+  })();
+
+  // --- 設計: 端末の種類ごとに方式を決める
+  const nacPlan = (() => {
+    let s = '';
+    const L = [['pc', '社員の PC', 'EAP-TLS（証明書）', 'b', 'VLAN 20 業務'], ['phone', 'プリンタ・電話', 'MAB（MAC アドレス）', 'a', 'VLAN 30（ACL で宛先を絞る）'], ['pc', 'ゲスト', 'Web 認証', 'p', 'VLAN 90（インターネットだけ）']];
+    L.forEach(([k, n, m, c, v], i) => {
+      const y = 40 + i * 86;
+      s += dev(60, y + 10, k, n) + arrow(110, y + 10, 200, y + 10, { c: 'k' }) + box(206, y - 10, 200, 40, m, { c, size: 12, bold: true }) + arrow(410, y + 10, 470, y + 10, { c }) + box(476, y - 10, 224, 40, v, { c, size: 11.5 });
+    });
+    s += box(206, 286, 494, 34, '認証できなかった端末 → 隔離 VLAN（修復用のサーバだけ通す）', { c: 'r', size: 11.5 });
+    s += t(20, 342, 'MAC は偽装できるので、MAB の端末は通信できる宛先を ACL・VLAN で絞っておく', { size: 11, fill: C.sub });
+    return svg(720, 352, s, '端末の種類ごとの認証方式と、入れる VLAN');
+  })();
+  const peapRisk = (() => {
+    let s = '';
+    s += dev(70, 70, 'pc', 'PC', { sub: '証明書を検証しない設定' }) + dev(340, 70, 'ap', '偽の AP', { sub: '同じ SSID' }) + dev(620, 70, 'server', '攻撃者の RADIUS');
+    s += wire(92, 70, 316, 70) + wire(364, 70, 602, 70);
+    s += side(92, 70, 316, 70, { off: -12, c: 'r' }) + side(364, 70, 602, 70, { off: -12, c: 'r' });
+    s += t(470, 42, 'パスワードのハッシュ（MSCHAPv2）', { size: 11, fill: C.red, anchor: 'middle' });
+    s += t(20, 150, '!PEAP は、端末が RADIUS のサーバ証明書を検証して初めて安全。検証しないと、偽の AP にパスワードのハッシュを渡す', { size: 11.5 });
+    s += t(20, 170, 'サーバ証明書の検証と、接続してよいサーバ名を、端末の設定（グループポリシー・MDM）で配る', { size: 11, fill: C.sub });
+    return svg(720, 180, s, 'PEAP で証明書を検証しない端末');
+  })();
+
+  // ================================================================ sec-harden
+  // --- 仕組み 1: SSH の接続手順（段階でまとめる）
+  const sshFlow = (() => {
+    const s = seq([['クライアント', 130], ['R1', 590]], [
+      ['クライアント', 'R1', '① TCP 22 で接続、バージョン文字列 SSH-2.0-…', 'k'],
+      ['クライアント', 'R1', '② KEXINIT: 使える鍵交換・ホスト鍵・暗号・MAC の一覧（R1 も送る）', 'b'],
+      ['クライアント', 'R1', '③ 鍵交換の公開値', 'b'],
+      ['R1', 'クライアント', '③ ホスト鍵・公開値・署名', 'b'],
+      ['クライアント', 'クライアント', '→ ホスト鍵を known_hosts と照合し、署名を検証', 'a'],
+      ['クライアント', 'R1', '④ ここから暗号化。USERAUTH（パスワード / 公開鍵）', 'g'],
+      ['R1', 'クライアント', '④ USERAUTH_SUCCESS → シェルを開く', 'g'],
+    ], { y: 4, gap: 32 });
+    return svg(720, 4 + 30 + 7 * 32 + 14, s, 'SSH の接続手順');
+  })();
+  const sshHost = (() => {
+    const P = panels(2, { dir: 'v', arrow: false, y: 4, h: 134, heads: ['✓ R1 のホスト鍵が known_hosts と一致 → そのまま接続', '✕ 間に別の機器が入った（または R1 を交換した）→ ホスト鍵が違うと警告'], tones: ['g', 'r'] });
+    let s = P.s;
+    let y = P.ys[0] + 68;
+    s += dev(70, y, 'pc', 'クライアント') + dev(640, y, 'router', 'R1') + wire(92, y, 610, y) + box(250, y - 34, 220, 26, 'SHA256:Qm4x…（記録と一致）', { c: 'g', size: 11 });
+    y = P.ys[1] + 68;
+    s += dev(70, y, 'pc', 'クライアント') + dev(360, y, 'router', '別の機器') + dev(640, y, 'router', 'R1') + wire(92, y, 330, y) + wire(390, y, 610, y, { dash: true });
+    s += box(130, y + 14, 180, 26, 'SHA256:Zt9p…（違う）', { c: 'r', size: 11 });
+    return svg(720, P.ys[1] + P.h + 8, s, 'ホスト鍵の照合');
+  })();
+  // --- 運用: SSH が止まった段階
+  const sshStop = (() => {
+    let s = '';
+    const X = [90, 270, 450, 630], M = ['TCP 22 の接続', 'KEXINIT（方式の合意）', '鍵交換・ホスト鍵', 'ユーザ認証'];
+    M.forEach((a, i) => { s += box(X[i] - 80, 20, 160, 36, a, { c: 'b', size: 11.5, bold: true }); if (i < 3) s += arrow(X[i] + 82, 38, X[i + 1] - 82, 38, { c: 'k' }); });
+    const F = [[0, 'Connection refused / timed out', ['VTY の ACL、transport input に ssh が無い、', 'RSA 鍵が無く SSH が無効']], [1, 'no matching key exchange method', ['古い機器が diffie-hellman-group1-sha1', 'しか使えない']], [2, 'HOST IDENTIFICATION HAS CHANGED', ['機器の交換・鍵の作り直し、', 'またはなりすまし']], [3, 'Permission denied', ['パスワード誤り、AAA の拒否・', 'AAA サーバに届かない']]];
+    F.forEach(([k, n, why], i) => {
+      const x = X[k], y = 84 + (i % 2) * 70;
+      s += `<line x1="${x}" y1="58" x2="${x}" y2="${y - 4}" stroke="${C.red}" stroke-dasharray="3 3"/>` + ng(x, y + 12);
+      s += t(x - 80, y + 34, n, { size: 11, bold: true, fill: C.red }) + t(x - 80, y + 50, why, { size: 10.5, fill: C.sub, lh: 14 });
+    });
+    return svg(720, 236, s, 'SSH のエラーと止まった段階');
+  })();
+  // --- 仕組み 2: TACACS+ と RADIUS
+  const aaaEnc = (() => {
+    let s = '';
+    s += t(20, 18, 'TACACS+（TCP 49）', { size: 12, bold: true });
+    s += pkt(20, 26, [['ヘッダ 12', 120, 'k'], ['本体（ユーザ名・パスワード・コマンド）全体を暗号化', 560, 'g']], { size: 11 });
+    s += t(20, 90, 'RADIUS（UDP 1812 / 1813）', { size: 12, bold: true });
+    s += pkt(20, 98, [['ヘッダ 20', 120, 'k'], ['User-Name', 130, 'w'], ['User-Password', 130, 'g'], ['NAS-IP-Address', 150, 'w'], ['…', 150, 'w']], { size: 11 });
+    s += t(20, 152, '緑 = 隠れる部分。RADIUS で隠すのはパスワードの属性だけで、ユーザ名などは平文で読める', { size: 11, fill: C.sub });
+    return svg(720, 162, s, '暗号化される範囲');
+  })();
+  const aaaCmd = (() => {
+    const s = seq([['管理者', 90], ['R1', 330], ['TACACS+', 600]], [
+      ['管理者', 'R1', 'configure terminal', 'b'],
+      ['R1', 'TACACS+', '認可の要求: user01 が configure terminal', 'p'],
+      ['TACACS+', 'R1', '許可', 'g'],
+      ['管理者', 'R1', 'reload', 'b'],
+      ['R1', 'TACACS+', '認可の要求: user01 が reload', 'p'],
+      ['TACACS+', 'R1', '拒否 → R1 は実行しない', 'r'],
+      ['R1', 'TACACS+', 'アカウンティング: 誰がいつ何を入力したか', 'k', { dash: true }],
+    ], { y: 4, gap: 30 });
+    return svg(720, 4 + 30 + 7 * 30 + 14, s, 'TACACS+ はコマンドごとに認可できる');
+  })();
+  // --- 仕組み 3: SNMPv3
+  const snmpLv = (() => {
+    let s = '';
+    const R = [['noAuthNoPriv', 'ユーザ名だけ', 'w', 'w', '使わない'], ['authNoPriv', 'HMAC で改ざんを検出', 'g', 'w', '値は平文で読める'], ['authPriv', 'HMAC ＋ AES で暗号化', 'g', 'g', '通常はこれ']];
+    R.forEach(([n, d, a, p, use], i) => {
+      const y = 20 + i * 54;
+      s += t(20, y + 22, n, { size: 12, bold: true, mono: true }) + pkt(160, y, [['ヘッダ', 70, 'k'], ['認証パラメータ', 140, a], ['PDU（OID と値）', 200, p]], { size: 11 });
+      s += t(580, y + 14, d, { size: 11 }) + t(580, y + 30, use, { size: 11, fill: i === 2 ? C.green : C.sub, bold: i === 2 });
+    });
+    s += t(20, 186, '緑 = 守られている部分。v2c のコミュニティ名は平文で流れるので、読み取りでも v3 の authPriv を使う', { size: 11, fill: C.sub });
+    return svg(720, 196, s, 'SNMPv3 のセキュリティレベル');
+  })();
+  const snmpKey = (() => {
+    let s = '';
+    s += box(20, 30, 150, 34, 'パスワード', { c: 'k', size: 12 }) + box(20, 80, 150, 34, 'engineID（機器ごと）', { c: 'k', size: 12 });
+    s += arrow(172, 47, 250, 66, { c: 'k' }) + arrow(172, 97, 250, 78, { c: 'k' }) + box(256, 52, 120, 40, 'ハッシュ', { c: 'b', size: 12, bold: true }) + arrow(378, 72, 440, 72, { c: 'b' }) + box(446, 52, 250, 40, 'この機器専用の鍵', { c: 'g', size: 12, bold: true });
+    s += t(20, 146, 'engineID を変える（機器の交換・設定のし直し）と鍵が変わるので、SNMPv3 のユーザを作り直す', { size: 11, fill: C.sub });
+    s += t(20, 166, 'メッセージには送信側の起動回数と時刻が入っていて、150 秒より古いものは廃棄される（再送攻撃の対策）', { size: 11, fill: C.sub });
+    return svg(720, 176, s, 'SNMPv3 の鍵の作り方');
+  })();
+  // --- 構築: 基準を全台で確かめ続ける
+  const hardenLoop = (() => {
+    let s = '';
+    const B = [['基準', ['SSH v2 だけ・VTY の ACL', 'AAA・SNMPv3 authPriv', '不要なサービスの無効化']], ['全台の設定を取得', ['毎日、構成管理の', 'ツールで収集']], ['基準と突き合わせ', ['機器ごとに', '外れた項目を出す']], ['報告・修正', ['外れた機器を直す', '例外は理由と期限を記録']]];
+    B.forEach(([h, d], i) => { const x = 20 + i * 176; s += box(x, 20, 160, 30, h, { c: i === 0 ? 'b' : 'k', size: 12, bold: true }) + t(x + 8, 70, d, { size: 11, fill: C.sub, lh: 16 }); if (i < 3) s += arrow(x + 162, 35, x + 174, 35, { c: 'k' }); });
+    s += term(20, 130, 680, ['BR6-RT01   NG  line vty 0 4: transport input telnet ssh', 'BR6-RT01   NG  snmp-server community public RO', 'CORE-SW01  OK', 'ACC-SW07   例外  SSH v1 のみ（機種の制約、2027-03 更改予定）'], { size: 11.5 });
+    return svg(720, 130 + termH(4) + 8, s, '基準を全台で確かめ続ける');
+  })();
+
   NW.addLearnTab({
+    'sec-nac': {
+      mech: {
+        lead: '802.1X で PC・スイッチ・RADIUS の間を流れるメッセージと、RADIUS の属性。',
+        secs: [
+          { h: 'EAP のやり取り', parts: [
+            { fig: eapWrap, body: `<p>802.1X では、PC とスイッチの間と、スイッチと RADIUS の間で、EAP の運び方が違います。</p>
+              <ul><li><b>PC ⇔ スイッチ</b>: EAPOL。イーサネットのフレームに直接入れるので、PC はまだ IP アドレスを持っていなくてよい。</li>
+              <li><b>スイッチ ⇔ RADIUS</b>: RADIUS の EAP-Message 属性に入れる。</li></ul>
+              <p>スイッチは EAP の中身を解釈せずに中継します。そのため、EAP の方式（PEAP・EAP-TLS など）を変えても、スイッチの設定は変わりません。</p>` },
+            { fig: nacPort, body: `<p>認証が終わるまで、ポートは EAPOL 以外を通しません。DHCP も通らないので、認証に失敗した PC は 169.254.x.x のアドレスになります。</p>
+              <p>RADIUS が Access-Accept を返すと、ポートは Authorized になり、属性で指定された VLAN に入ります。</p>` },
+            { fig: eapSeq, body: `<p>PEAP では、PC と RADIUS の間で TLS のトンネルを作り、その中でパスワードを検証します。数往復するので、ログでは Access-Challenge が何回か続いた後に Accept か Reject が出ます。</p>`,
+              cfg: [['認証の状態を見る', ['show access-session interface Gi1/0/5 details', 'show radius statistics', 'debug radius authentication']]] },
+          ] },
+          { h: 'RADIUS の属性', parts: [
+            { fig: radReq, body: `<p>RADIUS のメッセージは属性の並びです。スイッチは PC から受けた Identity に、MAC アドレスやポートの情報を加えて送ります。RADIUS はこれらの値で、どのポリシーを当てるかを選びます。</p>` },
+            { fig: radVlan, body: `<p>VLAN を割り当てるには、Tunnel-Type・Tunnel-Medium-Type・Tunnel-Private-Group-ID の 3 つの属性がそろっている必要があります。1 つでも欠けると認証は成功するのに、ポートは設定どおりの VLAN のままです。</p>` },
+            { fig: radKey, body: `<p>スイッチと RADIUS の共有鍵が違うと、RADIUS は Message-Authenticator の検査で要求を廃棄します。スイッチからは応答が無いように見えるので、RADIUS 側のログで理由を確かめます。</p>` },
+          ] },
+        ],
+      },
+      design: {
+        lead: '端末の種類ごとに認証方式を選ぶ判断。',
+        secs: [
+          { h: '認証方式', parts: [
+            { fig: nacPlan, body: `<p>1 つの方式で全端末をそろえるのは難しいので、端末の種類ごとに方式と、入れる VLAN を決めます。</p>
+              <ul><li><b>EAP-TLS</b>: 端末の証明書で認証します。最も強いですが、証明書を配る仕組み（PKI・MDM）が要ります。</li>
+              <li><b>MAB</b>: 802.1X を使えないプリンタ・電話などに限ります。MAC は偽装できるので、通信できる範囲を絞ります。</li>
+              <li><b>Web 認証</b>: ゲスト向け。認証前でも DNS・DHCP を通す必要があります。</li></ul>
+              <p>認証できなかった端末をどう扱うか（隔離 VLAN に入れるか、ポートを閉じるか）も、方式と一緒に決めます。</p>` },
+            { fig: peapRisk, body: `<p>ID とパスワードで認証する PEAP（MSCHAPv2）は、端末が RADIUS のサーバ証明書を検証することが前提です。検証しない設定の端末は、同じ SSID の偽の AP に接続し、パスワードのハッシュを渡してしまいます。</p>` },
+          ] },
+        ],
+      },
+    },
+    'sec-harden': {
+      mech: {
+        lead: 'SSH の接続手順、TACACS+ と RADIUS の違い、SNMPv3 のセキュリティの仕組み。',
+        secs: [
+          { h: 'SSH の接続手順', parts: [
+            { fig: sshFlow, body: `<p>SSH は、① 接続 → ② 方式の合意 → ③ 鍵交換とホスト鍵の検証 → ④ ユーザ認証 の順に進みます。パスワードは暗号化が始まった後に送られます。</p>
+              <p>② では、クライアント側の優先順で、両方が使える方式を選びます。共通の方式が無いとここで止まります。</p>` },
+            { fig: sshHost, body: `<p>クライアントは、初めて接続した機器のホスト鍵を known_hosts に記録し、次からはそれと照合します。違っていれば警告して止まります。</p>
+              <p>警告を確かめずに消すと、なりすましの機器に接続しても気付けません。機器の交換・鍵の作り直しの記録と照らしてから known_hosts を更新します。</p>` },
+          ] },
+          { h: 'TACACS+ と RADIUS', parts: [
+            { fig: aaaEnc, body: `<p>どちらも AAA サーバとの通信に使うプロトコルですが、暗号化される範囲が違います。TACACS+ は本体全体を、RADIUS はパスワードの属性だけを隠します。</p>` },
+            { fig: aaaCmd, body: `<p>TACACS+ は認証と認可が分かれているので、コマンドを入力するたびに実行してよいかを問い合わせられます。アカウンティングで、誰がいつ何を入力したかも残ります。機器へのログインには TACACS+、ネットワークへの接続（802.1X・VPN）には RADIUS を使うのが一般的です。</p>` },
+          ] },
+          { h: 'SNMPv3', parts: [
+            { fig: snmpLv, body: `<p>SNMPv3 はユーザごとに、認証（HMAC）と暗号化（AES）を設定します。authNoPriv では改ざんは検出できますが、値は平文で読めます。</p>` },
+            { fig: snmpKey, body: `<p>SNMPv3 の鍵は、パスワードと機器の engineID から作ります（鍵のローカライズ）。同じパスワードでも機器ごとに鍵が変わるので、1 台の鍵が漏れても他の機器には使えません。</p>` },
+          ] },
+        ],
+      },
+      ops: {
+        lead: 'SSH で機器に入れないときに、どの段階で止まったかを見分ける。',
+        secs: [
+          { h: 'SSH のエラー', parts: [
+            { fig: sshStop, body: `<p>エラーの文言から、どの段階で止まったかが分かります。TCP の接続で止まるなら機器側の受け付けの設定、KEXINIT なら方式、ホスト鍵なら機器の交換や鍵の作り直しの有無、ユーザ認証なら AAA を確かめます。</p>`,
+              cfg: [['鍵とバージョンを見る', ['show ip ssh', 'show crypto key mypubkey rsa', 'crypto key generate rsa modulus 2048']]] },
+          ] },
+        ],
+      },
+      build: {
+        lead: 'ハードニングの基準を決め、全台がそれを満たしていることを確かめ続ける仕組み。',
+        secs: [
+          { h: '基準と確認', parts: [
+            { fig: hardenLoop, body: `<p>ハードニングは、設定した時点ではなく、その後も基準を満たし続けているかが問題になります。基準は文書（CIS ベンチマークや社内の標準）にまとめ、全台の設定と自動で突き合わせます。1 台ずつの目視では、追加した機器や設定の変更で外れたものに気付けません。</p>
+              <p>基準から外す機器（古い機種で SSH v2 が使えないなど）は、理由と期限を記録して例外として管理します。</p>` },
+          ] },
+        ],
+      },
+    },
+    'sec-vpn': {
+      mech: {
+        lead: 'IKEv2 のメッセージのやり取りでできる SA、NAT 越え、ESP のパケット形式と増えるバイト数。',
+        secs: [
+          { h: 'IKEv2 のやり取り', parts: [
+            { fig: ikeMsgs, body: `<p>IKEv2 は 2 往復で最初の IPsec SA まで作ります。</p>
+              <ul><li><b>IKE_SA_INIT</b>（①②）: 暗号方式を決め、DH で両側に同じ鍵を作ります。この時点では相手が誰かはまだ確かめていません。</li>
+              <li><b>IKE_AUTH</b>（③④）: 暗号化した上で ID と認証データ（事前共有鍵や証明書から計算した値）を交換し、相手を確かめます。同時に IPsec SA と暗号化する範囲（トラフィックセレクタ）を決めます。</li></ul>
+              <p>IKEv1 はフェーズ 1（メインモード 6 メッセージ）とフェーズ 2（クイックモード 3 メッセージ）に分かれていました。</p>` },
+            { fig: ikeSas, body: `<p>やり取りの結果、制御用の IKE SA が 1 本と、データ用の IPsec SA が向きごとに 1 本ずつできます。鍵の更新（CREATE_CHILD_SA）と死活確認・削除（INFORMATIONAL）は、IKE SA の上でやり取りします。</p>` },
+            { fig: ikeNatT, body: `<p>IKE_SA_INIT に、自分が見ているアドレスとポートから計算した値（NAT 検出）を入れます。相手が受け取った値と合わなければ途中に NAT があると判断し、IKE_AUTH から UDP 4500 に移ります。</p>
+              <p>途中の FW では、NAT が無ければ UDP 500 と ESP（プロトコル 50）、NAT があれば UDP 500 と 4500 を許可します。</p>` },
+          ] },
+          { h: 'ESP のパケット形式', parts: [
+            { fig: espFmt, body: `<p>ESP は元の IP パケット全体を暗号化し、新しい IP ヘッダを付けて送ります（トンネルモード）。受信側は SPI でどの SA かを判断し、シーケンス番号で再送された古いパケットを廃棄します。</p>
+              <p>完全性の検査（ICV）の範囲は ESP ヘッダから ESP トレーラまでで、新しい IP ヘッダは含みません。</p>` },
+            { fig: espSize, body: `<p>暗号化すると、新しい IP ヘッダ・ESP ヘッダ・IV・パディング・ICV の分だけパケットが大きくなります（方式により 50〜70 バイトほど）。元のパケットが 1,500 バイトだと、回線の MTU を超えます。</p>
+              <p>トンネルの MTU を小さくし、TCP の MSS も合わせて下げておくと、端末が最初から小さいパケットを送るので断片化が起きません。</p>`,
+              cfg: [['トンネル IF の MTU と MSS', ['interface Tunnel0', ' ip mtu 1400', ' ip tcp adjust-mss 1360']]] },
+          ] },
+        ],
+      },
+      ops: {
+        lead: 'VPN がつながらないときに、どの段階で止まったかを見分ける。',
+        secs: [
+          { h: '止まった所と原因', parts: [
+            { fig: ikeStop, body: `<p>IKEv2 は失敗の理由を通知（Notify）で相手に返すので、受けた側のログに止まった段階と理由が出ます。応答そのものが来ないときは、IKE の通信が途中で止められていることを先に疑います。</p>` },
+            { fig: ikeShow, body: `<p>まず IKE SA の状態を見て、IKE_SA_INIT の段階で止まっているのか、IKE SA はできて IPsec SA だけができないのかを分けます。次にログで、どの通知が返ったかを確かめます。</p>`,
+              cfg: [['IKEv2 の状態を見る', ['show crypto ikev2 sa detailed', 'show crypto ipsec sa', 'debug crypto ikev2']]] },
+          ] },
+        ],
+      },
+      design: {
+        lead: '拠点間 VPN の方式の選び方。',
+        secs: [
+          { h: '拠点間 VPN の方式', parts: [
+            { fig: vpnKinds, body: `<p>拠点の数、拠点どうしの通信の有無、回線の数で方式を選びます。</p>
+              <ul><li><b>ポリシーベース</b>: 拠点が少なく、暗号化する範囲が変わらない所。範囲を ACL で持つので、拠点の追加や範囲の変更のたびに両端を直します。</li>
+              <li><b>ルートベース（VTI）</b>: 動的ルーティングを流したい所、他社機器との接続。経路の変更だけで通す通信を変えられます。</li>
+              <li><b>DMVPN</b>: 拠点が多く、拠点どうしの通信もある所。ハブの設定を拠点ごとに増やさずに済みます。</li>
+              <li><b>SD-WAN</b>: 複数の回線（閉域網とインターネット）を使い分ける所。回線の品質を見て、アプリごとに経路を切り替えます。</li></ul>` },
+          ] },
+        ],
+      },
+    },
     'sec-fw': {
       mech: {
         lead: 'ステートフル FW が TCP のやり取りに合わせてセッションを作り、状態を確かめて、削除するまでの動き。',
