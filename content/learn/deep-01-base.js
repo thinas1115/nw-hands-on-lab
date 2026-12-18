@@ -1,6 +1,6 @@
 // 教材の「詳しく」欄: 基礎・物理層
 (function () {
-  const { svg, t, box, arrow, wire, note, dev, pkt, seq, table, term, steps, ok, ng, C } = NW.K;
+  const { svg, t, box, arrow, wire, note, dev, pkt, seq, table, term, steps, ok, ng, side, C } = NW.K;
 
   // ---------------------------------------------------------------- base-model
   // IPv4 ヘッダ（32 ビット幅で並べる）
@@ -84,11 +84,11 @@
 
   const bidi = svg(720, 310, `
     ${t(20, 14, '普通の 2 芯（LC 二芯）', { bold: true })}
-    ${box(20, 30, 90, 40, 'SFP+ LR', { c: 'a', bold: true })}${box(610, 30, 90, 40, 'SFP+ LR', { c: 'a', bold: true })}
-    ${arrow(110, 42, 610, 42, { c: 'b', label: 'Tx → Rx（1310nm）' })}${arrow(610, 60, 110, 60, { c: 'g', label: 'Rx ← Tx（1310nm）', ly: 14 })}
+    ${box(20, 30, 130, 40, 'SFP+ LR', { c: 'a', bold: true })}${box(570, 30, 130, 40, 'SFP+ LR', { c: 'a', bold: true })}
+    ${arrow(150, 42, 570, 42, { c: 'b', label: 'Tx → Rx（1310nm）' })}${arrow(570, 60, 150, 60, { c: 'g', label: 'Rx ← Tx（1310nm）', ly: 14 })}
     ${t(20, 120, 'BiDi（1 芯で双方向）', { bold: true })}
-    ${box(20, 136, 90, 40, ['BiDi', '1270 送 / 1330 受'], { c: 't', size: 10.5, bold: true })}${box(610, 136, 90, 40, ['BiDi', '1330 送 / 1270 受'], { c: 't', size: 10.5, bold: true })}
-    ${wire(110, 156, 610, 156, { c: 'a', w: 4 })}${t(360, 146, '1 本のファイバに 2 色の光', { size: 11, anchor: 'middle', fill: C.amber })}
+    ${box(20, 134, 130, 44, ['BiDi', '1270 送 / 1330 受'], { c: 't', size: 11.5, bold: true })}${box(570, 134, 130, 44, ['BiDi', '1330 送 / 1270 受'], { c: 't', size: 11.5, bold: true })}
+    ${wire(150, 156, 570, 156, { c: 'a', w: 4 })}${t(360, 146, '1 本のファイバに 2 色の光', { size: 11, anchor: 'middle', fill: C.amber })}
     ${note(20, 200, 680, ['BiDi は両端で「送る色・受ける色」が逆の型番をペアで使います。同じ型番同士ではリンクしません。', '芯数が足りない建物間や、事業者の 1 芯サービスで使います。', '100G-SR4 などの多芯は MPO（12 芯の角型コネクタ）で、4 本で送り 4 本で受けます。'])}`, '2 芯・1 芯（BiDi）・多芯（MPO）');
 
   const rxrange = svg(720, 290, `
@@ -151,22 +151,22 @@
   const rate = svg(720, 290, `
     ${(() => { let s = ''; const X = i => 60 + i * 2.1, Y = v => 210 - v * 1.5;
       s += `<line x1="60" y1="210" x2="690" y2="210" stroke="${C.sub}"/><line x1="60" y1="60" x2="60" y2="210" stroke="${C.sub}"/>`;
-      const v = []; for (let i = 0; i <= 300; i++) v.push((i % 60 > 20 && i % 60 < 26) ? 98 : 12);
+      const v = []; for (let i = 0; i <= 300; i++) v.push((i % 100 > 4 && i % 100 < 13) ? 98 : 15);
       s += `<polyline points="${v.map((y, i) => `${X(i)},${Y(y)}`).join(' ')}" fill="none" stroke="${C.red}" stroke-width="1.5"/>`;
       s += `<line x1="60" y1="${Y(22)}" x2="690" y2="${Y(22)}" stroke="${C.blue}" stroke-width="2.5"/>`;
-      s += t(690, Y(22) - 6, '5 分平均: 約 22%', { size: 12, fill: C.blue, bold: true, anchor: 'end' });
-      s += t(X(26) + 6, Y(98) + 12, '← 1 秒単位では 98%（あふれる）', { size: 12, fill: C.red, bold: true });
+      s += t(690, Y(22) - 6, '5 分平均 22%', { size: 12, fill: C.blue, bold: true, anchor: 'end' });
+      s += t(X(12) + 8, Y(98) + 12, '← 1 秒単位では 98%（あふれる）', { size: 12, fill: C.red, bold: true });
       s += t(66, 50, '使用率（%）', { size: 11, fill: C.sub });
       s += t(375, 228, '時間（5 分）', { size: 11, fill: C.sub, anchor: 'middle' });
       return s; })()}
     ${t(20, 254, ['show interfaces の「5 minute input rate」は 5 分の平均です。瞬間的な詰まり（マイクロバースト）は平均に埋もれます。', 'load-interval 30 で 30 秒平均にできますが、それでも 1 秒以下の詰まりは見えません。drops の増分で判断します。'], { size: 12 })}`, '「5 minute rate」は平均値');
 
-  const microburst = svg(720, 280, `
+  const microburst = svg(720, 302, `
     ${dev(70, 60, 'server', 'サーバ A', { sub: '10G' })}${dev(70, 170, 'server', 'サーバ B', { sub: '10G' })}
     ${dev(330, 115, 'switch', 'SW')}${dev(620, 115, 'server', 'ストレージ', { sub: '10G' })}
     ${arrow(94, 64, 300, 108, { c: 'b', w: 3 })}${arrow(94, 166, 300, 122, { c: 'g', w: 3 })}${arrow(362, 115, 596, 115, { c: 'r', w: 3, label: '出口は 10G 1 本' })}
     ${box(290, 150, 80, 50, ['バッファ', 'あふれる'], { c: 'r', size: 11, bold: true })}
-    ${note(20, 214, 680, ['2 台から同時に 10G で来ると、出口 1 本に 20G 分が集まり、バッファに入りきらない分を捨てます（output drops）。', '平均使用率は低くても起きます。対策は出口の増速・LAG・バッファの大きい機種・QoS で守る通信を決めることです。'])}`, 'output drops とマイクロバースト');
+    ${note(20, 236, 680, ['2 台から同時に 10G で来ると、出口 1 本に 20G 分が集まり、バッファに入りきらない分を捨てます（output drops）。', '平均使用率は低くても起きます。対策は出口の増速・LAG・バッファの大きい機種・QoS で守る通信を決めることです。'])}`, 'output drops とマイクロバースト');
 
   const wrap = svg(720, 330, `
     ${(() => { let s = ''; const X = i => 60 + i * 6, Y = v => 200 - v * 140;

@@ -1,6 +1,6 @@
 // 教材の「詳しく」欄: L2（VLAN・トランク・MAC/ARP・STP・LAG・L2 セキュリティ・スタック）
 (function () {
-  const { svg, t, box, arrow, wire, note, dev, pkt, seq, table, term, steps, ok, ng, panels, C } = NW.K;
+  const { svg, t, box, arrow, wire, note, dev, pkt, seq, table, term, steps, ok, ng, panels, side, C } = NW.K;
 
   // ---------------------------------------------------------------- l2-vlan
   // 電話と PC を 1 ポートで: ボイス VLAN
@@ -65,17 +65,17 @@
     ${arrow(298, 140, 502, 140, { c: 'r', w: 3, dash: true })}${arrow(240, 222, 240, 312, { c: 'r', w: 3, dash: true })}${arrow(240, 372, 240, 424, { c: 'r', w: 3, dash: true })}
     ${arrow(560, 216, 560, 312, { c: 'r', w: 3, dash: true })}${arrow(560, 372, 560, 428, { c: 'r', w: 3, dash: true })}
     ${t(400, 112, '② 宛先 MAC を知らないので VLAN の全ポートへ', { size: 12, anchor: 'middle', bold: true, fill: C.red })}
-    ${arrow(284, 424, 284, 352, { c: 'g', w: 3 })}${arrow(308, 336, 500, 214, { c: 'g', w: 3, label: '③ 帰りは GW の CORE2 へ', size: 12, along: true, off: -16, at: 0.45 })}
+    ${arrow(284, 424, 284, 352, { c: 'g', w: 3 })}${arrow(308, 336, 500, 214, { c: 'g', w: 3, label: '③ 帰りは GW の CORE2 へ', size: 12, along: true, off: -26, at: 0.45 })}
     ${t(575, 455, '!他人宛てが届く', { size: 12, bold: true })}
     ${note(20, 510, 680, ['帰りが CORE2 を通るので、CORE1 はサーバの MAC を送信元として学習し直せません。5 分で MAC が消えた後は、', '行きの通信が毎回フラッディングされ、関係ないポートの使用率が上がります（ユニキャストフラッディング）。', '!対策: MAC のエージングを ARP より長くする、ARP のタイムアウトを短くする、行きと帰りの GW をそろえる。'])}`, 'ARP と MAC の保持時間のずれ');
 
   // Gratuitous ARP と IP 重複
-  const garp = svg(720, 290, seq([['新しい PC', 110, 'b'], ['スイッチ', 360, 'k'], ['同じ IP の PC', 610, 'r']], [
-    ['新しい PC', 'スイッチ', '① GARP: 10.1.1.55 は私（MAC aaaa）です（ブロードキャスト）', 'b'],
-    ['スイッチ', '同じ IP の PC', '② 全ポートへ届く', 'b', { dash: true }],
-    ['同じ IP の PC', '新しい PC', '③ その IP は私（MAC bbbb）も使っている', 'r'],
-    ['新しい PC', '新しい PC', '④ Windows は「IP アドレスの競合」を出して、その IP を使わない', 'r'],
-  ], { gap: 42 }) + note(20, 210, 680, ['GARP は IP が付いたとき・冗長の切替時（HSRP など）に「この IP は自分」と周りの ARP を書き換えます。', '重複の調査は、show ip arp で同じ IP の MAC が入れ替わっていないか、', 'キャプチャで応答が 2 つ来ていないかを見ます。']), 'Gratuitous ARP と IP の重複');
+  const garp = svg(720, 320, seq([['新しい PC', 110, 'b'], ['スイッチ', 420, 'k'], ['同じ IP の PC', 630, 'r']], [
+    ['新しい PC', 'スイッチ', '① GARP「10.1.1.55 は MAC aaaa」', 'b'],
+    ['スイッチ', '同じ IP の PC', '② 全ポートへ', 'b', { dash: true }],
+    ['同じ IP の PC', '新しい PC', '③ 10.1.1.55 は MAC bbbb（こちらも使用中）', 'r'],
+    ['新しい PC', '新しい PC', '④「IP アドレスの競合」を出して使わない', 'r'],
+  ], { gap: 42 }) + note(20, 210, 680, ['GARP はブロードキャストです。IP が付いたとき・冗長の切替時（HSRP など）に、', '「この IP は自分」と周りの ARP を書き換えます。', '重複の調査は、show ip arp で同じ IP の MAC が入れ替わっていないか、', 'キャプチャで応答が 2 つ来ていないかを見ます。']), 'Gratuitous ARP と IP の重複');
 
   // MAC フラップ
   const flap = svg(720, 312, `
@@ -159,10 +159,10 @@
 
   // ---------------------------------------------------------------- l2-sec
   // DHCP Snooping とオプション 82
-  const opt82 = svg(720, 340, seq([['PC', 80, 'b'], ['ACC1（Snooping）', 260, 'g'], ['L3SW（GW）', 450, 'k'], ['DHCP サーバ', 640, 'a']], [
-    ['PC', 'ACC1（Snooping）', '① Discover', 'b'],
-    ['ACC1（Snooping）', 'ACC1（Snooping）', '② オプション 82 を付ける（giaddr は 0）', 'g'],
-    ['ACC1（Snooping）', 'L3SW（GW）', '③ Discover ＋ 82', 'g'],
+  const opt82 = svg(720, 340, seq([['PC', 80, 'b'], ['ACC1', 260, 'g'], ['L3SW（GW）', 450, 'k'], ['DHCP サーバ', 640, 'a']], [
+    ['PC', 'ACC1', '① Discover', 'b'],
+    ['ACC1', 'ACC1', '② Snooping でオプション 82 を付ける（giaddr は 0）', 'g'],
+    ['ACC1', 'L3SW（GW）', '③ Discover ＋ 82', 'g'],
     ['L3SW（GW）', 'L3SW（GW）', '!④ 82 付きで giaddr 0 → 捨てる', 'r'],
   ], { gap: 44 }) + note(20, 238, 680, ['Snooping を入れたら「全員 DHCP が取れなくなった」事例の多くはこれです。サーバまで届いていません。', '対策はどちらか: アクセス側で no ip dhcp snooping information option（82 を付けない）、', 'または GW 側で ip dhcp relay information trust-all（受け入れる）。どちらに寄せるかは設計で決めます。']), 'DHCP Snooping とオプション 82');
 
@@ -201,7 +201,7 @@
     ${dev(360, 230, 'switch', 'ACC1', { sub: 'vPC（両方に LAG）' })}${dev(620, 230, 'server', 'サーバ', { sub: 'CORE2 だけにつながる' })}
     ${wire(232, 118, 340, 212, { c: 'g', w: 3 })}${wire(488, 118, 380, 212, { c: 'g', w: 3 })}${wire(522, 118, 610, 204, { w: 2.5 })}
     <ellipse cx="360" cy="200" rx="40" ry="10" fill="none" stroke="${C.purple}" stroke-width="2"/>
-    ${arrow(100, 50, 190, 50, { c: 'a', w: 3 })}${arrow(260, 50, 460, 50, { c: 'a', w: 3, label: 'サーバ宛てがピアリンクを通る', size: 12, ly: -8 })}${arrow(536, 108, 604, 186, { c: 'a', w: 3 })}
+    ${arrow(100, 50, 190, 50, { c: 'a', w: 3 })}${arrow(260, 50, 460, 50, { c: 'a', w: 3, label: 'サーバ宛てがピアリンクを通る', size: 12, ly: -8 })}${side(522, 118, 610, 204, { c: 'a', w: 3, off: -14, trim: [12, 16] })}
     ${note(20, 296, 680, ['片方にしかつながっていない機器（オーファン）宛ての通信は、ピアリンクを通ります。帯域の見積もりに入れます。', '!ピアリンクが切れると従側は vPC のポートを止めます。従側だけにつながる機器は、', '!主側から届かなくなります。重要な機器は両方につなぐか、主側につなぎます。'])}`, 'ピアリンクを通る通信とオーファンポート');
 
   NW.addLearnDeep({
