@@ -160,7 +160,9 @@
         const head = i === 0 && o.head !== false;
         const hl = o.hl && o.hl(i, j);
         s += `<rect x="${cx}" y="${y + i * rh}" width="${widths[j]}" height="${rh}" fill="${head ? '#e2e8f0' : hl ? tone(hl)[1] : '#fff'}" stroke="${C.line}"/>`;
-        s += t(cx + 8, y + i * rh + rh / 2 + 4, cell, { size: o.size || 12, bold: head || (o.boldCol === j), mono: o.mono && !head && o.mono.includes(j), fill: hl ? tone(hl)[0] : C.ink, halo: false });
+        // 2 行以上のセル（配列）は縦の中央にそろえる
+        const n = Array.isArray(cell) ? cell.length : 1, lh = Math.round((o.size || 12) * 1.4);
+        s += t(cx + 8, y + i * rh + rh / 2 + 4 - (n - 1) * lh / 2, cell, { lh, size: o.size || 12, bold: head || (o.boldCol === j), mono: o.mono && !head && o.mono.includes(j), fill: hl ? tone(hl)[0] : C.ink, halo: false });
         cx += widths[j];
       });
     });
