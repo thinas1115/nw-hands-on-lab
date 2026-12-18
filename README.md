@@ -27,10 +27,35 @@
 
 ## できること
 - **課題**: 問い合わせや作業依頼を受けて、構成図を読み、CLI で調べ、設定を直して確認します。終わると解説が読めます。
-- **教材**: VLAN、OSPF、NAT など 58 のスキルを図で説明しています。課題で詰まったときに開けます。
+- **教材**: VLAN、OSPF、NAT など 58 のスキルを、図を中心に説明しています（下で紹介します）。
 - **計算ドリル**: サブネットやワイルドカードなどの計算を、数値を変えて何度でも練習できます。
 - **スキルマップ**: どのスキルがどこまで身についたか、次に何をやるとよいかが分かります。
 - **部品の図解**: 光モジュールやコネクタなど、現場で触る部品の見た目と見分け方です。
+
+## 図で学べる教材
+VLAN、STP、OSPF、BGP、NAT、DHCP など 58 のスキルすべてに、図を中心にした教材ページがあります（図は全部で 192 枚）。文章を読み込む前に、まず図で「何が起きているか」をつかめるようにしています。
+
+<table>
+  <tr>
+    <td width="33%"><a href="https://thinas1115.github.io/nw-hands-on-lab/#/learn/l2-trunk"><img src="docs/img/learn/l2-trunk.png" alt="トランクと 802.1Q タグ"></a><br><sub>トランクと 802.1Q タグ</sub></td>
+    <td width="33%"><a href="https://thinas1115.github.io/nw-hands-on-lab/#/learn/l2-stp"><img src="docs/img/learn/l2-stp.png" alt="STP がないとどうなるか"></a><br><sub>STP がないとどうなるか</sub></td>
+    <td width="33%"><a href="https://thinas1115.github.io/nw-hands-on-lab/#/learn/rt-ospf-adj"><img src="docs/img/learn/rt-ospf-adj.png" alt="OSPF 隣接の状態遷移と、止まる場所ごとの原因"></a><br><sub>OSPF 隣接の状態遷移と、止まる場所ごとの原因</sub></td>
+  </tr>
+  <tr>
+    <td width="33%"><a href="https://thinas1115.github.io/nw-hands-on-lab/#/learn/rt-bgp-policy"><img src="docs/img/learn/rt-bgp-policy.png" alt="BGP のベストパスの選び方"></a><br><sub>BGP のベストパスの選び方</sub></td>
+    <td width="33%"><a href="https://thinas1115.github.io/nw-hands-on-lab/#/learn/sec-nat"><img src="docs/img/learn/sec-nat.png" alt="PAT で 1 つの外側 IP を大勢で使う"></a><br><sub>PAT で 1 つの外側 IP を大勢で使う</sub></td>
+    <td width="33%"><a href="https://thinas1115.github.io/nw-hands-on-lab/#/learn/svc-dhcp"><img src="docs/img/learn/svc-dhcp.png" alt="DHCP の 4 つのやり取り（DORA）"></a><br><sub>DHCP の 4 つのやり取り（DORA）</sub></td>
+  </tr>
+</table>
+
+図の横には設定コマンドの例（コピーできます）があり、ページの最後には、よく使う確認コマンド、よくある誤り、そのスキルを練習できる課題へのリンクがあります。課題で詰まったときは、課題ページから該当する教材に直接飛べます。
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/learn.png" alt="教材の一覧: 分野ごとに各スキルの図のサムネイル"></td>
+    <td width="50%"><img src="docs/img/learn-page.png" alt="教材ページ: VLAN / アクセスポートの図と設定例"></td>
+  </tr>
+</table>
 
 ## ロードマップ
 全課題の一覧です。上から順に進めると、前の課題の内容を使って次に進める順番になっています。レベル・種類・未完了だけ、などで絞り込めます。
@@ -59,22 +84,10 @@
 ### 解説で原理と現場の手順を確認する
 課題を終えると解説が読めます。なぜそうなるか（課題の数値を使って説明）、設問ごとの正誤の理由、現場での進め方と判断基準、よくある誤り、関連コマンドが書いてあります。
 
-![解説: なぜそうなるか、設問の解説](docs/img/debrief.png)
-
 ### 測定ツールとパケットキャプチャ
 iperf3 での帯域測定、トラフィックジェネレータ（RFC 2544）、Wireshark のようなパケットキャプチャを使う課題もあります。
 
 ![パケットキャプチャ: OSPF Hello の一覧と詳細ツリーで Hello Interval を確認したところ](docs/img/capture.png)
-
-## 教材
-VLAN、STP、OSPF、BGP、NAT、DHCP など 58 のスキルを、図を中心に説明しています。設定コマンドの例（コピーできます）、よく使う確認コマンド、よくある誤り、そのスキルを練習できる課題へのリンクも載せています。
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/img/learn.png" alt="教材の一覧: 分野ごとに各スキルの図のサムネイル"></td>
-    <td width="50%"><img src="docs/img/learn-page.png" alt="教材ページ: VLAN / アクセスポートの図と設定例"></td>
-  </tr>
-</table>
 
 ## 計算ドリル
 サブネット、必要ホスト数、ワイルドカード、経路集約、最長一致、ACL の評価、光の損失と受信パワーの 7 種類です。毎回数値が変わるので何度でも練習できます。答え合わせのあとに、その問題の数値を使った計算手順と、暗算で解くやり方が出ます。
