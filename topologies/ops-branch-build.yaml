@@ -1,0 +1,43 @@
+nwdsl: "0.1"
+network: {name: ops-branch-build, description: 新営業所 (パラメータシートの値)}
+sites:
+  - {id: br, name: 新営業所}
+devices:
+  - id: BR-RT01
+    site: br
+    role: router
+    interfaces:
+      - {name: Gi0/0/0, ipv4: 203.0.113.2/30, segment: wan}
+      - {name: Gi0/0/1, ipv4: 10.20.255.2/30, segment: p2p}
+  - id: CORE-SW01
+    site: br
+    role: l3switch
+    interfaces:
+      - {name: Gi1/0/24, ipv4: 10.20.255.1/30, segment: p2p}
+      - {name: Gi1/0/1}
+      - {name: Gi1/0/10}
+      - {name: Vlan10, ipv4: 10.20.10.1/24, segment: v10}
+      - {name: Vlan20, ipv4: 10.20.20.1/24, segment: v20}
+      - {name: Vlan99, ipv4: 10.20.99.1/24, segment: v99}
+  - {id: ACC-SW01, site: br, role: l2switch, interfaces: [{name: Gi1/0/48}, {name: Gi1/0/1}, {name: Gi1/0/21}]}
+  - {id: PC-A, site: br, role: client, platform: SALES, interfaces: [{name: eth0, segment: v10}]}
+  - {id: PC-B, site: br, role: client, platform: ENG, interfaces: [{name: eth0, segment: v20}]}
+  - {id: SRV01, site: br, role: server, platform: DHCP・DNS, interfaces: [{name: eth0, ipv4: 10.20.99.10/24, segment: v99}]}
+clouds: [{id: inet, name: インターネット, kind: internet}]
+circuits: [{id: c-inet, provider: ISP, service: インターネット接続}]
+segments:
+  - {id: wan, site: br, name: "WAN (ISP 側 203.0.113.1)", ipv4: 203.0.113.0/30}
+  - {id: p2p, site: br, name: CORE-RT 間, ipv4: 10.20.255.0/30}
+  - {id: v10, site: br, name: SALES, vlan: 10, ipv4: 10.20.10.0/24}
+  - {id: v20, site: br, name: ENG, vlan: 20, ipv4: 10.20.20.0/24}
+  - {id: v99, site: br, name: SERVER, vlan: 99, ipv4: 10.20.99.0/24}
+links:
+  - {type: wan-circuit, endpoints: ["BR-RT01:Gi0/0/0", inet], circuit: c-inet}
+  - {type: lan-cable, endpoints: ["BR-RT01:Gi0/0/1", "CORE-SW01:Gi1/0/24"]}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/1", "ACC-SW01:Gi1/0/48"]}
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/10", "SRV01:eth0"]}
+  - {type: lan-cable, endpoints: ["ACC-SW01:Gi1/0/1", "PC-A:eth0"]}
+  - {type: lan-cable, endpoints: ["ACC-SW01:Gi1/0/21", "PC-B:eth0"]}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], note: "ACC-SW01 の Gi1/0/1〜20 が SALES、Gi1/0/21〜40 が ENG の席。各席は代表の PC 1 台のみ記載"}
+  - {id: l3, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all, note: "VLAN やルーティング、NAT はパラメータシートのとおりにこれから設定する"}

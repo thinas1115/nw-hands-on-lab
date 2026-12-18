@@ -1,0 +1,18 @@
+nwdsl: "0.1"
+network: {name: nat-overlap-merge, description: 両社とも 192.168.1.0/24 を使っている}
+sites: [{id: a, name: A 社 (自社)}, {id: b, name: B 社 (買収先)}]
+devices:
+  - {id: A-PC, site: a, role: client, platform: A 社の利用者, interfaces: [{name: eth0, segment: a-lan}]}
+  - {id: A-FS, site: a, role: server, platform: ファイルサーバ, interfaces: [{name: eth0, ipv4: 192.168.1.20/24, segment: a-lan}]}
+  - {id: A-RT, site: a, role: router, interfaces: [{name: LAN, segment: a-lan}, {name: WAN}]}
+  - {id: B-RT, site: b, role: router, interfaces: [{name: LAN, segment: b-lan}, {name: WAN}]}
+  - {id: B-SRV, site: b, role: server, platform: 販売管理, interfaces: [{name: eth0, ipv4: 192.168.1.10/24, segment: b-lan}]}
+  - {id: B-PC, site: b, role: client, platform: B 社の利用者, interfaces: [{name: eth0, segment: b-lan}]}
+segments:
+  - {id: a-lan, site: a, name: "A 社 LAN (B 社からは 10.201.1.0/24 に見せる)", ipv4: 192.168.1.0/24}
+  - {id: b-lan, site: b, name: "B 社 LAN (A 社からは 10.202.1.0/24 に見せる)", ipv4: 192.168.1.0/24}
+clouds: [{id: inet, name: インターネット, kind: internet}]
+links:
+  - {type: logical, endpoints: ["A-RT", "B-RT"], via: inet, description: IPsec VPN}
+views:
+  - {id: logical, title: 論理構成 (サブネット / VPN), layers: [logical], show_l3: all, order: declared, note: "設計課題のため物理構成 (ポート・回線) は省略。NAT の設定はこれから設計する"}

@@ -1,0 +1,49 @@
+nwdsl: "0.1"
+network: {name: fw-asymmetric-return}
+sites:
+  - {id: hq, name: 本社}
+  - {id: dc, name: DC}
+devices:
+  - {id: PC-20, site: hq, role: client, platform: 営業フロア, interfaces: [{name: eth0, ipv4: 10.1.20.33/24, segment: v20}]}
+  - id: CORE-SW01
+    site: hq
+    role: l3switch
+    interfaces:
+      - {name: Vlan10, ipv4: 10.1.10.1/24, segment: v10}
+      - {name: Vlan20, ipv4: 10.1.20.1/24, segment: v20}
+      - {name: Vlan900, ipv4: 10.0.255.2/30}
+      - {name: Vlan904, ipv4: 10.0.255.6/30}
+  - id: FW-A
+    site: dc
+    role: firewall
+    redundancy_group: fw
+    platform: 通常はこちら
+    interfaces:
+      - {name: inside, ipv4: 10.0.255.1/30}
+      - {name: dmz, ipv4: 10.50.255.1/29}
+  - id: FW-B
+    site: dc
+    role: firewall
+    redundancy_group: fw
+    platform: FW-A 保守時の迂回用
+    interfaces:
+      - {name: inside, ipv4: 10.0.255.5/30}
+      - {name: dmz, ipv4: 10.50.255.2/29}
+  - id: SRV-RT
+    site: dc
+    role: router
+    interfaces:
+      - {name: FW 側, ipv4: 10.50.255.3/29}
+      - {name: サーバ側, segment: srv}
+  - {id: 業務システム, site: dc, role: server, platform: HTTPS, interfaces: [{name: eth0, ipv4: 10.50.0.10/24, segment: srv}]}
+segments:
+  - {id: v10, site: hq, name: 総務フロア, vlan: 10, ipv4: 10.1.10.0/24}
+  - {id: v20, site: hq, name: 営業フロア, vlan: 20, ipv4: 10.1.20.0/24}
+  - {id: srv, site: dc, name: 業務サーバ, ipv4: 10.50.0.0/24}
+links:
+  - {type: logical, endpoints: ["CORE-SW01:Vlan900", "FW-A:inside"], description: 10.0.255.0/30}
+  - {type: logical, endpoints: ["CORE-SW01:Vlan904", "FW-B:inside"], description: 10.0.255.4/30}
+  - {type: logical, endpoints: ["FW-A:dmz", "SRV-RT:FW 側"], description: 10.50.255.0/29}
+  - {type: logical, endpoints: ["FW-B:dmz", "SRV-RT:FW 側"], description: 10.50.255.0/29}
+views:
+  - {id: logical, title: 論理構成 (サブネット), layers: [logical], show_l3: all, order: declared, note: "FW-A と FW-B は独立して動く (セッション情報の同期なし)。物理配線は省略"}

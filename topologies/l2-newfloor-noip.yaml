@@ -1,0 +1,28 @@
+nwdsl: "0.1"
+network: {name: l2-newfloor-noip, description: 昨夜 4F 増床で VLAN 40 を追加}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - id: CORE-SW01
+    site: hq
+    role: l3switch
+    interfaces:
+      - {name: Gi1/0/9}
+      - {name: VLAN 99 のポート}
+      - {name: Vlan30, ipv4: 10.1.30.1/24, segment: v30}
+      - {name: Vlan40, ipv4: 10.1.40.1/24, segment: v40}
+      - {name: Vlan99, ipv4: 10.1.99.1/24, segment: v99}
+  - {id: ACC-SW09, site: hq, role: l2switch, platform: 4F (増床), interfaces: [{name: Gi1/0/48}, {name: Gi1/0/1}]}
+  - {id: PC-4F01, site: hq, role: client, interfaces: [{name: eth0, segment: v40}]}
+  - {id: DHCP01, site: hq, role: server, interfaces: [{name: eth0, ipv4: 10.1.99.10/24, segment: v99}]}
+segments:
+  - {id: v30, site: hq, name: 3F-USER, vlan: 30, ipv4: 10.1.30.0/24}
+  - {id: v40, site: hq, name: 4F-USER (昨夜追加), vlan: 40, ipv4: 10.1.40.0/24}
+  - {id: v99, site: hq, name: サーバ, vlan: 99, ipv4: 10.1.99.0/24}
+links:
+  - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/9", "ACC-SW09:Gi1/0/48"]}
+  - {type: lan-cable, endpoints: ["ACC-SW09:Gi1/0/1", "PC-4F01:eth0"]}
+  - {type: lan-cable, endpoints: ["CORE-SW01:VLAN 99 のポート", "DHCP01:eth0"]}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "CORE-SW01 Gi1/0/9 ⇔ ACC-SW09 Gi1/0/48 はトランク。ACC-SW09 の Gi1/0/1〜40 を 4F の PC 用に使う。3F のスイッチは省略"}
+  - {id: l3, title: 論理構成 (設計上の VLAN / サブネット), layers: [logical], show_l3: all, note: "DHCP01 には 10.1.40.0/24 のスコープを登録済み"}

@@ -1,0 +1,20 @@
+nwdsl: "0.1"
+network: {name: ops-incident-report}
+sites:
+  - {id: hq, name: 本社}
+  - {id: br, name: 拠点 (6 か所)}
+devices:
+  - {id: 本社 LAN, site: hq, role: l3switch, platform: Web 会議・IP 電話の利用者, interfaces: [{name: WAN 側}]}
+  - {id: WAN-RT01, site: hq, role: router, platform: 本社の WAN ルータ, interfaces: [{name: LAN 側}, {name: Gi0/0/0}]}
+  - {id: 拠点ルータ, site: br, role: router, platform: 大阪・福岡ほか 6 拠点, interfaces: [{name: WAN}]}
+clouds:
+  - {id: wan, name: WAN 網, kind: wan}
+circuits:
+  - {id: c-hq, provider: キャリア, service: WAN 回線, bandwidth: 100M}
+  - {id: c-br, provider: キャリア, service: 拠点の WAN 回線}
+links:
+  - {type: lan-cable, endpoints: ["本社 LAN:WAN 側", "WAN-RT01:LAN 側"]}
+  - {type: wan-circuit, endpoints: ["WAN-RT01:Gi0/0/0", wan], circuit: c-hq}
+  - {type: wan-circuit, endpoints: ["拠点ルータ:WAN", wan], circuit: c-br}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "6 拠点は 1 つにまとめて表記。監視サーバ MON01 と本社 LAN の内部は省略"}

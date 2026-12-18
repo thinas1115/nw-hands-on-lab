@@ -1,0 +1,13 @@
+nwdsl: "0.1"
+network: {name: l1-fiber-dirty-connector, description: サーバ室のラック間接続}
+sites:
+  - {id: srvroom, name: サーバ室}
+devices:
+  - {id: DIST-SW01, site: srvroom, role: l3switch, interfaces: [{name: Te1/0/20}]}
+  - {id: パッチパネル, site: srvroom, role: other, platform: ラック間, interfaces: [{name: A}, {name: B}]}
+  - {id: SRV-SW05, site: srvroom, role: l2switch, platform: サーバ用, interfaces: [{name: Te1/1/1}]}
+links:
+  - {type: lan-cable, endpoints: ["DIST-SW01:Te1/0/20", "パッチパネル:A"], speed: 10G, media: OM4}
+  - {type: lan-cable, endpoints: ["パッチパネル:B", "SRV-SW05:Te1/1/1"], speed: 10G, media: OM4}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "モジュールは両端とも SFP-10G-SR (850nm)。OM4 は合計 20m。バックアップサーバなど SRV-SW05 配下のサーバは省略"}

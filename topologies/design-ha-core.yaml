@@ -1,0 +1,24 @@
+nwdsl: "0.1"
+network: {name: design-ha-core, description: 本社の現行構成 (社員 500 名)}
+sites:
+  - {id: hq, name: 本社}
+devices:
+  - {id: FW, site: hq, role: firewall, platform: 1 台, interfaces: [{name: outside}, {name: inside}]}
+  - {id: コアSW, site: hq, role: l3switch, platform: 1 台, interfaces: [{name: UL}, {name: DL1}, {name: DL2}]}
+  - {id: アクセスSW, site: hq, role: l2switch, platform: 20 台 (各 1 本で接続), interfaces: [{name: UL}, {name: DL}]}
+  - {id: PC, site: hq, role: client, platform: 社員 500 名, interfaces: [{name: NIC}]}
+  - {id: サーバSW, site: hq, role: l2switch, platform: 1 台, interfaces: [{name: UL}, {name: DL}]}
+  - {id: サーバ群, site: hq, role: server, platform: 各サーバ NIC 1 本, interfaces: [{name: NIC}]}
+clouds:
+  - {id: inet, name: インターネット, kind: internet}
+circuits:
+  - {id: c-inet, provider: ISP, service: インターネット回線 (1 本)}
+links:
+  - {type: wan-circuit, endpoints: ["FW:outside", inet], circuit: c-inet}
+  - {type: lan-cable, endpoints: ["FW:inside", "コアSW:UL"]}
+  - {type: lan-cable, endpoints: ["コアSW:DL1", "アクセスSW:UL"]}
+  - {type: lan-cable, endpoints: ["アクセスSW:DL", "PC:NIC"]}
+  - {type: lan-cable, endpoints: ["コアSW:DL2", "サーバSW:UL"]}
+  - {type: lan-cable, endpoints: ["サーバSW:DL", "サーバ群:NIC"]}
+views:
+  - {id: physical, title: 物理構成 (現行), layers: [lan-cable, wan-circuit], note: "アクセススイッチ 20 台は 1 つにまとめて表記。電源は全機器が同じ UPS 1 台から給電"}
