@@ -30,7 +30,7 @@ const WIDTHS = [1280, 1024, 768];
 
 // 判例集（docs/design/casebook.md）で NG にした言い回し。増やすときは判例集と一緒に直す。
 const NG_PHRASES = [
-  'しましょう', 'おすすめ', '大切です', 'ポイントです', '重要です', '鉄則', '王道', '基礎体力', '副作用',
+  'しましょう', 'おすすめ', '大切です', 'ポイントです', '重要です', '大事です', '癖をつけ', '鉄則', '王道', '基礎体力', '副作用',
   'お願い', '通り道', '保険', '物差し', '土台', '主役', '元気',
 ];
 
@@ -102,7 +102,7 @@ function measure(ngPhrases) {
   const els = [...app.querySelectorAll('*')].filter(el => !el.closest('svg') && vis(el));
   const pageFam = new Set(), exact = new Set();
   const boxes = [];
-  let accentLines = 0, coloredText = 0, warnBoxes = 0, badges = 0;
+  let accentLines = 0, pseudoDots = 0, coloredText = 0, warnBoxes = 0, badges = 0;
   const sides = ['Top', 'Right', 'Bottom', 'Left'];
   for (const el of els) {
     const s = getComputedStyle(el);
@@ -113,7 +113,15 @@ function measure(ngPhrases) {
     const framed = bw.every(w => w >= 1) && rgb(s.borderTopColor);
     const shadow = s.boxShadow && s.boxShadow !== 'none';
     if ((framed || shadow) && !/^(INPUT|BUTTON|SELECT|TEXTAREA|IMG|CODE|KBD)$/.test(el.tagName)) boxes.push(el);
-    if (bw[3] >= 3 && bw[1] < 1 && family(s.borderLeftColor) !== null) accentLines++;
+    // 左端だけ太い線（4 辺に枠のあるカードに重ねたものも含む）
+    if (bw[3] >= 3 && bw[3] >= bw[1] * 2 && family(s.borderLeftColor) !== null) accentLines++;
+    // CSS の ::before / ::after で描いた色付きの小さな印（種別の ● など）
+    for (const pe of ['::before', '::after']) {
+      const ps = getComputedStyle(el, pe);
+      if (ps.content === 'none' || ps.content === 'normal') continue;
+      const w = parseFloat(ps.width), h = parseFloat(ps.height);
+      if (/[●◆■▶]/.test(ps.content) || (w > 0 && w <= 16 && h > 0 && h <= 16 && family(ps.backgroundColor) !== null)) pseudoDots++;
+    }
     const ownText = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
     if (ownText && el.tagName !== 'A' && !el.closest('a,button,pre,code,.term,.cli') && family(s.color) !== null) coloredText++;
     const bg = rgb(s.backgroundColor);
@@ -133,7 +141,7 @@ function measure(ngPhrases) {
   const circled = (text.match(/[\u2460-\u2473\u2776-\u277f]/g) || []).length;
   const ng = {};
   ngPhrases.forEach(p => { const n = allText.split(p).length - 1; if (n) ng[p] = n; });
-  const emphasis = { バッジ: badges, 絵文字: emoji, '●◆■▶': dots, 丸数字: circled, 左端の色線: accentLines, 黄色の囲み: warnBoxes, 色付き文字: coloredText };
+  const emphasis = { バッジ: badges, 絵文字: emoji, '●◆■▶': dots + pseudoDots, 丸数字: circled, 左端の色線: accentLines, 黄色の囲み: warnBoxes, 色付き文字: coloredText };
 
   return {
     figures: figs.length,
