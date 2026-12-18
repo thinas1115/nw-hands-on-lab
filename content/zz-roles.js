@@ -60,17 +60,22 @@
     // 構築 1: パラメータシートと手順書どおりに投入し、決められた確認ができる
     'l1-module-install-check': ['build', 1, 'l1-media'],
     'ops-branch-build': ['build', 1, 'l2-vlan'],
+    'build-ospf-from-sheet': ['build', 1, 'rt-ospf-adj'],
+    'build-pat-from-sheet': ['build', 1, 'sec-nat'],
     // 構築 2: 設定値を根拠を持って決め、手順書と前後の確認を自分で作る
     'ops-uplink-move-procedure': ['build', 2, 'ops-change'],
     'iperf-wan-acceptance': ['build', 2, 'test-perf'],
     'ssh-hardening': ['build', 2, 'sec-harden'],
+    'build-bgp-isp-peer': ['build', 2, 'rt-bgp-peer'],
     'test-nfr-ops-security-exec': ['build', 2, 'test-opsec'],
     // 構築 3: 他人の手順書・設定・自動化をレビューし、大規模な作業を段取りする
     'ansible-playbook-review': ['build', 3, 'ops-auto'],
+    'build-ospf-template-review': ['build', 3, 'rt-ospf-design'],
     'test-procedure-review': ['build', 3, 'ops-change'],
     // 設計 1: 決められた設計ルールに沿ってパラメータを決める
     'design-floor-vlan-ports': ['design', 1, 'l2-vlan'],
     'design-branch-ip-plan': ['design', 1, 'ip-subnet'],
+    'design-hsrp-params': ['design', 1, 'ha-fhrp'],
     // 設計 2: 1 つの機能・拠点の詳細設計と、その試験観点・合否基準
     'design-wan-bandwidth': ['design', 2, 'req-nfr'],
     'rt-floating-static': ['design', 2, 'rt-static'],
@@ -103,6 +108,7 @@
     'nat-overlap-merge': ['lead', 2, 'sec-nat'],
     // リード 3: 重大障害の指揮と、技術判断の最終責任
     'ops-major-incident-command': ['lead', 3, 'ts-incident'],
+    'lead-cutover-go-nogo': ['lead', 3, 'mig-design'],
   };
   NW.labRoles = M;
   for (const l of NW.labs) {
