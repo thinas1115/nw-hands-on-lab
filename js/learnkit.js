@@ -137,8 +137,10 @@
       const y = top + 14 + i * gap;
       if (a === b) { s += t(X[a] + 10, y + 4, label, { size: 11, fill: tone(c || 'k')[0], bold: mo.bold }); return; }
       const dir = X[b] > X[a] ? 1 : -1;
-      s += line(X[a] + dir * 3, y, X[b] - dir * 3, y, { c: c || 'b', dash: mo.dash, label, size: 11, ly: -5, bold: mo.bold });
-      if (mo.x) s += t(X[b] - dir * 3 + (dir > 0 ? -14 : 14), y + 18, '✕', { size: 16, bold: true, fill: C.red, anchor: 'middle' });
+      // mo.x: 途中で捨てられる通信。矢印を相手の手前で止め、止まった所に ✕ を線の上に重ねる
+      const end = mo.x ? X[b] - dir * 30 : X[b] - dir * 3;
+      s += line(X[a] + dir * 3, y, end, y, { c: c || 'b', dash: mo.dash, label, size: 11, ly: mo.x ? -11 : -5, bold: mo.bold, end: !mo.x });
+      if (mo.x) s += t(end + dir * 8, y + 6, '✕', { size: 16, bold: true, fill: C.red, anchor: 'middle' });
     });
     return s;
   }
