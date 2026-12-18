@@ -376,7 +376,119 @@
     return svg(720, 424, s, '通信の経路と、制御できる場所');
   })();
 
+  // ================================================================ sec-fw
+  // 3 台を横に並べる小さな構成（PC ─ FW ─ サーバ）
+  const pfs = (y, o = {}) => dev(60, y, 'pc', 'PC', { sub: o.pc || '10.1.10.5' }) + dev(360, y, 'fw', 'FW') + dev(660, y, 'server', 'サーバ', { sub: o.sv || '198.51.100.7' })
+    + wire(82, y, 332, y) + wire(388, y, 642, y);
+  // --- 仕組み 1: セッションができて、使われて、消えるまで
+  const fwLife = (() => {
+    const P = panels(3, { dir: 'v', y: 4, h: 156, heads: ['① PC → SYN: ルールを評価して、許可ならセッションを作る', '② 以降のパケット（両方向）: セッション表と照合する。ルールは見ない', '③ FIN / RST: 終了中にして、短いタイマの後に削除する'], tones: ['b', 'g', 'k'] });
+    let s = P.s;
+    const row = (y, st, tm, c) => box(240, y, 240, 44, [`10.1.10.5:51000 ⇔ 198.51.100.7:443`, `状態 ${st}・タイマ ${tm}`], { c, size: 11 });
+    let y = P.ys[0] + 64;
+    s += pfs(y) + side(82, y, 332, y, { off: -12, c: 'b' }) + t(200, y - 20, 'SYN', { size: 11, bold: true, fill: C.blue, anchor: 'middle' });
+    s += side(388, y, 642, y, { off: -12, c: 'b' }) + t(515, y - 20, 'SYN', { size: 11, bold: true, fill: C.blue, anchor: 'middle' });
+    s += row(y + 38, '初期', '30 秒', 'b');
+    y = P.ys[1] + 64;
+    s += pfs(y) + side(642, y, 388, y, { off: 12, c: 'g' }) + t(515, y - 20, 'SYN/ACK', { size: 11, bold: true, fill: C.green, anchor: 'middle' });
+    s += side(332, y, 82, y, { off: 12, c: 'g' }) + t(200, y - 20, 'SYN/ACK', { size: 11, bold: true, fill: C.green, anchor: 'middle' });
+    s += row(y + 38, '確立', '1 時間（無通信）', 'g');
+    y = P.ys[2] + 64;
+    s += pfs(y) + side(82, y, 332, y, { off: -12, c: 'k' }) + side(388, y, 642, y, { off: -12, c: 'k' }) + t(200, y - 20, 'FIN', { size: 11, bold: true, fill: C.sub, anchor: 'middle' }) + t(515, y - 20, 'FIN', { size: 11, bold: true, fill: C.sub, anchor: 'middle' });
+    s += row(y + 38, '終了中', '数十秒 → 削除', 'k');
+    return svg(720, P.ys[2] + P.h + 8, s, 'TCP の通信と、FW のセッション表の 1 行');
+  })();
+
+  // --- 仕組み 1 の 2 枚目: 経路が非対称だと戻りが廃棄される
+  const fwAsym = (() => {
+    let s = '';
+    s += dev(60, 130, 'pc', 'PC') + dev(200, 130, 'l3', 'CORE') + dev(380, 60, 'fw', 'FW-A') + dev(380, 200, 'fw', 'FW-B') + dev(560, 130, 'router', 'R1') + dev(670, 130, 'server', 'サーバ');
+    s += wire(82, 130, 168, 130) + wire(232, 124, 352, 64) + wire(232, 136, 352, 196) + wire(408, 64, 532, 124) + wire(408, 196, 532, 136) + wire(590, 130, 652, 130);
+    s += side(232, 124, 352, 64, { off: -12, c: 'b' }) + side(408, 64, 532, 124, { off: -12, c: 'b' });
+    s += t(290, 70, 'SYN', { size: 11, bold: true, fill: C.blue, anchor: 'end' });
+    s += box(320, 2, 120, 22, 'セッションあり', { c: 'b', size: 11 });
+    s += side(532, 136, 408, 196, { off: -12, c: 'r', ng: true, trim: [10, 22] });
+    s += t(486, 196, 'SYN/ACK', { size: 11, bold: true, fill: C.red });
+    s += box(320, 238, 120, 22, 'セッションなし', { c: 'r', size: 11 });
+    s += t(20, 290, '!R1 の経路で戻りが FW-B を通ると、FW-B にはセッションが無いので SYN/ACK を廃棄する（TCP が確立しない）', { size: 11.5 });
+    return svg(720, 300, s, '行きと戻りで別の FW を通ったとき');
+  })();
+
+  // --- 仕組み 2: show conn の 1 行
+  const fwConn = (() => {
+    let s = term(20, 4, 680, ['#FW# show conn address 10.1.10.5 detail', 'TCP outside: 198.51.100.7/443 inside: 10.1.10.5/51000,', '    flags UIO , idle 5s, uptime 2m10s, timeout 1h0m, bytes 48213'], { size: 12 });
+    const y = termH(3) + 22;
+    const L = [['5 タプル', 'プロトコル・両端のアドレスとポート。戻りのパケットはこの組で照合する'], ['flags', 'U = 確立、I = 内側から受信あり、O = 外側から受信あり（ASA の表記）'], ['idle / timeout', '最後のパケットからの時間と、削除までのアイドルタイマ'], ['bytes', 'このセッションで転送した量']];
+    L.forEach(([k, v], i) => { s += num(32, y + i * 28 + 4, i + 1) + t(50, y + i * 28 + 8, k, { size: 12, bold: true }) + t(160, y + i * 28 + 8, v, { size: 12 }); });
+    s += t(20, y + 4 * 28 + 14, 'このほか、両方向の次に期待するシーケンス番号とウィンドウ、NAT の対応（変換前と変換後）も持っている', { size: 11, fill: C.sub });
+    return svg(720, y + 4 * 28 + 24, s, 'セッション表の 1 行（ASA の例）');
+  })();
+
+  // --- 仕組み 2 の 2 枚目: シーケンス番号の範囲で偽装を見分ける
+  const fwSeqWin = (() => {
+    let s = '';
+    const X0 = 40, X1 = 680, x = v => X0 + (X1 - X0) * v, A = 110;
+    s += `<line x1="${X0}" y1="${A}" x2="${X1}" y2="${A}" stroke="${C.line}" stroke-width="2"/>` + t(X1, A + 30, 'シーケンス番号 →', { size: 11, fill: C.sub, anchor: 'end' });
+    s += `<rect x="${x(0.35)}" y="${A - 10}" width="${x(0.6) - x(0.35)}" height="20" fill="${C.greenL}" stroke="${C.green}"/>`;
+    s += t(x(0.35), A + 30, '次に期待する番号', { size: 11, fill: C.green, anchor: 'middle' }) + t(x(0.6), A + 30, '＋ ウィンドウ', { size: 11, fill: C.green, anchor: 'middle' });
+    const pk = (v, l1, l2, c, y) => `<line x1="${x(v)}" y1="${y + 6}" x2="${x(v)}" y2="${A + 10}" stroke="${C[c]}" stroke-width="2"/>` + t(x(v), y - 12, l1, { size: 11, bold: true, fill: C[c], anchor: 'middle' }) + t(x(v), y + 2, l2, { size: 11, fill: C[c], anchor: 'middle' });
+    s += pk(0.12, '古い再送', '範囲外 → 廃棄', 'red', 56) + pk(0.47, 'データ', '範囲内 → 通す', 'green', 56) + pk(0.85, '偽装 RST', '範囲外 → 廃棄', 'red', 56);
+    s += t(20, 176, '外から RST を送って通信を切る攻撃は、正しい番号を当てないと範囲外として廃棄される', { size: 11, fill: C.sub });
+    return svg(720, 186, s, 'シーケンス番号の範囲の確認');
+  })();
+
+  // --- 設計 1: FW の冗長化方式
+  const fwHaFig = (() => {
+    const P = panels(3, { dir: 'v', arrow: false, y: 4, h: 190, heads: ['Active / Standby: 1 台が転送、もう 1 台はセッションを同期して待機', 'Active / Active: コンテキスト（仮想 FW）ごとに Active を分ける', 'クラスタ: 複数台で 1 台として動き、フローごとに担当の台を決める'], tones: ['b', 'p', 't'] });
+    let s = P.s;
+    const two = (y, a, b, ay = 44) => dev(300, y + 40, 'fw', a[0]) + dev(300, y + 112, 'fw', b[0]) + t(340, y + ay, a[1], { size: 11, fill: a[2] }) + t(340, y + 116, b[1], { size: 11, fill: b[2] })
+      + `<line x1="300" y1="${y + 76}" x2="300" y2="${y + 92}" stroke="${C.amber}" stroke-width="2" stroke-dasharray="4 3"/>` + t(290, y + 88, '同期', { size: 11, fill: C.amber, anchor: 'end' });
+    let y = P.ys[0] + 30;
+    s += two(y, ['FW-1', 'Active: 全セッションを処理', C.blue], ['FW-2', 'Standby: 同期済みのセッションを持って待機', C.sub], 16);
+    s += dev(80, y + 40, 'cloud', '外') + dev(620, y + 40, 'l3', '内') + wire(124, y + 40, 272, y + 40) + wire(328, y + 40, 588, y + 40) + side(124, y + 40, 272, y + 40, { off: -12, c: 'b' }) + side(328, y + 40, 588, y + 40, { off: -12, c: 'b' });
+    y = P.ys[1] + 30;
+    s += two(y, ['FW-1', 'ctx A: Active / ctx B: Standby', C.purple], ['FW-2', 'ctx A: Standby / ctx B: Active', C.purple]);
+    s += t(40, y + 40, '1 台が止まると、', { size: 11, fill: C.red }) + t(40, y + 56, '残りの 1 台が A と B の', { size: 11, fill: C.red }) + t(40, y + 72, '両方を処理する', { size: 11, fill: C.red });
+    y = P.ys[2] + 30;
+    s += dev(180, y + 60, 'fw', 'FW-1') + dev(360, y + 60, 'fw', 'FW-2') + dev(540, y + 60, 'fw', 'FW-3');
+    s += `<rect x="130" y="${y + 20}" width="460" height="92" rx="10" fill="none" stroke="${C.teal}" stroke-dasharray="6 4"/>` + t(140, y + 14, 'クラスタ（外からは 1 台）', { size: 11, fill: C.teal, bold: true });
+    s += arrow(388, y + 54, 512, y + 54, { c: 'a' }) + t(450, y + 46, '担当の台へ転送', { size: 11, fill: C.amber, anchor: 'middle' });
+    s += t(360, y + 140, 'パケットが担当でない台に来ると、クラスタ用のリンクで担当の台へ送る（そのための帯域が要る）', { size: 11, fill: C.sub, anchor: 'middle' });
+    return svg(720, P.ys[2] + P.h + 8, s, 'FW の冗長化方式');
+  })();
+
   NW.addLearnTab({
+    'sec-fw': {
+      mech: {
+        lead: 'ステートフル FW が TCP のやり取りに合わせてセッションを作り、状態を確かめて、削除するまでの動き。',
+        secs: [
+          { h: 'セッションの状態', parts: [
+            { fig: fwLife, body: `<p>FW がルールを評価するのは、セッションを作る最初のパケット（TCP なら SYN）だけです。許可したらセッション表に 1 行を作り、以降は両方向のパケットをその行と照合します。戻りのパケットを許可するルールを書かなくてよいのはこのためです。</p>
+              <p>セッションは状態ごとにタイマを持ちます。確立前の初期状態は短く（ASA の既定で 30 秒）、SYN だけを大量に送る攻撃で表が埋まらないようにしています。確立後は無通信のまま過ぎると削除され、FIN・RST を見た後は短い時間で削除されます。</p>` },
+            { fig: fwAsym, body: `<p>セッションは FW ごとに持つので、行きと戻りで別の FW を通ると、戻りを受けた FW にはセッションがありません。SYN 無しで届いた SYN/ACK は状態に合わないので廃棄されます。</p>
+              <p>冗長構成では、行きと戻りが同じ FW を通るように経路を揃えるか、FW の間でセッションを同期します。</p>` },
+          ] },
+          { h: 'セッション表の中身', parts: [
+            { fig: fwConn, body: `<p>セッション表の 1 行は、5 タプルだけでなく、状態・タイマ・転送量を持っています。障害の切り分けでは、目的の通信のセッションがあるか、flags が確立になっているかを最初に見ます。</p>
+              <p>UDP と ICMP には接続の状態がありません。FW は最初のパケットでセッションを作り、UDP はアイドルタイマで、ICMP Echo は応答が戻った時点で削除します。</p>` },
+            { fig: fwSeqWin, body: `<p>FW は TCP のシーケンス番号が、相手が受け取れる範囲（次に期待する番号からウィンドウの大きさまで）に入っているかも確かめます。ルールで許可されている通信でも、範囲外のパケットは廃棄されます。</p>
+              <p class="pt">途中の機器がシーケンス番号を書き換える構成（一部の負荷分散装置など）では、正しいパケットが範囲外と判断されることがあります。その通信だけ番号の確認を外す設定が機種ごとにあります。</p>` },
+          ] },
+        ],
+      },
+      design: {
+        lead: 'FW の冗長化方式と、切替で失われるもの・同期の設計。',
+        secs: [
+          { h: '冗長化の方式', parts: [
+            { fig: fwHaFig, body: `<ul><li><b>Active / Standby</b>: 処理能力は 1 台分です。同期済みのセッションは切替後も続きます。</li>
+              <li><b>Active / Active</b>: 平常時は 2 台で分担しますが、1 台が止まると残りの 1 台で全部を処理します。平常時の負荷を、合計で 1 台分以下に抑えておきます。</li>
+              <li><b>クラスタ</b>: 台を足して処理能力を増やせます。担当でない台に来たパケットを転送するクラスタ用のリンクの帯域を見積もります。</li></ul>
+              <p>どの方式でも、同期されないセッションは切替で切れます。HTTP のような短いセッションは既定で同期しない機種もあるので、同期の対象を確かめます。切替試験では、通信を流したまま切り替えて、続くセッションと切れるセッションを確かめます。</p>
+              <p class="pt">同期用のリンクが切れて両方が Active になると、同じ IP と MAC を 2 台が持ちます。同期用のリンクは冗長化し、監視の対象にします。</p>` },
+          ] },
+        ],
+      },
+    },
     'sec-acl': {
       mech: {
         lead: 'ACL の 1 行がパケットのどの値を見るか、断片化されたパケットの扱い、スイッチのハードウェア（TCAM）での照合。',
