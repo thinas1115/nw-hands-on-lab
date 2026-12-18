@@ -103,7 +103,6 @@
         const tags = `<dl class="lab-skills">`
           + (main ? `<dt>測るスキル</dt><dd><a href="#/skills/${main.id}"><span class="small">${esc(main.area.name)} ›</span> <b>${esc(main.name)}</b></a>${hasLearn(main.id) ? `<a class="ls-learn" href="#/learn/${main.id}">教材を読む</a>` : ''}</dd>` : '')
           + (rel.length ? `<dt>関連スキル</dt><dd>${rel.map(id => `<a href="#/skills/${id}">${esc(NW.skillIndex[id].name)}</a>`).join('<span class="sep">・</span>')}</dd>` : '')
-          + ((lab.skills || []).length ? `<dt>扱う技術</dt><dd>${lab.skills.map(s => `<span class="tag">${esc(s)}</span>`).join('')}</dd>` : '')
           + `</dl>`;
         // トラブル課題は扱う技術が原因の答えになるので、完了するまで畳む
         return lab.type === 'trouble' && !labP(lab.id).done ? `<details class="spoiler"><summary>この課題で扱う技術（原因の答えになります）</summary>${tags}</details>` : tags;
