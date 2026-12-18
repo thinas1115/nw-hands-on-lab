@@ -12,9 +12,9 @@ links:
   - {type: lan-cable, endpoints: ["A-RT01:Te0/1", "DC-CORE01:Te1/0/1"], speed: 10G, media: SMF}
   - {type: lan-cable, endpoints: ["DC-CORE01:Te1/0/2", "DC-CORE02:Te1/0/2"], speed: 10G, media: DAC}
   - {type: lan-cable, endpoints: ["A-RT01:Gi0/2", "DC-CORE02:Gi1/0/48"], speed: 1G, media: SMF}
-  - {type: logical, endpoints: ["A-RT01", "DC-CORE01"], description: "OSPF (10G)"}
-  - {type: logical, endpoints: ["DC-CORE01", "DC-CORE02"], description: "OSPF (10G)"}
-  - {type: logical, endpoints: ["A-RT01", "DC-CORE02"], description: "OSPF (1G バックアップ)"}
+  - {type: logical, endpoints: ["A-RT01", "DC-CORE01"], description: "隣接 (10G)"}
+  - {type: logical, endpoints: ["DC-CORE01", "DC-CORE02"], description: "隣接 (10G)"}
+  - {type: logical, endpoints: ["A-RT01", "DC-CORE02"], description: "隣接 (1G バックアップ)"}
 views:
   - {id: physical, title: 物理構成, layers: [lan-cable], order: declared, note: "1G (A-RT01 Gi0/2 ― DC-CORE02 Gi1/0/48) はバックアップ回線"}
   - {id: logical, title: 論理構成 (OSPF), layers: [logical], show_l3: all, order: declared}

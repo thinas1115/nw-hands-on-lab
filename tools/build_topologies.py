@@ -15,7 +15,7 @@ from nwdsl.render_svg import render_svg
 from nwdsl.validate import validate_document as validate
 
 # 生成に使う nwdsl のコミット (thinas1115/nwdsl)。上げるときは全図を main と比較してから更新する
-NWDSL_COMMIT = "0810faf"
+NWDSL_COMMIT = "afa0503"
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "topologies"

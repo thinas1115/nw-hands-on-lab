@@ -149,7 +149,7 @@ iperf3 での帯域測定、トラフィックジェネレータ（RFC 2544）�
 構成図は [nwdsl](https://github.com/thinas1115/nwdsl) で描き、`content/topologies.js` に SVG を生成済みなので、閲覧には nwdsl は不要です。`topologies/*.yaml` を編集したときだけ次を実行します。生成に使う nwdsl のコミットは `tools/build_topologies.py` の `NWDSL_COMMIT` に固定しています（nwdsl を上げると全図の見た目が変わるため、上げるときは全図を比較してから固定を更新します）。
 
 ```
-git -C ../nwdsl checkout 0810faf   # NWDSL_COMMIT と同じコミット
+git -C ../nwdsl checkout afa0503   # NWDSL_COMMIT と同じコミット
 pip install -e ../nwdsl            # nwdsl の clone 先
 python tools/build_topologies.py
 ```
