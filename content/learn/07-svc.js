@@ -17,7 +17,7 @@
     ${wire(114, 80, 316, 80)}${wire(384, 80, 600, 80)}
     ${arrow(120, 60, 310, 60, { c: 'r', label: 'Discover（ブロードキャスト）' })}
     ${arrow(390, 60, 596, 60, { c: 'b', label: 'ユニキャストで転送' })}
-    ${box(250, 120, 200, 44, ['ip helper-address 10.1.99.10', 'giaddr = 10.1.10.1 を付ける'], { c: 'a', size: 11, bold: true })}
+    ${box(250, 134, 200, 44, ['ip helper-address 10.1.99.10', 'giaddr = 10.1.10.1 を付ける'], { c: 'a', size: 11, bold: true })}
     ${note(20, 186, 680, ['L3SW の SVI（PC 側）に helper-address を入れると、ブロードキャストをサーバ宛てに転送します。', 'サーバは giaddr（転送元の SVI の IP）を見て、どのスコープ（10.1.10.0/24）から払い出すかを決めます。', '!新しい VLAN を作ったときの helper-address 忘れが、DHCP 障害で一番多い原因です。'])}`, 'DHCP リレー — 別の VLAN のサーバに届ける');
 
   const scope = svg(720, 260, `
@@ -42,8 +42,8 @@
   const ttl = svg(720, 270, `
     ${(() => { const X = h => 60 + h * 50; let s = `<line x1="60" y1="120" x2="${X(12)}" y2="120" stroke="${C.sub}"/>`;
       for (let i = 0; i <= 12; i++) s += `<line x1="${X(i)}" y1="116" x2="${X(i)}" y2="124" stroke="${C.sub}"/>` + t(X(i), 140, i + 'h', { size: 10, anchor: 'middle', fill: C.sub });
-      s += box(X(0), 60, X(4) - X(0), 30, '社内 DNS のキャッシュ: 旧 IP（TTL 4h）', { c: 'a', size: 11 });
-      s += `<line x1="${X(1)}" y1="40" x2="${X(1)}" y2="120" stroke="${C.red}" stroke-width="2"/>` + t(X(1) + 4, 36, 'ここで新 IP に変更', { size: 11, bold: true, fill: C.red });
+      s += box(X(0), 60, X(4) - X(0), 30, '社内 DNS: 旧 IP のまま（TTL 4h）', { c: 'a', size: 11 });
+      s += `<path d="M${X(1)},40 V58 M${X(1)},92 V120" stroke="${C.red}" stroke-width="2"/>` + t(X(1) + 4, 36, 'ここで新 IP に変更', { size: 11, bold: true, fill: C.red });
       s += box(X(4), 60, X(12) - X(4), 30, '新 IP を引き直す', { c: 'g', size: 11 });
       s += `<rect x="${X(1)}" y="96" width="${X(4) - X(1)}" height="14" fill="#fee2e2"/>` + t((X(1) + X(4)) / 2, 107, '旧 IP に行き続ける 3 時間', { size: 11, anchor: 'middle', fill: C.red, bold: true });
       return s; })()}
@@ -95,7 +95,7 @@
 
   const cells = svg(720, 300, `
     ${[[1, 0, 0], [6, 1, 0], [11, 2, 0], [11, 0.5, 1], [1, 1.5, 1], [6, 2.5, 1]].map(([c, cx, cy]) => { const x = 140 + cx * 150, y = 90 + cy * 110; const col = c === 1 ? ['#dbeafe', C.blue] : c === 6 ? ['#dcfce7', C.green] : ['#fef3c7', C.amber]; return `<circle cx="${x}" cy="${y}" r="80" fill="${col[0]}" fill-opacity="0.55" stroke="${col[1]}"/>` + dev(x, y - 6, 'ap', '') + t(x, y + 26, 'ch ' + c, { size: 12, anchor: 'middle', bold: true }); }).join('')}
-    ${note(560, 40, 150, ['隣の AP とは', '違うチャネルにする', '', '同じチャネルが', '近いと電波を', '譲り合って遅くなる'])}`, 'AP の配置とチャネル');
+    ${note(560, 40, 150, ['隣の AP とは', '違うチャネルにする', '同じチャネルが近いと', '譲り合って遅くなる'])}`, 'AP の配置とチャネル');
 
   const wlc = svg(720, 280, `
     ${dev(360, 40, 'server', 'WLC', { sub: '設定・電波・ローミングを集中管理' })}

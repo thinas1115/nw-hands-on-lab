@@ -23,11 +23,13 @@
       let fill = o.fill || C.ink, bold = o.bold, str = String(l);
       if (str.startsWith('!')) { fill = C.red; str = str.slice(1); }
       if (str.startsWith('*')) { bold = true; str = str.slice(1); }
-      return `<text x="${x}" y="${y + i * lh}" font-size="${size}"${o.anchor ? ` text-anchor="${o.anchor}"` : ''}${bold ? ' font-weight="700"' : ''}${o.mono ? ' font-family="Consolas,\'Courier New\',monospace"' : ''} fill="${fill}"${o.mono ? ' xml:space="preserve"' : ''}>${esc(str)}</text>`;
+      return `<text x="${x}" y="${y + i * lh}" font-size="${size}"${o.anchor ? ` text-anchor="${o.anchor}"` : ''}${bold ? ' font-weight="700"' : ''}${o.mono ? ' font-family="Consolas,\'Courier New\',monospace"' : ''} fill="${fill}"${o.halo === false ? '' : ' stroke="#fff" stroke-width="6" stroke-linejoin="round" paint-order="stroke"'}${o.mono ? ' xml:space="preserve"' : ''}>${esc(str)}</text>`;
     }).join('');
   }
   // 図全体。title を渡すと上に見出し（高さ 34 を足す）
   function svg(w, h, body, title) {
+    // 文字は線や図形より手前に描く。白い縁取りで、下を通る線を文字の所だけ隠す
+    const texts = []; body = body.replace(/<text\b[^>]*>[^<]*<\/text>/g, m => { texts.push(m); return ''; }) + texts.join('');
     const top = title ? 34 : 0;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h + top}" width="${w}" style="max-width:100%;height:auto" ${FONT}><rect width="${w}" height="${h + top}" fill="#fff"/>${defs}${title ? t(16, 24, title, { size: 15, bold: true }) : ''}<g transform="translate(0,${top})">${body}</g></svg>`;
   }
@@ -37,7 +39,7 @@
     const size = o.size || 12, lines = label == null ? [] : [].concat(label), lh = Math.round(size * 1.45);
     const ty = y + h / 2 - (lines.length - 1) * lh / 2 + size * 0.36;
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r ?? 6}" fill="${o.fill || f}" stroke="${o.stroke || s}" stroke-width="${o.sw || 1.4}"${o.dash ? ' stroke-dasharray="5 3"' : ''}/>`
-      + (lines.length ? (o.align === 'left' ? t(x + 10, ty, lines, { size, lh, bold: o.bold, fill: o.ink }) : t(x + w / 2, ty, lines, { size, lh, anchor: 'middle', bold: o.bold, fill: o.ink })) : '');
+      + (lines.length ? (o.align === 'left' ? t(x + 10, ty, lines, { size, lh, bold: o.bold, fill: o.ink, halo: false }) : t(x + w / 2, ty, lines, { size, lh, anchor: 'middle', bold: o.bold, fill: o.ink, halo: false })) : '');
   }
   // 線・矢印。o.c 色、o.end / o.start で矢じり、o.dash、o.label（中央の上）、o.w 太さ、o.via [[x,y],...] で折れ線
   function line(x1, y1, x2, y2, o = {}) {
@@ -46,6 +48,15 @@
     const d = 'M' + pts.map(p => p.join(',')).join(' L');
     const mk = c === 'w' ? 'k' : c;
     let s = `<path d="${d}" fill="none" stroke="${col}" stroke-width="${o.w || 1.8}"${o.dash ? ' stroke-dasharray="6 4"' : ''}${o.end !== false && o.arrow !== false ? ` marker-end="url(#lk-${mk})"` : ''}${o.start ? ` marker-start="url(#lk-${mk})"` : ''}/>`;
+    if (o.label && o.along) {
+      // 斜めの線に沿わせてラベルを回転し、線の上（o.off、既定 8px）に置く
+      const [p, q] = [pts[0], pts[pts.length - 1]];
+      let ang = Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+      const r = ang * Math.PI / 180, off = o.off ?? 8, f = o.at ?? 0.5;
+      const mx = p[0] + (q[0] - p[0]) * f + Math.sin(r) * off, my = p[1] + (q[1] - p[1]) * f - Math.cos(r) * off;
+      s += t(mx, my, o.label, { size: o.size || 11, anchor: 'middle', fill: o.lc || col, bold: o.bold }).replace('<text ', `<text transform="rotate(${ang.toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)})" `);
+      return s;
+    }
     if (o.label) {
       const mid = pts[Math.floor((pts.length - 1) / 2)], nx = pts[Math.floor((pts.length - 1) / 2) + 1];
       const mx = (mid[0] + nx[0]) / 2 + (o.lx || 0), my = (mid[1] + nx[1]) / 2 + (o.ly ?? -6);
@@ -58,7 +69,7 @@
   // 丸数字
   const num = (x, y, n, c = 'b') => `<circle cx="${x}" cy="${y}" r="10" fill="${tone(c)[0]}"/>${t(x, y + 4, String(n), { size: 12, anchor: 'middle', bold: true, fill: '#fff' })}`;
   // 説明枠（行の配列から高さを自動計算）
-  const note = (x, y, w, lines, c = 'k') => { const [s, f] = tone(c); const L = [].concat(lines); return `<rect x="${x}" y="${y}" width="${w}" height="${L.length * 19 + 14}" rx="6" fill="${f}" stroke="${c === 'k' ? C.line : s}"/>` + t(x + 12, y + 22, L, { size: 12, lh: 19 }); };
+  const note = (x, y, w, lines, c = 'k') => { const [s, f] = tone(c); const L = [].concat(lines); return `<rect x="${x}" y="${y}" width="${w}" height="${L.length * 19 + 14}" rx="6" fill="${f}" stroke="${c === 'k' ? C.line : s}"/>` + t(x + 12, y + 22, L, { size: 12, lh: 19, halo: false }); };
   const noteH = n => n * 19 + 14;
 
   // 機器のアイコン（中心 x,y、幅 64 前後）。kind: router / switch / l3 / fw / pc / server / cloud / phone / ap / lb / isp
@@ -126,8 +137,10 @@
       const y = top + 14 + i * gap;
       if (a === b) { s += t(X[a] + 10, y + 4, label, { size: 11, fill: tone(c || 'k')[0], bold: mo.bold }); return; }
       const dir = X[b] > X[a] ? 1 : -1;
-      s += line(X[a] + dir * 3, y, X[b] - dir * 3, y, { c: c || 'b', dash: mo.dash, label, size: 11, ly: -5, bold: mo.bold });
-      if (mo.x) s += t(X[b] - dir * 3 + (dir > 0 ? -14 : 14), y + 5, '✕', { size: 16, bold: true, fill: C.red, anchor: 'middle' });
+      // mo.x: 途中で捨てられる通信。矢じり（向き）は残したまま相手の手前で止め、矢じりの先に ✕ を置く
+      const end = mo.x ? X[b] - dir * 26 : X[b] - dir * 3;
+      s += line(X[a] + dir * 3, y, end, y, { c: c || 'b', dash: mo.dash, label, size: 11, ly: mo.x ? -12 : -5, bold: mo.bold });
+      if (mo.x) s += t(end + dir * 13, y + 6, '✕', { size: 16, bold: true, fill: C.red, anchor: 'middle' });
     });
     return s;
   }
@@ -140,7 +153,7 @@
         const head = i === 0 && o.head !== false;
         const hl = o.hl && o.hl(i, j);
         s += `<rect x="${cx}" y="${y + i * rh}" width="${widths[j]}" height="${rh}" fill="${head ? '#e2e8f0' : hl ? tone(hl)[1] : '#fff'}" stroke="${C.line}"/>`;
-        s += t(cx + 8, y + i * rh + rh / 2 + 4, cell, { size: o.size || 12, bold: head || (o.boldCol === j), mono: o.mono && !head && o.mono.includes(j), fill: hl ? tone(hl)[0] : C.ink });
+        s += t(cx + 8, y + i * rh + rh / 2 + 4, cell, { size: o.size || 12, bold: head || (o.boldCol === j), mono: o.mono && !head && o.mono.includes(j), fill: hl ? tone(hl)[0] : C.ink, halo: false });
         cx += widths[j];
       });
     });
@@ -159,15 +172,34 @@
   // 吹き出し付きラベル（点線の引き出し線）
   const callout = (x1, y1, x2, y2, label, o = {}) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C.gray}" stroke-dasharray="3 2"/>` + t(x2 + (o.dx ?? 4), y2 + (o.dy ?? 4), label, { size: o.size || 11, fill: o.fill || C.ink, bold: o.bold, anchor: o.anchor });
   // 囲み（点線の枠で範囲を示す）
-  const zone = (x, y, w, h, label, c = 'k') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${tone(c)[1]}" fill-opacity="0.45" stroke="${tone(c)[0]}" stroke-dasharray="6 4"/>` + (label ? t(x + 10, y + 18, label, { size: 12, bold: true, fill: tone(c)[0] }) : '');
+  const zone = (x, y, w, h, label, c = 'k') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${tone(c)[1]}" fill-opacity="0.45" stroke="${tone(c)[0]}" stroke-dasharray="6 4"/>` + (label ? t(x + 10, y + 18, label, { size: 12, bold: true, fill: tone(c)[0], halo: false }) : '');
   // 目盛り付きの横棒（割合）
-  const bar = (x, y, w, h, parts) => { let cx = x; return parts.map(([v, c, label]) => { const pw = w * v; const s = `<rect x="${cx}" y="${y}" width="${pw}" height="${h}" fill="${tone(c)[1]}" stroke="${tone(c)[0]}"/>` + (label ? t(cx + pw / 2, y + h / 2 + 4, label, { size: 11, anchor: 'middle', bold: true, fill: tone(c)[0] }) : ''); cx += pw; return s; }).join(''); };
+  const bar = (x, y, w, h, parts) => { let cx = x; return parts.map(([v, c, label]) => { const pw = w * v; const s = `<rect x="${cx}" y="${y}" width="${pw}" height="${h}" fill="${tone(c)[1]}" stroke="${tone(c)[0]}"/>` + (label ? t(cx + pw / 2, y + h / 2 + 4, label, { size: 11, anchor: 'middle', bold: true, fill: tone(c)[0], halo: false }) : ''); cx += pw; return s; }).join(''); };
   const ok = (x, y) => t(x, y, '✓', { size: 18, bold: true, fill: C.green, anchor: 'middle' });
   const ng = (x, y) => t(x, y, '✕', { size: 18, bold: true, fill: C.red, anchor: 'middle' });
 
   // 縦に並ぶ手順（番号・見出し・説明）。items = [[番号, 見出し, 説明, 色], ...]、1 段 56px
   const steps = (items, o = {}) => { const x = o.x || 20, w = o.w || 680, y0 = o.y || 10, g = o.gap || 56; return items.map(([n, h, d, c], i) => box(x, y0 + i * g, 46, g - 12, String(n), { c: c || 'b', bold: true, size: 16 }) + box(x + 56, y0 + i * g, w - 56, g - 12, null, { c: 'w' }) + t(x + 68, y0 + 18 + i * g, h, { bold: true }) + t(x + 68, y0 + 36 + i * g, d, { size: 11, fill: C.sub }) + (i < items.length - 1 ? arrow(x + 23, y0 + g - 12 + i * g, x + 23, y0 + g + i * g, { c: 'k' }) : '')).join(''); };
-  NW.K = { C, svg, steps, t, box, line, arrow, wire, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
+  // 色の付いた図形の上にある文字は、縁取りをその図形の色に合わせる（白い縁が浮かないように）。表示後に呼ぶ
+  function fitHalo(root) {
+    const hex = v => { const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v || ''); if (!m) return null; let h = m[1]; if (h.length === 3) h = [...h].map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+    root.querySelectorAll('svg').forEach(svg => {
+      if (!svg.getBoundingClientRect().width) return;
+      const shapes = [...svg.querySelectorAll('rect,circle,ellipse,polygon,path')].filter(e => { const f = e.getAttribute('fill'); return f && f !== 'none'; }).slice(1);
+      const boxes = shapes.map(e => e.getBoundingClientRect());
+      svg.querySelectorAll('text[stroke="#fff"]').forEach(tx => {
+        const r = tx.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+        let hit = null;
+        boxes.forEach((q, i) => { if (cx > q.x && cx < q.right && cy > q.y && cy < q.bottom) hit = shapes[i]; });
+        if (!hit) return;
+        const c = hex(hit.getAttribute('fill'));
+        if (!c) { tx.removeAttribute('stroke'); return; }
+        const a = parseFloat(hit.getAttribute('fill-opacity') ?? '1');
+        tx.setAttribute('stroke', 'rgb(' + c.map(v => Math.round(v * a + 255 * (1 - a))).join(',') + ')');
+      });
+    });
+  }
+  NW.K = { C, fitHalo, svg, steps, t, box, line, arrow, wire, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
 
   // 教材の登録。NW.learn[skillId] = { lead, secs: [{ h, fig, body }], cmds, pitfalls, links }
   NW.learn = NW.learn || {};

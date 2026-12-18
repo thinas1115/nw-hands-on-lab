@@ -508,6 +508,7 @@
       <div class="row learn-nav">${prev ? `<a href="#/learn/${prev.id}">← ${esc(prev.name)}</a>` : ''}<span style="margin-left:auto"></span>${next ? `<a href="#/learn/${next.id}">${esc(next.name)} →</a>` : ''}</div>`;
     $app.querySelectorAll('.learn-toc a').forEach(a => a.onclick = () => document.getElementById('sec-' + a.dataset.sec).scrollIntoView({ behavior: 'smooth', block: 'start' }));
     window.scrollTo(0, 0);
+    NW.K.fitHalo($app);
     $app.querySelectorAll('.lcf-copy').forEach(b => b.onclick = () => {
       const txt = [...b.closest('.learn-cfg').querySelectorAll('.lcf-row:not(.lcf-note) .lcf-cmd')].map(c => c.textContent).join('\n');
       navigator.clipboard?.writeText(txt).then(() => { b.textContent = 'コピーしました'; setTimeout(() => { b.textContent = 'コピー'; }, 1500); });

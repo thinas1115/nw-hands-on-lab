@@ -5,11 +5,11 @@
   // ---------------------------------------------------------------- FHRP
   const vip = svg(720, 300, `
     ${dev(220, 50, 'l3', 'CORE1', { sub: '10.1.10.2 / priority 110' })}${dev(500, 50, 'l3', 'CORE2', { sub: '10.1.10.3 / priority 100' })}
-    ${box(270, 100, 180, 40, ['仮想 IP 10.1.10.1', '（仮想 MAC 付き）'], { c: 'p', bold: true, size: 12 })}
-    ${wire(230, 82, 320, 100, { c: 'p', dash: true })}${wire(490, 82, 400, 100, { c: 'p', dash: true })}
+    ${box(270, 114, 180, 40, ['仮想 IP 10.1.10.1', '（仮想 MAC 付き）'], { c: 'p', bold: true, size: 12 })}
+    ${wire(288, 90, 322, 114, { c: 'p', dash: true })}${wire(432, 90, 398, 114, { c: 'p', dash: true })}
     ${box(150, 10, 80, 20, 'Active', { c: 'g', size: 11, bold: true })}${box(510, 10, 80, 20, 'Standby', { c: 'k', size: 11, bold: true })}
     ${arrow(256, 44, 464, 44, { c: 'k', start: true, label: 'Hello（3 秒ごと）', size: 11 })}
-    ${[0, 1, 2].map(i => dev(220 + i * 140, 210, 'pc', `PC-${i + 1}`, { sub: 'GW = 10.1.10.1' }) + wire(220 + i * 140, 188, 360, 140, { c: 'k' })).join('')}
+    ${[0, 1, 2].map(i => dev(220 + i * 140, 210, 'pc', `PC-${i + 1}`, { sub: 'GW = 10.1.10.1' }) + wire(220 + i * 140, 188, 360, 154, { c: 'k' })).join('')}
     ${t(20, 290, 'PC の GW には実機の IP ではなく仮想 IP を設定します。今 Active の機器がこの仮想 IP 宛ての通信を受け持ちます。', { size: 12 })}`, '仮想 IP を 2 台で受け持つ');
 
   const fail = svg(720, 260, `
@@ -36,13 +36,13 @@
   const align = svg(720, 300, `
     ${t(180, 14, '✕ STP ルートと HSRP Active が別', { bold: true, fill: C.red, anchor: 'middle' })}${t(540, 14, '✓ 同じ機器にそろえる', { bold: true, fill: C.green, anchor: 'middle' })}
     ${dev(100, 70, 'l3', 'CORE1')}${dev(260, 70, 'l3', 'CORE2')}${t(100, 44, 'STP ルート', { size: 11, anchor: 'middle', fill: C.sub })}${t(260, 44, 'HSRP Active', { size: 11, anchor: 'middle', fill: C.sub })}${dev(180, 210, 'switch', 'ACC')}
-    ${wire(130, 64, 230, 64, { c: 'k', w: 2 })}${wire(110, 88, 168, 196, { c: 'k', w: 2 })}${wire(250, 88, 192, 196, { c: 'k', dash: true })}${t(240, 150, 'ブロック', { size: 11, fill: C.red })}
-    ${arrow(176, 186, 124, 94, { c: 'r', w: 2.5 })}${arrow(130, 74, 228, 74, { c: 'r', w: 2.5 })}
+    ${wire(130, 64, 230, 64, { c: 'k', w: 2 })}${wire(122, 110, 168, 196, { c: 'k', w: 2 })}${wire(238, 110, 192, 196, { c: 'k', dash: true })}${t(240, 150, 'ブロック', { size: 11, fill: C.red })}
+    ${arrow(176, 186, 134, 112, { c: 'r', w: 2.5 })}${arrow(130, 74, 228, 74, { c: 'r', w: 2.5 })}
     ${t(180, 272, 'PC → CORE1 → CORE2（GW）と遠回り', { anchor: 'middle', size: 12, fill: C.red })}
     <line x1="360" y1="20" x2="360" y2="290" stroke="${C.line}"/>
     ${dev(460, 70, 'l3', 'CORE1')}${dev(620, 70, 'l3', 'CORE2')}${t(460, 44, 'STP ルート + Active', { size: 11, anchor: 'middle', fill: C.sub })}${t(620, 44, '予備', { size: 11, anchor: 'middle', fill: C.sub })}${dev(540, 210, 'switch', 'ACC')}
-    ${wire(490, 64, 590, 64, { c: 'k', w: 2 })}${wire(470, 88, 528, 196, { c: 'g', w: 2.5 })}${wire(610, 88, 552, 196, { c: 'k', dash: true })}
-    ${arrow(536, 186, 484, 94, { c: 'g', w: 2.5 })}
+    ${wire(490, 64, 590, 64, { c: 'k', w: 2 })}${wire(482, 110, 528, 196, { c: 'g', w: 2.5 })}${wire(598, 110, 552, 196, { c: 'k', dash: true })}
+    ${arrow(536, 186, 494, 112, { c: 'g', w: 2.5 })}
     ${t(540, 272, 'PC → CORE1（GW）とまっすぐ', { anchor: 'middle', size: 12, fill: C.green })}`, 'STP のルートと HSRP の Active をそろえる');
 
   // ---------------------------------------------------------------- トラッキング
@@ -51,8 +51,8 @@
     ${dev(220, 200, 'isp', 'ISP-A')}${dev(500, 200, 'isp', 'ISP-B')}
     ${wire(220, 104, 220, 180, { c: 'r', dash: true, w: 2 })}${ng(220, 146)}${wire(500, 104, 500, 180, { c: 'g', w: 2 })}
     ${t(236, 150, 'WAN 断', { size: 12, fill: C.red, bold: true })}
-    ${box(270, 110, 180, 40, ['track で priority −20', '110 → 90 < 100'], { c: 'a', size: 11, bold: true })}
-    ${arrow(450, 130, 486, 106, { c: 'g' })}${t(520, 140, 'R2 が Active に', { size: 12, bold: true, fill: C.green })}
+    ${box(296, 110, 160, 40, ['track で priority −20', '110 → 90 < 100'], { c: 'a', size: 11, bold: true })}
+    ${arrow(456, 124, 486, 106, { c: 'g' })}${t(520, 140, 'R2 が Active に', { size: 12, bold: true, fill: C.green })}
     ${note(20, 244, 680, ['トラッキングがないと、R1 は LAN 側が元気なので Active のまま。PC の通信は R1 に来て、', '!行き先がなく捨てられます（ブラックホール）。上流の状態を見て priority を下げる設定が必要です。'])}`, '上流の障害を FHRP に伝える');
 
   const sla = svg(720, 300, `

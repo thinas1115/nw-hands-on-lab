@@ -15,7 +15,7 @@
   const kinds = svg(720, 290, `
     ${dev(100, 140, 'server', '監視サーバ', { sub: 'Zabbix など' })}
     ${dev(420, 50, 'switch', 'CORE1')}${dev(420, 140, 'router', 'WAN-R')}${dev(420, 230, 'fw', 'FW')}
-    ${arrow(126, 130, 384, 56, { c: 'b', label: '① ping（死活）', lx: -40 })}${arrow(126, 140, 386, 140, { c: 'g', label: '② SNMP で値を取得（性能）' })}${arrow(390, 224, 126, 152, { c: 'r', label: '③ trap / syslog（異常の通知）', lx: 40, ly: 20 })}
+    ${arrow(126, 130, 384, 56, { c: 'b', label: '① ping（死活）', lx: -40 })}${arrow(126, 140, 386, 140, { c: 'g', label: '② SNMP で値を取得（性能）' })}${arrow(390, 224, 126, 152, { c: 'r', label: '③ trap / syslog（異常の通知）', along: true, off: -10 })}
     ${note(500, 80, 210, ['① 生きているか', '② CPU・帯域・エラー', '　 を定期的に取る', '③ 機器から異常を', '　 すぐ知らせる'])}`, '監視の 3 つの手段');
 
   const redund = svg(720, 260, `
@@ -126,8 +126,8 @@
 
   // ---------------------------------------------------------------- キャプチャ
   const span = svg(720, 306, `
-    ${dev(360, 50, 'switch', 'SW1')}${dev(130, 170, 'pc', 'PC', { sub: 'Gi0/5' })}${dev(360, 200, 'server', 'サーバ', { sub: 'Gi0/10' })}${dev(600, 170, 'pc', 'キャプチャ PC', { sub: 'Gi0/24' })}
-    ${wire(340, 66, 150, 150)}${wire(360, 70, 360, 176)}${wire(380, 66, 580, 150, { c: 'p', w: 2.5 })}
+    ${dev(360, 50, 'switch', 'SW1')}${dev(130, 170, 'pc', 'PC', { sub: 'Gi0/5' })}${dev(360, 180, 'server', 'サーバ', { sub: 'Gi0/10' })}${dev(600, 170, 'pc', 'キャプチャ PC', { sub: 'Gi0/24' })}
+    ${wire(340, 66, 150, 150)}${wire(360, 90, 360, 156)}${wire(380, 66, 580, 150, { c: 'p', w: 2.5 })}
     ${t(500, 100, 'コピーを送る（ミラー）', { size: 12, fill: C.purple, bold: true })}
     ${term(20, 252, 680, ['monitor session 1 source interface Gi0/5 both', 'monitor session 1 destination interface Gi0/24'], { size: 11 })}`, 'SPAN — 通信のコピーを取る');
 
