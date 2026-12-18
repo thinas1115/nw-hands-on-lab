@@ -152,4 +152,138 @@
       },
     },
   });
+  // ================================================================ BGP ピア
+  const bgpHdr = svg(720, 420,
+    t(20, 16, 'BGP の共通ヘッダ（19 バイト）', { size: 12, bold: true }) +
+    bits(44, [
+      [['Marker（16 バイト、すべて 1）', 32]],
+      [['…', 32]],
+      [['…', 32]],
+      [['…', 32]],
+      [['Length（ヘッダを含む全長）', 16], ['Type', 8, 'b'], ['本体 …', 8, 'w']],
+    ]) +
+    table(20, 214, [60, 170, 450], [
+      ['Type', '名前', '役割'],
+      ['1', 'OPEN', 'TCP がつながった直後に 1 回だけ送り、AS 番号・Hold Time・機能を伝える'],
+      ['2', 'UPDATE', '経路の広告と取り消し'],
+      ['3', 'NOTIFICATION', 'エラーを伝えて、セッションを切る'],
+      ['4', 'KEEPALIVE', 'UPDATE が無い間もセッションを維持する（ヘッダだけの 19 バイト）'],
+      ['5', 'ROUTE-REFRESH', '相手に経路の再送を要求する（clear ip bgp soft in で使う）'],
+    ], { rh: 32, size: 12, mono: [0], boldCol: 1 }),
+    'BGP メッセージの形式と種類');
+
+  const bgpOpen = svg(720, 420,
+    t(20, 16, 'OPEN の本体', { size: 12, bold: true }) +
+    bits(44, [
+      [['Version = 4', 8], ['My AS（2 バイト）', 16, 'a'], ['Hold Time', 8, 'a']],
+      [['Hold Time（続き）', 8, 'a'], ['BGP Identifier（Router ID）', 24, 'b']],
+      [['BGP Identifier（続き）', 8, 'b'], ['Opt Parm Len', 8], ['Optional Parameters（ケーパビリティ）…', 16, 'g']],
+    ]) +
+    table(20, 150, [170, 510], [
+      ['項目', '中身と決まり方'],
+      ['My AS', ['neighbor remote-as と違うと NOTIFICATION（Bad Peer AS）で切る。', '4 バイト AS は My AS に 23456 を入れ、ケーパビリティで本当の値を送る']],
+      ['Hold Time', ['両者の小さい方を使う（Cisco の既定 180 秒）。KEEPALIVE はその 1/3', '（60 秒）ごと。0 は「KEEPALIVE を使わない」、1・2 秒は不正']],
+      ['BGP Identifier', ['Router ID。同じ値だと NOTIFICATION で切る。', 'TCP が両方向から同時につながったときは、ID の大きい側が張った接続を残す']],
+      ['ケーパビリティ', ['1 = マルチプロトコル（IPv6・VPNv4 など）、2 = ROUTE-REFRESH、', '65 = 4 バイト AS。両方が送ったものだけが使える']],
+    ], { rh: 50, size: 12, boldCol: 0, hl: (i) => i === 2 ? 'a' : null }),
+    'OPEN で決まること');
+
+  const bgpFsm = (() => {
+    const A = [['R1（AS 65001）', 170], ['R2（AS 65002）', 470]];
+    const msgs = [
+      ['R1（AS 65001）', 'R1（AS 65001）', 'Idle → Connect（TCP 179 番へ接続を試みる）', 'k'],
+      ['R1（AS 65001）', 'R2（AS 65002）', 'TCP SYN（宛先ポート 179）', 'k'],
+      ['R2（AS 65002）', 'R1（AS 65001）', 'TCP SYN/ACK', 'k'],
+      ['R1（AS 65001）', 'R2（AS 65002）', 'TCP ACK', 'k'],
+      ['R1（AS 65001）', 'R2（AS 65002）', 'OPEN（AS 65001、Hold 180、ID 1.1.1.1）', 'a'],
+      ['R1（AS 65001）', 'R1（AS 65001）', '→ OpenSent', 'a'],
+      ['R2（AS 65002）', 'R1（AS 65001）', 'OPEN（AS 65002、Hold 90、ID 2.2.2.2）', 'a'],
+      ['R1（AS 65001）', 'R1（AS 65001）', '→ OpenConfirm（Hold は小さい方の 90 秒）', 'a'],
+      ['R1（AS 65001）', 'R2（AS 65002）', 'KEEPALIVE', 'b'],
+      ['R2（AS 65002）', 'R1（AS 65001）', 'KEEPALIVE', 'b'],
+      ['R1（AS 65001）', 'R1（AS 65001）', '→ Established（UPDATE を交換し始める）', 'g'],
+      ['R2（AS 65002）', 'R1（AS 65001）', 'UPDATE（経路）', 'g'],
+    ];
+    let s = seq(A, msgs, { y: 4, gap: 30 });
+    const y1 = 4 + 30 + msgs.length * 30 + 22;
+    s += table(20, y1, [190, 490], [
+      ['止まっている状態', '考えられる原因'],
+      ['Idle', ['相手への経路が無い、neighbor shutdown、最大経路数を超えて止まった', '（Idle (PfxCt)）、NOTIFICATION を受けた直後']],
+      ['Active', ['TCP がつながらない。ACL・FW で 179 番が止まっている、', '相手の neighbor の宛先と送信元（update-source）が合っていない']],
+      ['OpenSent / OpenConfirm', ['OPEN の中身が合わない（AS 番号・Router ID・認証）。', 'NOTIFICATION で切られて Idle に戻り、Active との間を繰り返す']],
+    ], { rh: 50, size: 12, boldCol: 0 });
+    s += note(20, y1 + 214, 680, ['「Active」は動いているという意味ではなく、TCP の接続を待ち受けている（張れていない）状態です。', 'show ip bgp summary の State/PfxRcd 欄に数字が出ていれば Established です。']);
+    return svg(720, y1 + 214 + noteH(2) + 6, s, 'セッションができるまでのやり取りと状態');
+  })();
+
+  const bgpNotif = svg(720, 412,
+    table(20, 6, [60, 200, 420], [
+      ['コード', '名前', '主なサブコードと、よくある原因'],
+      ['1', 'Message Header Error', 'ヘッダの長さ・種類の誤り（実装の不具合）'],
+      ['2', 'OPEN Message Error', ['2 = Bad Peer AS（remote-as の誤り）、', '3 = Bad BGP Identifier、6 = Hold Time が不正']],
+      ['3', 'UPDATE Message Error', ['属性の形式誤り。属性を正しく解釈できない', '機器が経路を受けたとき']],
+      ['4', 'Hold Timer Expired', ['Hold Time の間 KEEPALIVE も UPDATE も届かない', '（回線断・CPU の高負荷・MTU の不一致）']],
+      ['5', 'Finite State Machine Error', '状態に合わないメッセージを受けた'],
+      ['6', 'Cease', ['1 = 最大経路数を超えた、2 = 管理者による停止、', '4 = 管理者によるリセット']],
+    ], { rh: 46, size: 12, mono: [0], boldCol: 1, hl: (i) => i === 4 ? 'r' : null }) +
+    note(20, 338, 680, ['ログには「%BGP-3-NOTIFICATION: received from neighbor 10.0.0.2 4/0 (hold time expired)」のように', 'コード/サブコードで出ます。sent（自分が送った）か received（相手から受けた）かで、', 'どちら側の判断で切れたかが分かります。']),
+    'NOTIFICATION のコード');
+
+  const bgpUpd = svg(720, 470,
+    pkt(20, 30, [['Withdrawn Len', 110, 'r'], ['Withdrawn Routes（取り消す経路）', 200, 'r'], ['Attr Len', 80, 'a'], ['Path Attributes', 130, 'a'], ['NLRI（広告する経路）', 160, 'g']], { size: 11 }) +
+    t(20, 18, 'UPDATE の本体（取り消しと広告を 1 つのメッセージで運ぶ）', { size: 12, bold: true }) +
+    t(20, 86, 'NLRI の経路はすべて、同じ Path Attributes を持つ。属性が違う経路は別の UPDATE で送る。', { size: 11, fill: C.sub }) +
+    table(20, 104, [200, 250, 230], [
+      ['属性の分類', '属性（型番号）', '意味'],
+      [['周知・必須', '（全実装が理解し、必ず付ける）'], ['ORIGIN（1）・AS_PATH（2）・', 'NEXT_HOP（3）'], ['欠けていると UPDATE Message Error', '（NEXT_HOP は IPv4 の経路で必須）']],
+      [['周知・任意', '（全実装が理解する）'], ['LOCAL_PREF（5）・', 'ATOMIC_AGGREGATE（6）'], ['LOCAL_PREF は', 'iBGP の中だけで渡す']],
+      ['オプション・伝搬する', ['AGGREGATOR（7）・', 'COMMUNITY（8）'], ['理解しない機器も、そのまま', '次へ渡す（Partial ビットを立てる）']],
+      ['オプション・伝搬しない', 'MED（4）', ['隣の AS には渡すが、', 'その AS から先へは渡さない']],
+    ], { rh: 50, size: 12, boldCol: 0 }) +
+    note(20, 370, 680, ['iBGP で受けた経路は、ほかの iBGP ピアへ広告しません（AS 内のループ防止）。そのため iBGP は', 'フルメッシュかルートリフレクタが必要です。eBGP で受けた経路を iBGP へ渡すとき、NEXT_HOP は', '書き換わらないので、受け取る側が隣の AS のアドレスへの経路を持っていないと使えません（next-hop-self で対処）。']),
+    'UPDATE の構成と経路属性');
+
+  // ================================================================ BGP ベストパス
+  const bestpath = svg(720, 530,
+    t(20, 16, '前提: NEXT_HOP に到達できない経路は、比べる前に候補から外れる', { size: 12, bold: true, fill: C.red }) +
+    table(20, 28, [40, 220, 100, 320], [
+      ['順', '比べる項目', '選ぶ方', '補足'],
+      ['1', 'Weight（Cisco 独自）', '大きい方', ['そのルータの中だけで使う。', '既定 0、自分で作った経路は 32768']],
+      ['2', 'LOCAL_PREF', '大きい方', 'AS の中で共有。既定 100。出口の選択に使う'],
+      ['3', '自分で作った経路か', '自分で作った方', 'network・redistribute・aggregate-address'],
+      ['4', 'AS_PATH の長さ', '短い方', 'プリペンドで長くして、入ってくる通信を寄せる'],
+      ['5', 'ORIGIN', 'IGP < EGP < ?', 'i（network）が ?（redistribute）より優先'],
+      ['6', 'MED', '小さい方', '既定では、同じ隣接 AS から来た経路の間だけで比べる'],
+      ['7', 'eBGP か iBGP か', 'eBGP', ''],
+      ['8', 'NEXT_HOP までの IGP メトリック', '小さい方', 'ホットポテト（近い出口から出す）'],
+      ['9', 'eBGP で受けた時刻', '古い方', '経路のフラップで出口が変わらないように'],
+      ['10', 'Router ID', '小さい方', 'RR 経由なら ORIGINATOR_ID を使う'],
+      ['11', 'ネイバーのアドレス', '小さい方', ''],
+    ], { rh: 35, size: 12, mono: [0], boldCol: 1, hl: (i) => i === 2 || i === 4 ? 'b' : null }) +
+    note(20, 456, 680, ['上から順に比べ、差がついた所で決まります。下の項目は、上の項目がすべて同じときだけ使われます。', '設計で使うのは主に 2（出ていく通信を LOCAL_PREF で決める）と 4（入ってくる通信を AS_PATH で寄せる）です。', 'show ip bgp 10.0.0.0/8 の出力の最後の行に、選ばれた経路と理由（best #1 など）が出ます。']),
+    'ベストパスの選び方（Cisco IOS の順番）');
+
+  NW.addLearnLv({
+    'rt-bgp-peer': {
+      lv3: {
+        lead: 'BGP のメッセージの形式、TCP のセッションができるまでの状態遷移、OPEN で決まること、セッションを切るときの NOTIFICATION、UPDATE が運ぶ経路属性です。<code>show ip bgp neighbors</code> とログの読み方の根拠になります。',
+        secs: [
+          { h: 'メッセージの種類とヘッダ', fig: bgpHdr, body: `<p>BGP は TCP の 179 番を使います。経路の再送や順番は TCP に任せるので、OSPF のような Ack のメッセージはありません。</p><p>変化が無い間は UPDATE を送らず、KEEPALIVE だけでセッションを保ちます（定期的に全経路を送り直さない）。</p>` },
+          { h: 'OPEN で決まること', fig: bgpOpen, body: `<p>OPEN の内容が合わないと、相手は NOTIFICATION を返してセッションを切ります。ケーパビリティは、両方が送ったものだけが使えるので、片方だけ IPv6 の address-family を有効にしても、IPv6 の経路は交換されません。</p>` },
+          { h: 'セッションの状態遷移', fig: bgpFsm, body: `<p>セッションが Established にならないときは、止まっている状態から、TCP の問題か、OPEN の中身の問題かを切り分けます。</p>`, cfg: [['TCP の接続元を Loopback にそろえる（iBGP）', ['router bgp 65001', ' neighbor 2.2.2.2 remote-as 65001', ' neighbor 2.2.2.2 update-source Loopback0']]] },
+          { h: 'NOTIFICATION のコード', fig: bgpNotif, body: `<p>BGP はエラーを見つけると、NOTIFICATION を送ってから TCP を切ります。ログのコード/サブコードを見れば、原因の種類がすぐに分かります。</p>` },
+          { h: 'UPDATE と経路属性', fig: bgpUpd, body: `<p>UPDATE は「この属性を持つ、この経路」を運ぶメッセージです。属性は理解する範囲と伝搬するかどうかで 4 つに分かれ、オプションの属性は対応していない機器でも扱いが決まっています。</p>` },
+        ],
+      },
+    },
+    'rt-bgp-policy': {
+      lv3: {
+        lead: 'BGP が同じ宛先の複数の経路から 1 つを選ぶ順番（ベストパス）です。ポリシーで変える属性が、この順番のどこで効くかを押さえます。',
+        secs: [
+          { h: 'ベストパスの順番', fig: bestpath, body: `<p>ベストパスに選ばれた経路だけがルーティングテーブルに入り、ほかのピアに広告されます（maximum-paths を設定しない限り 1 本）。</p><p>MED は隣接 AS が違う経路の間では比べません。比べるには <code>bgp always-compare-med</code> が必要です。</p>`, cfg: [['経路を選んだ理由を見る', ['show ip bgp 203.0.113.0/24', '!  Paths: (2 available, best #1, table default)', '!  65010 65020, (received & used)', '!    Origin IGP, localpref 200, valid, external, best']]] },
+        ],
+      },
+    },
+  });
+
 })();
