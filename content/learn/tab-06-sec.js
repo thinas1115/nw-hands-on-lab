@@ -238,7 +238,191 @@
     return svg(720, P.ys[1] + P.h + 8, s, '変換ログの量');
   })();
 
+
+  // ================================================================ sec-acl
+  // --- 仕組み 1: ACL の 1 行がヘッダのどこを見るか
+  const aclMap = (() => {
+    let s = '';
+    const tok = [['permit', 70, 'g'], ['tcp', 52, 'b'], ['10.1.10.0 0.0.0.255', 170, 'b'], ['host 10.1.30.10', 140, 'b'], ['eq 443', 80, 'b']];
+    let x = 40; const tx = [];
+    tok.forEach(([l, w, c]) => { s += box(x, 24, w, 30, l, { c, size: 12, bold: true }); tx.push(x + w / 2); x += w + 10; });
+    s += t(40, 16, 'ACL の 1 行', { size: 11, fill: C.sub });
+    const F = [['Protocol', '6（TCP）', 92], ['送信元 IP', '10.1.10.37', 120], ['宛先 IP', '10.1.30.10', 120], ['送信元ポート', '51000', 104], ['宛先ポート', '443', 92], ['フラグ', 'SYN', 92]];
+    x = 40; const fx = [];
+    const y = 168;
+    F.forEach(([n, v, w], i) => { const used = [0, 1, 2, 4].includes(i); s += box(x, y, w, 44, [n, v], { c: used ? 'b' : 'k', size: 11, fill: used ? undefined : '#fff' }); fx.push(x + w / 2); x += w; });
+    s += `<path d="M40,${y + 50} v6 h332 v-6 M376,${y + 50} v6 h284 v-6" fill="none" stroke="${C.mute}"/>` + t(206, y + 72, 'IP ヘッダ', { size: 11, bold: true, fill: C.sub, anchor: 'middle' }) + t(518, y + 72, 'TCP ヘッダ', { size: 11, bold: true, fill: C.sub, anchor: 'middle' });
+    [[1, 0], [2, 1], [3, 2], [4, 4]].forEach(([a, b]) => { s += `<line x1="${tx[a]}" y1="56" x2="${fx[b]}" y2="${y - 2}" stroke="${C.blue}" stroke-dasharray="4 3" stroke-width="1.4"/>`; });
+    s += t(fx[3], y - 8, 'この行では見ない', { size: 11, anchor: 'middle', fill: C.sub }) + t(fx[5], y - 8, 'この行では見ない', { size: 11, anchor: 'middle', fill: C.sub });
+    s += t(tx[0], 74, '全部一致したら', { size: 11, anchor: 'middle', fill: C.green }) + t(tx[0], 90, 'この行で決まる', { size: 11, anchor: 'middle', fill: C.green });
+    return svg(720, y + 82, s, 'ACL の 1 行と、照合するヘッダの値');
+  })();
+
+  // --- 仕組み 1 の 2 枚目: ワイルドカードで比べるオクテット
+  const aclWild = (() => {
+    let s = '';
+    const X = [150, 290, 430, 570], W = 120;
+    const row = (y, label, vals, opt = {}) => { s += t(20, y + 21, label, { size: 12, bold: true }); vals.forEach((v, i) => { s += box(X[i], y, W, 32, v, { c: opt.c ? opt.c[i] : 'k', size: 13, bold: true, fill: opt.fill }); }); };
+    row(10, 'ACL のアドレス', ['10', '1', '10', '0'], { c: ['b', 'b', 'b', 'k'] });
+    row(50, 'ワイルドカード', ['0', '0', '0', '255'], { c: ['b', 'b', 'b', 'k'] });
+    s += X.map((x, i) => t(x + W / 2, 100, i < 3 ? '0 → 比べる' : '255 → 見ない', { size: 11, anchor: 'middle', fill: i < 3 ? C.blue : C.sub })).join('');
+    row(116, '10.1.10.37', ['10', '1', '10', '37'], { c: ['g', 'g', 'g', 'k'] });
+    s += ok(700, 138);
+    row(160, '10.1.11.5', ['10', '1', '11', '5'], { c: ['g', 'g', 'r', 'k'] });
+    s += ng(700, 182);
+    s += t(20, 218, 'ワイルドカードはビット単位です。0 のビットだけを比べるので、0.0.0.255 は「先頭 24 ビットが一致すればよい」の意味になります。', { size: 11, fill: C.sub });
+    return svg(720, 228, s, 'ワイルドカードで比べる範囲');
+  })();
+
+  // --- 仕組み 1 の 3 枚目: established は状態を見ていない
+  const aclEst = (() => {
+    const P = panels(2, { dir: 'v', arrow: false, y: 4, h: 168, heads: ['① サーバからの本当の戻り: ACK が立っている → 許可', '② 外から作った ACK 付きのパケット: これも ACK が立っている → 許可されてしまう'], tones: ['g', 'r'] });
+    let s = P.s;
+    [0, 1].forEach(i => {
+      const y = P.ys[i] + 28;
+      s += dev(60, y + 46, 'pc', 'PC', { sub: '10.1.10.5' }) + dev(640, y + 46, i ? 'pc' : 'server', i ? '外部のホスト' : 'サーバ', { sub: i ? '192.0.2.66' : '10.1.30.10' });
+      s += box(250, y + 18, 210, 56, ['in: permit tcp any eq 443', '10.1.10.0 0.0.0.255 established'], { c: 'w', size: 11 });
+      s += wire(82, y + 46, 250, y + 46) + wire(460, y + 46, i ? 616 : 622, y + 46);
+      s += side(i ? 616 : 622, y + 46, 460, y + 46, { off: 12, c: i ? 'r' : 'g' }) + side(250, y + 46, 82, y + 46, { off: 12, c: i ? 'r' : 'g' });
+      s += chip(250, y + 86, 210, [['送信元', i ? '192.0.2.66:443' : '10.1.30.10:443'], ['フラグ', 'ACK']], { kw: 44 });
+    });
+    return svg(720, P.ys[1] + P.h + 8, s, 'established が見ているのはフラグだけ');
+  })();
+
+  // --- 仕組み 2: 断片化されたパケットの中身
+  const fragShape = (() => {
+    let s = '';
+    s += t(20, 18, '元のパケット（3,000 バイト）を MTU 1500 の区間で送る', { size: 12, bold: true });
+    s += box(20, 28, 60, 30, 'IP 20', { c: 'k', r: 0, size: 11 }) + box(80, 28, 60, 30, 'TCP 20', { c: 'b', r: 0, size: 11 }) + box(140, 28, 560, 30, 'データ 2,960', { c: 'w', r: 0, size: 11 });
+    const fr = [['断片 1', 'オフセット 0・MF=1', [['TCP 20', 60, 'b'], ['データ 1,460', 220, 'w']]], ['断片 2', 'オフセット 185・MF=1', [['データ 1,480', 280, 'w']]], ['断片 3', 'オフセット 370・MF=0', [['データ 20', 70, 'w']]]];
+    fr.forEach(([n, o, parts], i) => {
+      const y = 90 + i * 52;
+      s += t(20, y + 19, n, { size: 12, bold: true }) + box(80, y, 60, 30, 'IP 20', { c: 'k', r: 0, size: 11 });
+      let x = 140; parts.forEach(([l, w, c]) => { s += box(x, y, w, 30, l, { c, r: 0, size: 11 }); x += w; });
+      s += t(x + 12, y + 19, o, { size: 11, fill: C.sub });
+    });
+    s += t(150, 258, 'ポート番号（TCP ヘッダ）があるのは断片 1 だけ。オフセットは 8 バイト単位（1,480 ÷ 8 = 185）', { size: 11, fill: C.sub });
+    return svg(720, 268, s, '断片化されたパケット');
+  })();
+
+  // --- 仕組み 2 の 2 枚目: 断片ごとに ACL を上から照合する
+  const fragTrace = (() => {
+    let s = '';
+    const L = [['10', 'deny tcp any host 10.1.30.10 eq 23'], ['20', 'permit tcp any host 10.1.30.10 eq 443'], ['30', '（暗黙の deny ip any any）']];
+    const ly = i => 50 + i * 62;
+    L.forEach(([n, l], i) => { s += box(20, ly(i), 300, 40, null, { c: 'w' }) + t(32, ly(i) + 25, n, { size: 12, bold: true, fill: C.sub }) + t(62, ly(i) + 25, l, { size: 11.5, mono: true }); });
+    s += t(20, 32, 'ACL（Telnet だけを止めたつもり）', { size: 12, bold: true });
+    const col = (x, title, res) => {
+      s += t(x + 80, 32, title, { size: 12, bold: true, anchor: 'middle' });
+      res.forEach(([lab, c], i) => {
+        if (!lab) return;
+        s += box(x, ly(i) + 4, 160, 32, lab, { c, size: 11.5, bold: c !== 'k' });
+        if (i < res.length - 1 && res[i + 1][0]) s += arrow(x + 80, ly(i) + 37, x + 80, ly(i + 1) + 3, { c: 'k' });
+      });
+    };
+    col(360, '断片 1（ポート 23 あり）', [['一致 → deny', 'r'], [null], [null]]);
+    col(540, '断片 2・3（ポートなし）', [['判断できず次の行へ', 'k'], ['L3 が一致 → permit', 'a'], [null]]);
+    s += t(20, 250, '!Telnet の断片 2・3 は通り抜ける。先頭に deny ip any host 10.1.30.10 fragments を置くと、2 個目以降の断片を止められる', { size: 11.5 });
+    return svg(720, 262, s, '断片ごとの照合');
+  })();
+
+  // --- 仕組み 3: TCAM は全エントリを同時に比べる
+  const tcamLook = (() => {
+    let s = '';
+    s += chip(20, 90, 190, [['送信元', '10.1.10.37'], ['宛先', '10.1.30.10'], ['宛先ポート', '443']], { kw: 70 });
+    s += t(20, 80, '照合するパケットの値', { size: 11, bold: true, fill: C.sub });
+    const E = [['0', 'deny 10.1.20.0/24 → any', 0], ['1', 'permit 10.1.10.0/24 → 10.1.30.10:443', 1], ['2', 'permit 10.1.10.0/24 → 10.1.30.0/24', 1], ['3', 'deny any → 10.1.30.0/24', 1], ['4', 'permit any → any', 1]];
+    E.forEach(([n, l, m], i) => {
+      const y = 20 + i * 44;
+      s += box(330, y, 370, 34, null, { c: i === 1 ? 'g' : m ? 'a' : 'w' }) + t(342, y + 22, n, { size: 11, bold: true, fill: C.sub }) + t(366, y + 22, l, { size: 11.5, mono: true, halo: false });
+      s += `<line x1="212" y1="${118}" x2="328" y2="${y + 17}" stroke="${m ? C.amber : C.line}" stroke-width="1.3"/>`;
+    });
+    s += t(330, 250, '一致した 1〜4 のうち、番号の小さい 1 を採用（ACL の上の行）', { size: 11.5, fill: C.green, bold: true });
+    s += t(20, 276, '全エントリを 1 回で比べるので、行が何行あっても転送の速さは変わらない。行の数で効くのは TCAM の容量', { size: 11, fill: C.sub });
+    return svg(720, 286, s, 'TCAM での照合');
+  })();
+
+  // --- 仕組み 3 の 2 枚目: 書き方で増えるエントリ
+  const tcamGrow = (() => {
+    const P = panels(2, { dir: 'v', arrow: false, y: 4, h: 160, heads: ['object-group: 送信元 3 個 × 宛先 4 個 → 12 エントリ', 'ポートの範囲 range 1000 1999 → 値とマスクの組 7 エントリ'], tones: ['a', 'a'] });
+    let s = P.s;
+    let y = P.ys[0] + 40;
+    ['10.1.10.0/24', '10.1.11.0/24', '10.1.12.0/24'].forEach((a, i) => { s += box(36, y + i * 40, 130, 30, a, { c: 'b', size: 11 }); });
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) s += box(230 + c * 118, y + r * 40, 108, 30, `.30.${10 + c} 宛て`, { c: 'a', size: 11 });
+    s += t(198, y + 59, '×', { size: 18, anchor: 'middle', bold: true, fill: C.sub });
+    y = P.ys[1] + 40;
+    const R = [['1000〜1007', 8], ['1008〜1023', 16], ['1024〜1535', 512], ['1536〜1791', 256], ['1792〜1919', 128], ['1920〜1983', 64], ['1984〜1999', 16]];
+    R.forEach(([l, n], i) => { const x = 36 + i * 94; s += box(x, y, 88, 44, [l, `${n} 個`], { c: 'a', size: 11 }); });
+    s += t(36, y + 72, '範囲を 2 のべき乗の塊に分け、塊ごとに 1 エントリ。機種によっては L4 演算子（LOU）の資源を使って 1 エントリで済ませる', { size: 11, fill: C.sub });
+    return svg(720, P.ys[1] + P.h + 8, s, '書き方で増える TCAM のエントリ');
+  })();
+
+  // --- 設計 1: 通信の経路で、制御できる場所が決まる
+  const aclPlace = (() => {
+    let s = '';
+    s += dev(650, 50, 'cloud', 'インターネット') + dev(500, 50, 'fw', 'FW') + dev(330, 120, 'l3', '') + t(316, 98, 'CORE（L3 SW）', { size: 12, bold: true, anchor: 'middle' });
+    s += zone(20, 220, 200, 120, 'VLAN 10 利用者', 'k') + zone(240, 220, 260, 120, '', 'b') + t(490, 238, 'VLAN 30 サーバ', { size: 12, bold: true, fill: C.blue, halo: false, anchor: 'end' }) + zone(520, 220, 180, 120, '', 'p') + t(690, 238, 'VLAN 99 管理', { size: 12, bold: true, fill: C.purple, halo: false, anchor: 'end' });
+    s += dev(90, 290, 'pc', 'PC') + dev(330, 290, 'server', 'SV1') + dev(440, 290, 'server', 'SV2') + dev(610, 290, 'switch', '管理 IF');
+    const L = [[606, 50, 528, 50], [472, 60, 362, 112], [330, 134, 330, 266], [298, 120, 104, 270], [362, 120, 596, 274]];
+    L.forEach(a => { s += wire(...a); });
+    s += side(...L[0], { off: -12, c: 'r' }) + side(...L[1], { off: -12, c: 'r' }) + side(...L[2], { off: -14, c: 'r', trim: [4, 8] });
+    s += num(430, 66, 1, 'r');
+    s += side(104, 270, 298, 120, { off: 12, c: 'a', trim: [16, 10] }) + side(...L[4], { off: 12, c: 'a', trim: [10, 16] });
+    s += num(178, 160, 2, 'a') + num(500, 168, 2, 'a');
+    s += arrow(352, 290, 420, 290, { c: 'p', start: true }) + num(386, 272, 3, 'p');
+    s += t(20, 370, '① インターネット → SV1: FW を通る → FW のルールで制御できる', { size: 12, fill: C.red });
+    s += t(20, 392, '② 利用者 → 管理 VLAN: CORE で折り返して FW を通らない → CORE の ACL で制御する', { size: 12, fill: C.amber });
+    s += t(20, 414, '③ SV1 ↔ SV2（同じ VLAN）: ルータも FW も通らない → ホストの FW・マイクロセグメンテーション', { size: 12, fill: C.purple });
+    return svg(720, 424, s, '通信の経路と、制御できる場所');
+  })();
+
   NW.addLearnTab({
+    'sec-acl': {
+      mech: {
+        lead: 'ACL の 1 行がパケットのどの値を見るか、断片化されたパケットの扱い、スイッチのハードウェア（TCAM）での照合。',
+        secs: [
+          { h: '照合する項目', parts: [
+            { fig: aclMap, body: `<p>ACL の 1 行は、IP ヘッダと TCP・UDP ヘッダの値を比べる条件の組です。行に書いた条件がすべて一致したときに、その行の permit / deny で決まります。書いていない値（この行では送信元ポートとフラグ）は見ません。</p>
+              <p>行は上から順に比べ、最初に一致した行で決まります。どの行にも一致しなければ、最後の暗黙の deny で廃棄されます。</p>` },
+            { fig: aclWild, body: `<p>アドレスはワイルドカードと組で書きます。ワイルドカードの 0 のビットだけを比べ、1 のビットは見ません。</p>
+              <p>サブネットマスクとは 0 と 1 が逆です。/24 なら 0.0.0.255、/26 なら 0.0.0.63 です。マスクの値をそのまま書くと、比べる範囲が逆になり、意図しない通信に一致します。</p>` },
+            { fig: aclEst, body: `<p>established は「ACK か RST のフラグが立っている」ことだけを見ます。通信の前後関係（PC が先に SYN を送ったか）は覚えていません。</p>
+              <p>そのため、外から ACK を立てて作ったパケット（②）も通ります。戻りの通信を、行き来の状態を見て通したいときはステートフル FW を使います。</p>` },
+          ] },
+          { h: '断片化されたパケット', parts: [
+            { fig: fragShape, body: `<p>MTU より大きいパケットは、IP ヘッダを付け直して断片に分けられます。TCP・UDP のヘッダは元のパケットの先頭にあるので、ポート番号を持つのは断片 1 だけです。</p>
+              <p>2 個目以降の断片を見分けるのは、IP ヘッダのフラグメントオフセット（0 以外）です。</p>` },
+            { fig: fragTrace, body: `<p>Cisco の ACL は、2 個目以降の断片を次のように扱います。</p>
+              <ul><li>L4 の条件（ポート）を持つ <b>deny</b> の行: 判断できないので一致とみなさず、次の行へ進む。</li>
+              <li>L4 の条件を持つ <b>permit</b> の行: L3（アドレス）が一致すれば許可する。</li>
+              <li><code>fragments</code> を付けた行: 2 個目以降の断片にだけ一致する。</li></ul>
+              <p>2 個目以降の断片だけでは受け側で組み立てられないので、通常の通信では問題になりません。断片だけを大量に送る攻撃を止めたいときに、先頭に fragments の deny を置きます。</p>` },
+          ] },
+          { h: 'TCAM での照合', parts: [
+            { fig: tcamLook, body: `<p>L3 スイッチは ACL を TCAM（値とマスクの組を並べたメモリ）のエントリに変換し、パケットの値と全エントリを同時に比べます。一致したエントリのうち番号の小さいもの（ACL の上の行）を採用します。</p>
+              <p>ソフトウェアで上から順に比べるルータと違い、行の数で転送の速さは変わりません。</p>` },
+            { fig: tcamGrow, body: `<p>TCAM の 1 エントリは「値とマスク」の 1 組なので、1 行で書いた ACL が複数のエントリに展開されることがあります。</p>
+              <ul><li>object-group は、送信元と宛先の組み合わせの数だけ展開されます。</li>
+              <li>ポートの範囲は、マスクで表せる塊（2 のべき乗の大きさ）に分けられます。</li>
+              <li>log を付けた行は、一致したパケットを CPU に送ります（レート制限あり）。</li></ul>
+              <p class="pt">容量を超えると、ACL が適用できない・CPU で処理して遅くなるなど、機種ごとに動きが変わります。大きな ACL を入れる前に使用率を確かめます。</p>`,
+              cfg: [['TCAM の使用率を見る（機種によりコマンドが違う）', ['show platform hardware fed switch active fwd-asic resource tcam utilization', 'show hardware access-list resource utilization']]] },
+          ] },
+        ],
+      },
+      design: {
+        lead: '通信の制御を ACL・FW・ホストのどこに持たせるかの判断。',
+        secs: [
+          { h: '制御する場所', parts: [
+            { fig: aclPlace, body: `<p>通信を止められるのは、その通信が通る場所だけです。まず通信ごとの経路を描き、どこを通るかで制御の場所を決めます。</p>
+              <ul><li><b>FW</b>: ゾーン間・インターネットとの境界。状態を見て戻りを通し、アプリの識別やログも取れます。FW を通らない通信（②・③）は止められません。</li>
+              <li><b>L3 スイッチの ACL</b>: VLAN 間の大まかな制御（管理 VLAN へは管理端末だけ、など）。状態を持たないので戻りの行が要り、TCAM の容量に上限があります。</li>
+              <li><b>ホストの FW・マイクロセグメンテーション</b>: 同じセグメント内の端末どうし。端末ごとの管理が要り、製品・基盤に依存します。</li></ul>
+              <p>境界の FW だけでは、内側に入られた後の横の移動を止められません。重要なサーバのセグメントは FW を通る位置に置くか、スイッチの ACL で入口を絞ります。ACL と FW で同じルールを二重に持つと変更のたびに両方を直すことになるので、大まかな制御と細かい制御で役割を分けます。</p>` },
+          ] },
+        ],
+      },
+    },
     'sec-nat': {
       mech: {
         lead: 'IOS で ACL・ルーティング・NAT が処理される順番と、PAT が変換表でヘッダを書き換える仕組み。',
