@@ -233,7 +233,8 @@
     const out = []; let cur = '', cut = -1, width = 0;
     for (const ch of str) {
       cur += ch; width += cw(ch);
-      if ('、。・）'.includes(ch)) cut = cur.length;
+      if ('、。・）'.includes(ch)) cut = cur.length; else if (ch === '（' && cur.length > 1) cut = cur.length - 1;
+      if (width > w && cut <= 0) { const sp = cur.lastIndexOf(' '); cut = sp > 0 ? sp + 1 : cur.length - 1; }
       if (width > w && cut > 0) { out.push(cur.slice(0, cut).trim()); cur = cur.slice(cut); width = [...cur].reduce((a, c) => a + cw(c), 0); cut = -1; }
     }
     if (cur.trim()) { if (out.length && [...cur.trim()].length <= 3) out[out.length - 1] += cur.trim(); else out.push(cur.trim()); }
@@ -243,7 +244,7 @@
   const wrapLines = (lines, w = 630) => lines.flatMap(l => { const red = l.startsWith('!'), x = wrap(red ? l.slice(1) : l, w); return [].concat(x).map(y => red ? '!' + y : y); });
   // 比較表 ＋ 説明の図。rows[0] が見出し。セルは列の幅で自動で折り返す
   function cmpFig(title, widths, rows, lines, o = {}) {
-    rows = rows.map((r, i) => r.map((c, j) => i === 0 ? c : wrap(c, widths[j] - 18)));
+    rows = rows.map((r, i) => r.map((c, j) => i === 0 ? c : wrap(c, widths[j] - 26)));
     lines = wrapLines(lines);
     const n = Math.max(...rows.map(r => Math.max(...r.map(c => Array.isArray(c) ? c.length : 1))));
     const rh = o.rh || (n > 2 ? 62 : n > 1 ? 46 : 34), th = rows.length * rh, y0 = o.y || 6;
