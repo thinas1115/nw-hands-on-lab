@@ -98,9 +98,13 @@
       <div class="small"><a href="#/roadmap">ロードマップ</a> › <a href="#/roadmap" data-cell="${RK(lab)}">${esc(NW.cellName(RK(lab)))}</a></div>
       <h1>${badge(lab.type)} ${lvBadge(lab)} ${esc(lab.title)}</h1>
       ${roleDef(RK(lab)) ? `<div class="small lv-note">${esc(NW.cellName(RK(lab)))} の目安: ${esc(roleDef(RK(lab)).can)} <a href="#/guide">役割とレベルの定義</a></div>` : ''}
-      <div class="small" style="margin-bottom:12px">${lab.time ? '目安 ' + lab.time + '　' : ''}${(() => {
-        const tags = (lab.skills || []).map(s => `<span class="tag">${esc(s)}</span>`).join('')
-          + ((lab.skillIds || []).length ? `<br>スキルマップ: ${lab.skillIds.map(id => `<a class="skill-link" href="#/skills/${id}">${esc(NW.skillIndex[id].area.name)} › ${esc(NW.skillIndex[id].name)}</a>${learnLink(id, '教材')}`).join('')}` : '');
+      <div class="lab-meta">${lab.time ? `<div class="small">所要時間の目安 ${esc(lab.time)}</div>` : ''}${(() => {
+        const main = lab.skill && NW.skillIndex[lab.skill], rel = (lab.skillIds || []).filter(id => id !== lab.skill && NW.skillIndex[id]);
+        const tags = `<dl class="lab-skills">`
+          + (main ? `<dt>測るスキル</dt><dd><a href="#/skills/${main.id}"><span class="small">${esc(main.area.name)} ›</span> <b>${esc(main.name)}</b></a>${hasLearn(main.id) ? `<a class="ls-learn" href="#/learn/${main.id}">教材を読む</a>` : ''}</dd>` : '')
+          + (rel.length ? `<dt>関連スキル</dt><dd>${rel.map(id => `<a href="#/skills/${id}">${esc(NW.skillIndex[id].name)}</a>`).join('<span class="sep">・</span>')}</dd>` : '')
+          + ((lab.skills || []).length ? `<dt>扱う技術</dt><dd>${lab.skills.map(s => `<span class="tag">${esc(s)}</span>`).join('')}</dd>` : '')
+          + `</dl>`;
         // トラブル課題は扱う技術が原因の答えになるので、完了するまで畳む
         return lab.type === 'trouble' && !labP(lab.id).done ? `<details class="spoiler"><summary>この課題で扱う技術（原因の答えになります）</summary>${tags}</details>` : tags;
       })()}</div>
@@ -618,6 +622,20 @@
   // スキル × 役割。課題は測るスキルを 1 つ持つ（lab.skill）。
   // 役割 r のレベル k に到達 = その役割のレベル 1〜k の課題をすべて完了。スキルごとも同じ考え方で、そのスキルを測る課題だけで見る。
   const ROLES = () => Object.keys(NW.roles);
+  // スキル詳細: 役割（列）× レベル（行）のマスに、そのスキルを測る課題を置く
+  const LV_SHORT = { 1: '手順どおりに行う', 2: '1 人で任される', 3: 'レビュー・難しい案件' };
+  function roleGrid(skId, labs) {
+    const T = (NW.learnTab || {})[skId] || {};
+    const head = ROLES().map(r => {
+      const xs = labs.filter(l => l.role === r), d = xs.filter(l => P.labs[l.id]?.done).length;
+      return `<div class="rg-h${P.skillRole === r ? ' cur' : ''}"><b>${esc(NW.roles[r].name)}</b><span class="small">${xs.length ? `${d} / ${xs.length} 完了` : '課題なし'}</span>${T[r] ? `<a class="small" href="#/learn/${skId}/${r}">教材の${esc(NW.roles[r].name)}タブ</a>` : ''}</div>`;
+    }).join('');
+    const rows = [1, 2, 3].map(n => `<div class="rg-lv"><b>レベル ${n}</b><span class="small">${LV_SHORT[n]}</span></div>` + ROLES().map(r => {
+      const xs = labs.filter(l => l.role === r && l.rlv === n);
+      return `<div class="rg-c${xs.length ? '' : ' empty'}${P.skillRole === r ? ' cur' : ''}">${xs.map(l => { const dn = P.labs[l.id]?.done; return `<a class="rg-lab${dn ? ' done' : ''}" href="#/lab/${l.id}"><span>${dn ? '<span class="tick">✓</span>' : ''}${esc(l.title)}</span><span class="rg-t"><span class="nw">${esc(NW.types[l.type].label)}</span>${l.time ? '・<span class="nw">' + esc(l.time) + '</span>' : ''}</span></a>`; }).join('')}</div>`;
+    }).join('')).join('');
+    return `<div class="role-grid"><div class="rg-corner"></div>${head}${rows}</div>`;
+  }
   function reached(labs) {
     let lv = 0;
     for (const n of [1, 2, 3]) { const xs = labs.filter(l => l.rlv <= n); if (!xs.length || xs.some(l => !P.labs[l.id]?.done)) break; if (xs.some(l => l.rlv === n)) lv = n; }
@@ -687,7 +705,7 @@
       const box = document.getElementById('skillDetail');
       box.innerHTML = `<div class="card skill-detail"><div class="row" style="margin:0"><b>${esc(sk.area.name)} › ${esc(sk.name)}</b><span class="small">${labs.filter(l => P.labs[l.id]?.done).length} / ${labs.length} 課題完了</span><span style="margin-left:auto"></span>${learnLink(sk.id, '教材を読む')}<a href="#/skills">閉じる</a></div>
         <p class="small" style="margin:4px 0 8px">${esc(sk.desc)}</p>
-        <table class="t skill-roles"><tr>${ROLES().map(r => `<th>${esc(NW.roles[r].name)}</th>`).join('')}</tr><tr>${ROLES().map(r => { const xs = labs.filter(l => l.role === r); return `<td>${xs.length ? xs.map(l => `<a href="#/lab/${l.id}" class="${P.labs[l.id]?.done ? 'done' : ''}">${esc(NW.cellName(RK(l)))}: ${esc(l.title)}</a>`).join('<br>') : '<span class="small">—</span>'}</td>`; }).join('')}</tr></table>
+        ${roleGrid(sk.id, labs)}
         ${rel.length ? `<details class="small" style="margin-top:8px"><summary>このスキルも関係する課題（${rel.length}）</summary>${rel.map(l => `<a href="#/lab/${l.id}">${esc(NW.cellName(RK(l)))}: ${esc(l.title)}</a>`).join('<br>')}</details>` : ''}
         ${drills.length ? `<div class="small" style="margin-top:8px">関連ドリル: ${drills.map(d => `<a href="#/drill/${d.id}">${esc(d.name)}</a>（正答 ${P.drills[d.id]?.ok || 0}/${P.drills[d.id]?.n || 0}）`).join('　')}</div>` : ''}
         ${!labs.length && !drills.length ? '<p class="small">このスキルを測る課題はまだありません（今後の追加候補）。</p>' : ''}</div>`;

@@ -399,9 +399,28 @@ details > summary.section-title { cursor: pointer; }
 .role-reach{margin-top:4px}
 .sk-lv{margin-left:6px;font-size:10.5px;color:var(--muted);font-weight:400}
 .sk.done .sk-lv{color:#e6f6ea}
-table.skill-roles{width:100%;table-layout:fixed}
-table.skill-roles td{font-size:12.5px;line-height:1.6}
-table.skill-roles a.done{color:var(--ok)}
+/* スキル詳細: 役割 × レベルのマス */
+.role-grid{display:grid;grid-template-columns:120px repeat(4,minmax(0,1fr));gap:4px;margin-top:6px}
+.role-grid .rg-h{display:flex;flex-direction:column;gap:1px;padding:6px 8px;border-bottom:2px solid var(--line)}
+.role-grid .rg-h.cur{border-bottom-color:var(--accent)}
+.role-grid .rg-lv{display:flex;flex-direction:column;justify-content:center;padding:6px 8px;line-height:1.35}
+.role-grid .rg-c{min-height:44px;padding:4px;border-radius:6px;background:#f6f8fa;display:flex;flex-direction:column;gap:4px}
+.role-grid .rg-c.cur{background:#eef3ff}
+.role-grid .rg-c.empty{background:none;border:1px dashed var(--line)}
+.role-grid .nw{white-space:nowrap}
+.role-grid .rg-lab{display:flex;flex-direction:column;padding:5px 7px;border-radius:5px;background:#fff;border:1px solid var(--line);font-size:12.5px;line-height:1.45;color:var(--ink)}
+.role-grid .rg-lab:hover{border-color:var(--accent);text-decoration:none}
+.role-grid .rg-lab.done{background:#f0fdf4;border-color:#bbf7d0}
+.role-grid .rg-lab .tick{color:var(--ok);font-weight:700;margin-right:4px}
+.role-grid .rg-t{font-size:11px;color:var(--muted)}
+@media(max-width:820px){.role-grid{grid-template-columns:88px repeat(4,minmax(0,1fr))}}
+/* 課題ヘッダのスキル欄 */
+.lab-meta{margin:0 0 12px}
+dl.lab-skills{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:6px 0 0;font-size:13px;align-items:baseline}
+dl.lab-skills dt{color:var(--muted);font-size:12px;white-space:nowrap}
+dl.lab-skills dd{margin:0}
+dl.lab-skills .sep{color:var(--muted)}
+dl.lab-skills .ls-learn{margin-left:10px;font-size:12px}
 .tp-role td{vertical-align:top;min-width:180px}
 .tp-rc{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .tp-route{font-size:11px;color:var(--muted)}
