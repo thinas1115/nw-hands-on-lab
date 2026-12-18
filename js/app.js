@@ -24,11 +24,11 @@
       <div class="title">${esc(l.title)}</div>${tg}</a>`;
   }
   function nextLab() { return NW.labs.find(l => !P.labs[l.id]?.done); }
-  function renderHome() {
+  function renderRoadmap() {
     const total = NW.labs.length, done = NW.labs.filter(l => P.labs[l.id]?.done).length;
     const nx = nextLab(), sum = lvSummary(), tgt = sum.find(r => r.done < r.total) || sum[sum.length - 1];
-    let html = `<h1>ネットワーク実務ハンズオン</h1>
-      <p class="lead">現場で起こる条件のもとで設計・試験・トラブルシュート・作業を練習するポータルです。CLI はブラウザ内のシミュレータ（IOS 風）で動きます。</p>
+    let html = `<h1>ロードマップ</h1>
+      <p class="lead">全 ${total} 課題を Stage 順に並べています。上から順に進めると、前の Stage の内容を前提に次へ進めます。</p>
       <div class="card home-top">
         <div class="ht-prog"><div class="ht-label">全体の進み具合</div>
           <div class="ht-num"><b>${done}</b> / ${total} 課題</div>
@@ -73,10 +73,10 @@
     $app.innerHTML = html;
     document.querySelectorAll('.filters .chip').forEach(b => b.onclick = () => {
       const k = b.dataset.k, v = k === 'lv' ? +b.dataset.v : b.dataset.v;
-      F[k] = F[k].includes(v) ? F[k].filter(x => x !== v) : [...F[k], v]; save(); renderHome();
+      F[k] = F[k].includes(v) ? F[k].filter(x => x !== v) : [...F[k], v]; save(); renderRoadmap();
     });
-    const fc = document.getElementById('fclear'); if (fc) fc.onclick = () => { P.filter = { lv: [], type: [], st: [] }; save(); renderHome(); };
-    document.getElementById('resetAll').onclick = () => { if (confirm('すべての進捗を消去します。よろしいですか？')) { P = { labs: {}, drills: {}, filter: P.filter }; save(); renderHome(); } };
+    const fc = document.getElementById('fclear'); if (fc) fc.onclick = () => { P.filter = { lv: [], type: [], st: [] }; save(); renderRoadmap(); };
+    document.getElementById('resetAll').onclick = () => { if (confirm('すべての進捗を消去します。よろしいですか？')) { P = { labs: {}, drills: {}, filter: P.filter }; save(); renderRoadmap(); } };
   }
 
   // ---------- Lab ----------
@@ -90,7 +90,7 @@
     const idx = NW.labs.indexOf(lab);
     const prev = NW.labs[idx - 1], next = NW.labs[idx + 1];
     $app.innerHTML = `
-      <div class="small"><a href="#/">ロードマップ</a> › ${esc(NW.stages.find(s => s.id === lab.stage).name)}</div>
+      <div class="small"><a href="#/roadmap">ロードマップ</a> › ${esc(NW.stages.find(s => s.id === lab.stage).name)}</div>
       <h1>${badge(lab.type)} ${lvBadge(lab.level)} ${esc(lab.title)}</h1>
       ${NW.levels[lab.level] ? `<div class="small lv-note">Lv${lab.level} の目安: ${esc(NW.levels[lab.level].name)}（${esc(NW.levels[lab.level].years)}）— ${esc(NW.levels[lab.level].image)} <a href="#/guide">レベル定義</a></div>` : ''}
       <div class="small" style="margin-bottom:12px">${lab.time ? '目安 ' + lab.time + '　' : ''}${(() => {
@@ -676,6 +676,141 @@
     }
   }
 
+  // ---------- トップページ ----------
+  // 初めて来た人が「何をするサイトか」を 1 画面で分かるように、実際の課題の CLI をその場で触れるようにする
+  const DEMO_LAB = 'l2-access-vlan';
+  function renderTop() {
+    const total = NW.labs.length, done = NW.labs.filter(l => P.labs[l.id]?.done).length;
+    const nx = nextLab(), demo = NW.labs.find(l => l.id === DEMO_LAB) || NW.labs[0];
+    const skills = learnSkills(), figN = Object.values(NW.learn || {}).reduce((n, L) => n + L.secs.filter(x => x.fig).length, 0);
+    const lvName = lv => NW.levels[lv] ? NW.levels[lv].name : '';
+    // レベル × 種別の課題数
+    const types = Object.keys(NW.types), lvs = Object.keys(NW.levels).map(Number);
+    const cnt = (lv, t) => NW.labs.filter(l => l.level === lv && l.type === t).length;
+    const ex = { 1: 'l2-access-vlan', 2: 'l2-trunk-allowed', 3: null, 4: null };
+    const exLab = lv => NW.labs.find(l => l.id === ex[lv]) || NW.labs.find(l => l.level === lv && l.type === 'design') || NW.labs.find(l => l.level === lv);
+    const learnFig = (() => { const L = NW.learn && NW.learn['l2-vlan']; const f = L && L.secs.find(x => x.fig); return f ? f.fig : ''; })();
+    const topo = (window.NW_TOPOLOGIES || {})[demo.id];
+    const cont = nx && done ? `<a class="tp-cont" href="#/lab/${nx.id}"><span class="tp-cont-l">続きから</span><b>${esc(nx.title)}</b><span class="small">Lv${nx.level}・${esc(NW.types[nx.type].label)}・完了 ${done} / ${total}</span><span class="tp-arrow">→</span></a>` : '';
+    $app.innerHTML = `<div class="tp">
+      ${cont}
+      <section class="tp-hero">
+        <div class="tp-copy">
+          <div class="tp-eyebrow">ネットワーク実務ハンズオン</div>
+          <h1>問い合わせを受けて、<br>機器に入って、原因を探す。</h1>
+          <p>VLAN の設定漏れから OSPF・BGP・NAT、切替試験の計画、作業手順書のレビューまで。ネットワークの現場で起きる場面を ${total} の課題にして、ブラウザの中の IOS 風 CLI で手を動かして練習します。</p>
+          <p class="small">インストールも仮想ルータも要りません。<code>index.html</code> を開けば動き、進み具合はこのブラウザに残ります。</p>
+          <div class="tp-cta">
+            <a class="tp-btn primary" href="#/lab/${(nx && done ? nx : NW.labs[0]).id}">${nx && done ? '続きの課題を開く' : '最初の課題から始める'}</a>
+            <a class="tp-btn" href="#/roadmap">課題の一覧を見る</a>
+          </div>
+          <dl class="tp-facts">
+            <div><dt>課題</dt><dd>${total}</dd></div>
+            <div><dt>スキル</dt><dd>${skills.length}</dd></div>
+            <div><dt>教材の図</dt><dd>${figN}</dd></div>
+            <div><dt>計算ドリル</dt><dd>${(NW.drills || []).length}</dd></div>
+          </dl>
+        </div>
+        <div class="tp-demo">
+          <div class="tp-ticket">
+            <div class="tp-ticket-h"><span>問い合わせ</span><span class="mono">月曜 09:05 ・ 総務</span></div>
+            <div class="tp-ticket-t">今日入社した社員の PC だけネットワークにつながらない</div>
+            <div class="small">3F-12 席。パッチパネルは ACCESS-SW03 の <code>Gi0/12</code>。同じフロアの営業部（VLAN 20）は問題なし。</div>
+          </div>
+          <div class="term tp-term">
+            <div class="term-tabs" id="tpTabs"></div>
+            <div class="term-body" id="tpBody"></div>
+            <div class="tp-chips" id="tpChips"></div>
+          </div>
+          <div class="tp-demo-foot small">これは課題「<a href="#/lab/${demo.id}">${esc(demo.title)}</a>」の CLI そのものです。<code>conf t</code> で設定も入ります。修正の判定と解説は課題ページで。</div>
+        </div>
+      </section>
+
+      <section class="tp-sec">
+        <h2>1 つの課題でやること</h2>
+        <ol class="tp-steps">
+          <li><div class="tp-n">1</div><h3>状況と構成図を読む</h3>
+            <p>利用者からの連絡、昨晩の作業内容、ログインできる機器。構成図は物理と論理を分けて描いています。</p>
+            ${topo ? `<div class="tp-thumb tp-topo">${topo.views[0].svg}</div>` : ''}</li>
+          <li><div class="tp-n">2</div><h3>機器に入って調べる</h3>
+            <p>show コマンドの出力から、正常な席との差を探します。原因は選択肢から選ぶのではなく、機器と箇所を自分で書いて答えます。</p>
+            <pre class="tp-mini">SW03#show int status
+Gi0/11  3F-11  connected  20
+<b>Gi0/12  3F-12  connected  1</b></pre></li>
+          <li><div class="tp-n">3</div><h3>直して、確かめる</h3>
+            <p>設定を入れ、端末側で疎通を確かめ、保存するまでが 1 課題です。業務中の通信を止める操作をすると、その場で警告が出る課題もあります。</p>
+            <pre class="tp-mini">(config)#int Gi0/12
+(config-if)#sw access vlan 20
+PC&gt; ipconfig /renew
+#write memory</pre></li>
+          <li><div class="tp-n">4</div><h3>解説を読む</h3>
+            <p>全課題で同じ 5 つの見出しにそろえています。</p>
+            <ul class="tp-db"><li>なぜそうなるか</li><li>設問の解説</li><li>現場での進め方と判断基準</li><li>よくある誤り・見落とし</li><li>関連コマンド・規格</li></ul></li>
+        </ol>
+      </section>
+
+      <section class="tp-sec">
+        <h2>レベルと種別</h2>
+        <p class="small">レベルは「その課題を自力で解ける人が、現場でどの立場か」の目安です。数字を押すと、その組み合わせで絞り込んだ一覧を開きます。</p>
+        <div class="tp-matrix-wrap"><table class="tp-matrix">
+          <thead><tr><th></th>${types.map(t => `<th>${typeMark(t)}</th>`).join('')}<th class="tp-ex-h">例</th></tr></thead>
+          <tbody>${lvs.map(lv => `<tr><th><b>Lv${lv}</b> ${esc(lvName(lv))}<div class="small">${esc(NW.levels[lv].years)}</div></th>
+            ${types.map(t => { const n = cnt(lv, t); return `<td>${n ? `<button class="tp-cell" data-lv="${lv}" data-t="${t}">${n}</button>` : '<span class="tp-zero">–</span>'}</td>`; }).join('')}
+            <td class="tp-ex">${(l => l ? `<a href="#/lab/${l.id}">${esc(l.title)}</a>` : '')(exLab(lv))}</td></tr>`).join('')}</tbody>
+        </table></div>
+      </section>
+
+      <section class="tp-sec">
+        <h2>課題のほかに</h2>
+        <div class="tp-tools">
+          <a class="tp-tool" href="#/learn"><div class="tp-thumb">${learnFig}</div><h3>教材</h3><p>${skills.length} スキルそれぞれを図で説明しています。課題で 2 回間違えると、答えの前に該当する教材へ案内します。</p></a>
+          <a class="tp-tool" href="#/parts"><div class="tp-thumb tp-photo"><img src="img/parts/sfp-front.jpg" alt="SFP モジュール" loading="lazy"></div><h3>部品の図解</h3><p>SFP、光コネクタ、LAN ケーブル、ポートのランプ。触ったことのない部品の見た目と見分け方を、写真と図で。</p></a>
+          <a class="tp-tool" href="#/drills"><div class="tp-thumb tp-drill"><div class="mono">10.20.37.130 /26</div><div class="small">ネットワークアドレスは？</div><div class="mono tp-drill-a">10.20.37.128</div></div><h3>計算ドリル</h3><p>サブネット、ワイルドカード、経路集約、ACL の評価、光の損失。毎回数値が変わり、解答には計算の手順が付きます。</p></a>
+          <a class="tp-tool" href="#/skills"><div class="tp-thumb tp-skill">${NW.skillmap.map(a => { const ids = a.skills.map(x => x.id), labs = NW.labs.filter(l => (l.skillIds || []).some(i => ids.includes(i))), d = labs.filter(l => P.labs[l.id]?.done).length; return `<div class="tp-sk-row"><span>${esc(a.name)}</span><i style="--p:${labs.length ? d / labs.length * 100 : 0}%"></i></div>`; }).join('')}</div><h3>スキルマップ</h3><p>${NW.skillmap.length} 分野 ${skills.length} 項目。分野ごとの進み具合、Lv ごとにどこまで身についたかと、次にやる 1 課題を出します。</p></a>
+        </div>
+      </section>
+
+      <footer class="tp-foot small">本人の学習用に作っている静的サイトです。進み具合はこのブラウザの localStorage に保存され、ほかの端末とは共有されません。
+        ソースは <a href="https://github.com/thinas1115/nw-hands-on-lab">GitHub</a>。</footer>
+    </div>`;
+    $app.querySelectorAll('.tp-cell').forEach(b => b.onclick = () => {
+      P.filter = { lv: [+b.dataset.lv], type: [b.dataset.t], st: [] }; save(); location.hash = '#/roadmap';
+    });
+    setupDemoTerm(demo);
+  }
+  // トップのお試しターミナル。課題の進捗には記録しない
+  function setupDemoTerm(lab) {
+    if (!lab.cli) return;
+    const sim = new CLI.Sim(lab.cli, { change: () => draw() });
+    const names = Object.keys(lab.cli.devices);
+    let active = names[0];
+    const tabs = document.getElementById('tpTabs'), body = document.getElementById('tpBody'), chips = document.getElementById('tpChips');
+    tabs.innerHTML = names.map(n => `<button data-d="${n}">${esc(lab.cli.devices[n].label || n)}</button>`).join('');
+    tabs.querySelectorAll('button').forEach(b => b.onclick = () => { active = b.dataset.d; draw(); });
+    body.addEventListener('click', () => { if (!window.getSelection().toString()) body.querySelector('input')?.focus({ preventScroll: true }); });
+    function run(v) { sim.exec(active, v); }
+    function draw() {
+      if (!document.body.contains(body)) return;
+      const D = sim.dev[active];
+      tabs.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.d === active));
+      body.innerHTML = (D.buf.length ? '' : `<div class="sys">! 下のコマンドを押すか、ここに入力して Enter</div>`) + D.buf.map(x => `<div class="${x.cls}">${esc(x.text)}</div>`).join('') +
+        `<div class="term-line"><span class="pr">${esc(sim.prompt(active))}</span><input spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="コマンド入力"></div>`;
+      const inp = body.querySelector('input'); let hi = D.hist.length;
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { const v = inp.value; inp.value = ''; run(v); body.querySelector('input')?.focus({ preventScroll: true }); }
+        else if (e.key === 'ArrowUp') { if (hi > 0) { hi--; inp.value = D.hist[hi]; } e.preventDefault(); }
+        else if (e.key === 'ArrowDown') { if (hi < D.hist.length - 1) { hi++; inp.value = D.hist[hi]; } else { hi = D.hist.length; inp.value = ''; } e.preventDefault(); }
+        else if (e.key === 'Tab') { e.preventDefault(); const c = sim.complete(active, inp.value); if (c) inp.value = c; }
+      });
+      body.scrollTop = body.scrollHeight;
+      const d = lab.cli.devices[active];
+      const list = (d.suggest || Object.keys(d.outputs || {})).slice(0, 4);
+      chips.innerHTML = list.map(c => `<button class="mono">${esc(c)}</button>`).join('');
+      chips.querySelectorAll('button').forEach(b => b.onclick = () => run(b.textContent));
+    }
+    draw();
+  }
+
   // ---------- Router ----------
   function route() {
     const hsh = location.hash.replace(/^#/, '') || '/';
@@ -688,7 +823,8 @@
     else if (hsh === '/parts') renderParts();
     else if (lm) renderLearn(lm[1]);
     else if (hsh === '/learn') renderLearnIndex();
-    else renderHome();
+    else if (hsh === '/roadmap') renderRoadmap();
+    else renderTop();
     updateMini();
   }
   window.addEventListener('hashchange', route);
