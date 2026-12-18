@@ -407,3 +407,4 @@ table.skill-roles a.done{color:var(--ok)}
 .tp-route{font-size:11px;color:var(--muted)}
 .role-table td{vertical-align:top}
 .fg-l{font-size:11.5px;color:var(--muted);margin-right:2px}
+.tp-role td .small{text-align:left}
