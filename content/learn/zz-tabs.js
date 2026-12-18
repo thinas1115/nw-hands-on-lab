@@ -4,7 +4,6 @@
 (() => {
   const MOVE = {
     lv3: {
-      'l1-media': { 'FEC のカウンタ': 'ops' },
       'l1-duplex': { '片方だけ固定したとき': 'ops' },
       'ts-logs': { '*': 'ops' },
       'test-ha': { '*': 'build' },
