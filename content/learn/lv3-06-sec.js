@@ -8,42 +8,6 @@
     return svg(720, y + 6, s + n, title);
   };
 
-  // ---------------------------------------------------------------- sec-vpn
-  const ikeSeq = seqFig('IKEv2 のやり取り（4 メッセージ）', [['拠点ルータ', 130], ['本社ルータ', 590]], [
-    ['拠点ルータ', '本社ルータ', 'IKE_SA_INIT 要求: SA の提案・DH の公開値（KE）・Nonce', 'b'],
-    ['本社ルータ', '拠点ルータ', 'IKE_SA_INIT 応答: 選んだ SA・KE・Nonce', 'b'],
-    ['拠点ルータ', '拠点ルータ', '→ 両側が DH から鍵を計算。ここから先は暗号化', 'k'],
-    ['拠点ルータ', '本社ルータ', 'IKE_AUTH 要求: ID・AUTH・Child SA の提案・TS', 'g'],
-    ['本社ルータ', '拠点ルータ', 'IKE_AUTH 応答: ID・AUTH・選んだ Child SA・TS', 'g'],
-    ['拠点ルータ', '拠点ルータ', '→ IKE SA と最初の IPsec SA（Child SA）ができる', 'g'],
-    ['拠点ルータ', '本社ルータ', 'CREATE_CHILD_SA（鍵の更新・SA の追加）', 'k', { dash: true }],
-    ['拠点ルータ', '本社ルータ', 'INFORMATIONAL（DPD・SA の削除）', 'k', { dash: true }],
-  ], ['IKEv1 はフェーズ 1（メインモード 6 メッセージ）とフェーズ 2（クイックモード 3 メッセージ）の 9 メッセージですが、IKEv2 は 4 メッセージで最初の IPsec SA までできます。', 'IKE は UDP 500 を使います。IKE_SA_INIT に入れた NAT 検出の値で途中に NAT があると分かると、IKE_AUTH から UDP 4500 に移り、ESP も UDP 4500 に入れて送ります（NAT-T）。', 'TS（トラフィックセレクタ）は暗号化する通信の範囲で、IKEv1 のフェーズ 2 の ACL にあたります。']);
-
-  const ikeFail = cmpFig('止まった所と原因', [280, 400], [
-    ['止まった所（ログ・通知）', '原因の例'],
-    ['IKE_SA_INIT に応答が無い', 'UDP 500 / 4500 が途中で遮断、相手のアドレスの誤り'],
-    ['NO_PROPOSAL_CHOSEN', '暗号・完全性・PRF・DH グループのどれかが不一致'],
-    ['AUTHENTICATION_FAILED', '事前共有鍵の不一致、ID（アドレス・FQDN）の不一致'],
-    ['TS_UNACCEPTABLE', '暗号化する範囲（ACL・TS）が両端で一致しない'],
-  ], ['IKEv2 は失敗の理由を通知（Notify）で相手に返すので、受けた側のログで止まった段階と理由が分かります。'], { mono: [0] });
-
-  const esp = (() => {
-    let s = bits(24, [
-      [['SPI（どの IPsec SA か）', 32, 'b']],
-      [['シーケンス番号（再送攻撃の検出）', 32, 'b']],
-      [['IV（暗号方式で長さが決まる）', 32]],
-      [['元の IP パケット（暗号化）', 32, 'g']],
-      [['…', 32, 'g']],
-      [['パディング', 16, 'g'], ['Pad Length', 8, 'g'], ['Next Header', 8, 'g']],
-      [['ICV（完全性チェック値）', 32]],
-    ]);
-    s += t(20, 262, 'トンネルモードのパケット全体', { bold: true, size: 12 });
-    s += pkt(40, 272, [['新しい IP', 90], ['ESP ヘッダ', 90, 'b'], ['元の IP ヘッダ', 110, 'g'], ['TCP・UDP・データ', 170, 'g'], ['ESP トレーラ', 100, 'g'], ['ICV', 80]], { size: 11 });
-    const [n, y] = N(320, ['暗号化されるのは元の IP パケットと ESP トレーラ（緑）で、完全性の検査は ESP ヘッダから ESP トレーラまでです。新しい IP ヘッダは保護されません。', '新しい IP ヘッダの Protocol は 50（ESP）で、ポート番号がありません。途中の FW では ESP（プロトコル 50）を許可します（NAT-T を使うときは UDP 4500）。', '暗号化で 50〜70 バイトほど増えるので、トンネルの MTU と TCP の MSS を小さくします。']);
-    return svg(720, y + 6, s + n, 'ESP のパケット形式');
-  })();
-
   // ---------------------------------------------------------------- sec-nac
   const dot1xSeq = seqFig('802.1X（EAP）のやり取り', [['PC', 90], ['スイッチ', 330], ['RADIUS', 600]], [
     ['PC', 'スイッチ', 'EAPOL-Start（省略可）', 'k', { dash: true }],
@@ -108,11 +72,6 @@
   ], ['SNMPv3 の鍵は、パスワードと機器の engineID から作ります（鍵のローカライズ）。engineID を変えるとユーザを作り直す必要があります。', 'メッセージには送信側の起動回数と時刻が入っていて、150 秒より古いメッセージは破棄されます。機器と監視サーバの時刻の差ではなく、SNMP エンジンの時刻で判断します。'], { mono: [0], hl: (i) => i === 3 ? 'g' : null });
 
   NW.addLearnLv({
-    'sec-vpn': { lv3: { lead: 'IKEv2 のメッセージのやり取り、失敗したときの通知、ESP のパケット形式です。', secs: [
-      { h: 'IKEv2 のやり取り', fig: ikeSeq, body: `<p>IKE_SA_INIT で暗号方式と鍵を決め、IKE_AUTH で相手を認証して IPsec SA を作ります。</p>` },
-      { h: '止まった所と原因', fig: ikeFail, body: `<p>VPN がつながらないときは、どのメッセージで止まったかと、返ってきた通知の種類で原因を絞ります。</p>`, cfg: [['IKEv2 の状態を見る', ['show crypto ikev2 sa detailed', 'show crypto ipsec sa', 'debug crypto ikev2']]] },
-      { h: 'ESP のパケット形式', fig: esp, body: `<p>ESP は元のパケットを暗号化して、新しい IP ヘッダを付けて送ります（トンネルモード）。受信側は SPI でどの SA かを判断し、シーケンス番号で再送されたパケットを破棄します。</p>` },
-    ] } },
     'sec-nac': { lv3: { lead: '802.1X で PC・スイッチ・RADIUS の間を流れるメッセージと、RADIUS の属性です。', secs: [
       { h: 'EAP のやり取り', fig: dot1xSeq, body: `<p>スイッチは PC と RADIUS の間で EAP を中継し、RADIUS の結果（Accept / Reject）に従ってポートを開きます。</p>`, cfg: [['認証の状態を見る', ['show access-session interface Gi1/0/5 details', 'show radius statistics', 'debug radius authentication']]] },
       { h: 'RADIUS の属性', fig: radAttr, body: `<p>RADIUS のメッセージは属性の並びです。スイッチが送る属性で RADIUS がポリシーを選び、RADIUS が返す属性でスイッチがポートの扱いを決めます。</p>` },

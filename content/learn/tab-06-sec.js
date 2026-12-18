@@ -1,7 +1,7 @@
 // 教材の役割タブ（仕組み・構築・設計）: セキュリティ
 // 表 1 枚に説明を詰めず、構成図・処理の流れ・前後のコマ・計算の図に分けて、図ごとに説明を付ける
 (function () {
-  const { svg, t, box, arrow, wire, side, dev, note, noteH, term, termH, panels, zone, num, ng, ok, C } = NW.K;
+  const { svg, t, box, arrow, wire, side, dev, note, noteH, term, termH, panels, zone, num, ng, ok, seq, bits, pkt, C } = NW.K;
 
   // パケットのヘッダの札。rows = [[項目, 値, 色?], ...]。色を付けた行は書き換わった値
   const chip = (x, y, w, rows, o = {}) => {
@@ -457,7 +457,160 @@
     return svg(720, P.ys[2] + P.h + 8, s, 'FW の冗長化方式');
   })();
 
+  // ================================================================ sec-vpn
+  // --- 仕組み 1: IKEv2 の 4 メッセージ
+  const ikeMsgs = (() => {
+    const s = seq([['拠点ルータ BR1', 130], ['本社ルータ HQ', 590]], [
+      ['拠点ルータ BR1', '本社ルータ HQ', '① IKE_SA_INIT 要求: 暗号方式の候補・DH の公開値・Nonce', 'b'],
+      ['本社ルータ HQ', '拠点ルータ BR1', '② IKE_SA_INIT 応答: 選んだ方式・DH の公開値・Nonce', 'b'],
+      ['拠点ルータ BR1', '拠点ルータ BR1', '両側が DH から同じ鍵を計算 → ここから先は暗号化', 'k'],
+      ['拠点ルータ BR1', '本社ルータ HQ', '③ IKE_AUTH 要求: ID・認証データ・IPsec SA の候補・暗号化する範囲', 'g'],
+      ['本社ルータ HQ', '拠点ルータ BR1', '④ IKE_AUTH 応答: ID・認証データ・選んだ IPsec SA・範囲', 'g'],
+    ], { y: 4, gap: 34 });
+    return svg(720, 4 + 30 + 5 * 34 + 14, s, 'IKEv2: 4 メッセージで最初の IPsec SA までできる');
+  })();
+
+  // --- 仕組み 1 の 2 枚目: できあがる SA
+  const ikeSas = (() => {
+    let s = '';
+    s += dev(70, 110, 'router', 'BR1', { sub: '203.0.113.2' }) + dev(650, 110, 'router', 'HQ', { sub: '198.51.100.1' });
+    s += box(120, 40, 480, 34, 'IKE SA（1 本・双方向）: 鍵の更新・死活確認（DPD）・SA の削除に使う', { c: 'b', size: 11.5 });
+    s += arrow(120, 110, 600, 110, { c: 'g' }) + t(360, 102, 'IPsec SA（BR1 → HQ）SPI 0x1A2B3C4D', { size: 11.5, anchor: 'middle', fill: C.green, bold: true });
+    s += arrow(600, 140, 120, 140, { c: 'g' }) + t(360, 160, 'IPsec SA（HQ → BR1）SPI 0x5E6F7A8B', { size: 11.5, anchor: 'middle', fill: C.green, bold: true });
+    s += t(20, 196, 'IPsec SA は向きごとに 1 本ずつ。受け側は ESP ヘッダの SPI で、どの SA の鍵で復号するかを決める', { size: 11, fill: C.sub });
+    return svg(720, 206, s, 'IKEv2 の後にできる SA');
+  })();
+
+  // --- 仕組み 1 の 3 枚目: 途中に NAT があるとき（NAT-T）
+  const ikeNatT = (() => {
+    const P = panels(2, { dir: 'v', arrow: false, y: 4, h: 140, heads: ['途中に NAT が無い: IKE は UDP 500、データは ESP（プロトコル番号 50）', '途中に NAT がある: IKE_AUTH から UDP 4500 に移り、ESP も UDP 4500 に入れて送る'], tones: ['k', 'a'] });
+    let s = P.s;
+    [0, 1].forEach(i => {
+      const y = P.ys[i] + 86;
+      s += dev(60, y, 'router', 'BR1') + dev(660, y, 'router', 'HQ') + wire(90, y, 630, y);
+      if (i) { s += dev(250, y, 'router', 'NAT') + t(250, y - 28, 'ポートを書き換える', { size: 11, fill: C.amber, anchor: 'middle' }); }
+      s += box(380, y - 40, 200, 24, i ? 'UDP 4500 ＋ ESP' : 'IP ＋ ESP（ポートなし）', { c: i ? 'a' : 'k', size: 11 });
+    });
+    s += t(20, P.ys[1] + P.h + 24, 'ESP にはポート番号が無いので、PAT の装置は変換できない。UDP に入れると、ポートで変換できる', { size: 11, fill: C.sub });
+    return svg(720, P.ys[1] + P.h + 34, s, 'NAT 越えの IPsec（NAT-T）');
+  })();
+
+  // --- 運用: どこで止まったか
+  const ikeStop = (() => {
+    let s = '';
+    const X = [90, 270, 450, 630], M = [['IKE_SA_INIT', '要求 / 応答'], ['（暗号化の開始）', ''], ['IKE_AUTH', '要求 / 応答'], ['IPsec SA', 'できる']];
+    M.forEach(([a, b], i) => { s += box(X[i] - 75, 20, 150, 44, b ? [a, b] : a, { c: i === 3 ? 'g' : 'b', size: 11.5, bold: true }); if (i < 3) s += arrow(X[i] + 77, 42, X[i + 1] - 77, 42, { c: 'k' }); });
+    const F = [[0, '応答が来ない', 'UDP 500 / 4500 の遮断、相手のアドレスの誤り'], [0, 'NO_PROPOSAL_CHOSEN', '暗号・完全性・DH グループが不一致'], [2, 'AUTHENTICATION_FAILED', '事前共有鍵・ID（アドレス・FQDN）が不一致'], [2, 'TS_UNACCEPTABLE', '暗号化する範囲が両端で一致しない']];
+    F.forEach(([k, n, why], i) => {
+      const y = 92 + i * 52, x = X[k];
+      s += (F.findIndex(f => f[0] === k) === i ? `<line x1="${x}" y1="66" x2="${x}" y2="${y - 6}" stroke="${C.red}" stroke-dasharray="3 3"/>` : '') + ng(x, y + 14);
+      s += t(x + 18, y + 8, n, { size: 12, bold: true, fill: C.red }) + t(x + 18, y + 26, why, { size: 11, fill: C.sub });
+    });
+    return svg(720, 92 + 4 * 52 + 6, s, 'どこで止まったか、何が返ってきたか');
+  })();
+  const ikeShow = (() => {
+    let s = term(20, 4, 680, ['#BR1# show crypto ikev2 sa', 'Tunnel-id Local              Remote             fvrf/ivrf   Status', '1         203.0.113.2/500  198.51.100.1/500   none/none   IN-NEG', '#BR1# show logging | include IKEV2', '!%IKEV2-5-RECV_CONNECTION_REQUEST ... ', '!%IKEV2-3-NEG_ABORT: Negotiation aborted due to ERROR: Auth exchange failed'], { size: 11.5 });
+    const y = termH(6) + 22;
+    s += t(20, y, 'IN-NEG のまま進まない = ネゴシエーション中で止まっている。READY になれば IKE SA はできている', { size: 11.5 });
+    s += t(20, y + 22, 'ログの Auth exchange failed → 止まったのは IKE_AUTH。鍵か ID を両端で突き合わせる', { size: 11.5 });
+    return svg(720, y + 32, s, '止まった段階を show とログで見る');
+  })();
+
+  // --- 仕組み 2: ESP の形式（ビット配置）と、増えるバイト数
+  const espFmt = (() => {
+    let s = bits(24, [
+      [['SPI（どの IPsec SA か）', 32, 'b']],
+      [['シーケンス番号（再送攻撃の検出）', 32, 'b']],
+      [['IV（暗号方式で長さが決まる）', 32]],
+      [['元の IP パケット（暗号化）', 32, 'g']],
+      [['パディング', 16, 'g'], ['Pad Length', 8, 'g'], ['Next Header', 8, 'g']],
+      [['ICV（完全性チェック値）', 32]],
+    ]);
+    s += t(700, 24 + 6 * 30 + 18, '緑 = 暗号化される部分', { size: 11, fill: C.green, anchor: 'end' });
+    return svg(720, 24 + 6 * 30 + 28, s, 'ESP のパケット形式（トンネルモード）');
+  })();
+  const espSize = (() => {
+    let s = '';
+    const sc = 0.4, bar = (y, parts) => { let x = 20; parts.forEach(([l, n, c]) => { const w = n * sc; s += box(x, y, w, 30, w > 60 ? l : '', { c, r: 0, size: 11 }); x += w; }); return x; };
+    s += t(20, 16, '元のパケット 1,500 バイト', { size: 12, bold: true });
+    bar(24, [['IP 20 ＋ TCP 20 ＋ データ 1,460', 1500, 'w']]);
+    s += t(20, 82, 'ESP で包むと（AES-CBC・SHA の例）', { size: 12, bold: true });
+    const e = bar(90, [['新 IP 20', 20, 'k'], ['ESP 8', 8, 'b'], ['IV 16', 16, 'k'], ['元のパケット 1,500', 1500, 'g'], ['', 18, 'g'], ['ICV 12', 12, 'k']]);
+    s += t(e + 8, 110, '≒ 1,574', { size: 12, bold: true, fill: C.red }) + t(20, 140, '↑ 先頭: 新 IP 20 ＋ ESP 8 ＋ IV 16', { size: 11, fill: C.sub }) + t(e, 140, '末尾: パディング・ICV 12 ↑', { size: 11, fill: C.sub, anchor: 'end' }).replace('y="140"', 'y="158"');
+    s += `<line x1="${20 + 1500 * sc}" y1="66" x2="${20 + 1500 * sc}" y2="130" stroke="${C.red}" stroke-dasharray="4 3"/>` + t(20 + 1500 * sc, 146, 'MTU 1500', { size: 11, fill: C.red, anchor: 'middle' });
+    s += t(20, 176, ['1,500 を超えるので断片化される（DF ビットが立っていれば廃棄）。', 'トンネル IF の MTU を 1400、TCP の MSS を 1360 にして、元のパケットを最初から小さくしておく'], { size: 11, fill: C.sub, lh: 18 });
+    return svg(720, 210, s, '暗号化で増えるバイト数と MTU');
+  })();
+
+  // --- 設計: 拠点間 VPN の方式
+  const vpnKinds = (() => {
+    const P = panels(4, { dir: 'v', arrow: false, y: 4, h: 150, heads: ['ポリシーベース: ACL に一致した通信を暗号化する', 'ルートベース（VTI）: トンネル IF を作り、ルーティングで通す通信を決める', 'DMVPN: ハブとスポーク。スポーク間は必要なときに直接トンネルを作る', 'SD-WAN: コントローラが設定と経路を配り、アプリごとに回線を選ぶ'], tones: ['k', 'b', 'p', 't'] });
+    let s = P.s;
+    let y = P.ys[0] + 72;
+    s += dev(80, y, 'router', 'BR1') + dev(640, y, 'router', 'HQ') + wire(110, y, 610, y, { dash: true });
+    s += box(210, y - 42, 300, 26, 'crypto ACL: 10.2.0.0/16 → 10.0.0.0/8', { c: 'k', size: 11 });
+    s += t(360, y + 24, '範囲を変えるたびに両端の ACL を直す', { size: 11, fill: C.sub, anchor: 'middle' });
+    y = P.ys[1] + 72;
+    s += dev(80, y, 'router', 'BR1') + dev(640, y, 'router', 'HQ') + `<rect x="110" y="${y - 8}" width="500" height="16" rx="8" fill="${C.blueL}" stroke="${C.blue}"/>` + t(360, y + 4, 'Tunnel0（IPsec で保護）', { size: 11, anchor: 'middle', fill: C.blue, halo: false });
+    s += t(360, y - 22, 'OSPF / BGP をトンネル上で流す → 通す通信は経路で決まる', { size: 11, fill: C.sub, anchor: 'middle' });
+    y = P.ys[2] + 40;
+    s += dev(360, y + 14, 'router', 'HUB') + dev(150, y + 78, 'router', 'SP1') + dev(570, y + 78, 'router', 'SP2');
+    s += wire(332, y + 22, 178, y + 70) + wire(388, y + 22, 542, y + 70) + wire(182, y + 82, 538, y + 82, { dash: true, c: 'p' });
+    s += t(360, y + 76, '必要なときだけ直接のトンネル', { size: 11, fill: C.purple, anchor: 'middle' });
+    y = P.ys[3] + 30;
+    s += box(310, y + 2, 100, 26, 'コントローラ', { c: 't', size: 11 }) + dev(150, y + 70, 'router', '拠点') + dev(570, y + 70, 'router', 'DC');
+    s += wire(180, y + 62, 540, y + 62, { c: 'b' }) + wire(180, y + 78, 540, y + 78, { c: 'a' });
+    s += t(360, y + 56, '閉域網', { size: 11, fill: C.blue, anchor: 'middle' }) + t(360, y + 94, 'インターネット', { size: 11, fill: C.amber, anchor: 'middle' });
+    s += `<line x1="330" y1="${y + 28}" x2="190" y2="${y + 52}" stroke="${C.teal}" stroke-dasharray="3 2"/><line x1="390" y1="${y + 28}" x2="530" y2="${y + 52}" stroke="${C.teal}" stroke-dasharray="3 2"/>`;
+    return svg(720, P.ys[3] + P.h + 8, s, '拠点間 VPN の方式');
+  })();
+
   NW.addLearnTab({
+    'sec-vpn': {
+      mech: {
+        lead: 'IKEv2 のメッセージのやり取りでできる SA、NAT 越え、ESP のパケット形式と増えるバイト数。',
+        secs: [
+          { h: 'IKEv2 のやり取り', parts: [
+            { fig: ikeMsgs, body: `<p>IKEv2 は 2 往復で最初の IPsec SA まで作ります。</p>
+              <ul><li><b>IKE_SA_INIT</b>（①②）: 暗号方式を決め、DH で両側に同じ鍵を作ります。この時点では相手が誰かはまだ確かめていません。</li>
+              <li><b>IKE_AUTH</b>（③④）: 暗号化した上で ID と認証データ（事前共有鍵や証明書から計算した値）を交換し、相手を確かめます。同時に IPsec SA と暗号化する範囲（トラフィックセレクタ）を決めます。</li></ul>
+              <p>IKEv1 はフェーズ 1（メインモード 6 メッセージ）とフェーズ 2（クイックモード 3 メッセージ）に分かれていました。</p>` },
+            { fig: ikeSas, body: `<p>やり取りの結果、制御用の IKE SA が 1 本と、データ用の IPsec SA が向きごとに 1 本ずつできます。鍵の更新（CREATE_CHILD_SA）と死活確認・削除（INFORMATIONAL）は、IKE SA の上でやり取りします。</p>` },
+            { fig: ikeNatT, body: `<p>IKE_SA_INIT に、自分が見ているアドレスとポートから計算した値（NAT 検出）を入れます。相手が受け取った値と合わなければ途中に NAT があると判断し、IKE_AUTH から UDP 4500 に移ります。</p>
+              <p>途中の FW では、NAT が無ければ UDP 500 と ESP（プロトコル 50）、NAT があれば UDP 500 と 4500 を許可します。</p>` },
+          ] },
+          { h: 'ESP のパケット形式', parts: [
+            { fig: espFmt, body: `<p>ESP は元の IP パケット全体を暗号化し、新しい IP ヘッダを付けて送ります（トンネルモード）。受信側は SPI でどの SA かを判断し、シーケンス番号で再送された古いパケットを廃棄します。</p>
+              <p>完全性の検査（ICV）の範囲は ESP ヘッダから ESP トレーラまでで、新しい IP ヘッダは含みません。</p>` },
+            { fig: espSize, body: `<p>暗号化すると、新しい IP ヘッダ・ESP ヘッダ・IV・パディング・ICV の分だけパケットが大きくなります（方式により 50〜70 バイトほど）。元のパケットが 1,500 バイトだと、回線の MTU を超えます。</p>
+              <p>トンネルの MTU を小さくし、TCP の MSS も合わせて下げておくと、端末が最初から小さいパケットを送るので断片化が起きません。</p>`,
+              cfg: [['トンネル IF の MTU と MSS', ['interface Tunnel0', ' ip mtu 1400', ' ip tcp adjust-mss 1360']]] },
+          ] },
+        ],
+      },
+      ops: {
+        lead: 'VPN がつながらないときに、どの段階で止まったかを見分ける。',
+        secs: [
+          { h: '止まった所と原因', parts: [
+            { fig: ikeStop, body: `<p>IKEv2 は失敗の理由を通知（Notify）で相手に返すので、受けた側のログに止まった段階と理由が出ます。応答そのものが来ないときは、IKE の通信が途中で止められていることを先に疑います。</p>` },
+            { fig: ikeShow, body: `<p>まず IKE SA の状態を見て、IKE_SA_INIT の段階で止まっているのか、IKE SA はできて IPsec SA だけができないのかを分けます。次にログで、どの通知が返ったかを確かめます。</p>`,
+              cfg: [['IKEv2 の状態を見る', ['show crypto ikev2 sa detailed', 'show crypto ipsec sa', 'debug crypto ikev2']]] },
+          ] },
+        ],
+      },
+      design: {
+        lead: '拠点間 VPN の方式の選び方。',
+        secs: [
+          { h: '拠点間 VPN の方式', parts: [
+            { fig: vpnKinds, body: `<p>拠点の数、拠点どうしの通信の有無、回線の数で方式を選びます。</p>
+              <ul><li><b>ポリシーベース</b>: 拠点が少なく、暗号化する範囲が変わらない所。範囲を ACL で持つので、拠点の追加や範囲の変更のたびに両端を直します。</li>
+              <li><b>ルートベース（VTI）</b>: 動的ルーティングを流したい所、他社機器との接続。経路の変更だけで通す通信を変えられます。</li>
+              <li><b>DMVPN</b>: 拠点が多く、拠点どうしの通信もある所。ハブの設定を拠点ごとに増やさずに済みます。</li>
+              <li><b>SD-WAN</b>: 複数の回線（閉域網とインターネット）を使い分ける所。回線の品質を見て、アプリごとに経路を切り替えます。</li></ul>` },
+          ] },
+        ],
+      },
+    },
     'sec-fw': {
       mech: {
         lead: 'ステートフル FW が TCP のやり取りに合わせてセッションを作り、状態を確かめて、削除するまでの動き。',
