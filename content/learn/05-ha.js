@@ -1,6 +1,6 @@
 // 教材: 冗長化・可用性
 (function () {
-  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, C } = NW.K;
+  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
 
   // ---------------------------------------------------------------- FHRP
   const vip = svg(720, 300, `
@@ -26,7 +26,7 @@
   const preempt = (() => {
     const G = 24;
     const role = (x, y, r) => box(x - 40, y, 80, 22, r, { c: { Active: 'g', Standby: 'k', 停止: 'r' }[r], size: 12, bold: true });
-    const pair = (x, y, r1, r2, down) => dev(x, y, 'l3', 'CORE1', { sub: 'priority 110' }) + dev(x + 160, y, 'l3', 'CORE2', { sub: 'priority 100' }) + wire(x + 36, y, x + 124, y, { c: 'k' }) + role(x, y + 58, r1) + role(x + 160, y + 58, r2) + (down ? ng(x, y) : '');
+    const pair = (x, y, r1, r2, down) => dev(x, y, 'l3', 'CORE1', { sub: 'priority 110' }) + dev(x + 160, y, 'l3', 'CORE2', { sub: 'priority 100' }) + wire(x + 36, y, x + 124, y, { c: 'k' }) + role(x, y + 58, r1) + role(x + 160, y + 58, r2) + (down ? `<rect x="${x - 32}" y="${y - 14}" width="64" height="28" rx="4" fill="#fee2e2" fill-opacity="0.75" stroke="${C.red}" stroke-width="2"/>` + ng(x, y - 20) : '');
     // ①② は同じ高さ、③ は preempt の有無で 2 つに分けるので高くする
     let s = panels(2, { dir: 'v', y: 4, h: 170, heads: ['① 通常', '② CORE1 が故障'], tones: ['k', 'r'] }).s;
     const y3 = 4 + 2 * (170 + G);
@@ -55,7 +55,7 @@
 
   // ---------------------------------------------------------------- トラッキング
   const trackp = (() => {
-    const P = panels(3, { dir: 'v', y: 4, h: 270, heads: ['① 平常', '② WAN 断（トラッキングなし）', '③ WAN 断（トラッキングあり）'], tones: ['k', 'r', 'g'] });
+    const P = panels(3, { dir: 'v', y: 4, h: 330, heads: ['① 平常', '② WAN 断（トラッキングなし）', '③ WAN 断（トラッキングあり）'], tones: ['k', 'r', 'g'] });
     const st = [['Active 110', 'Standby 100'], ['Active 110', 'Standby 100'], ['Standby 90', 'Active 100']];
     const msg = [
       ['PC の通信は Active の R1 へ。', 'R1 から ISP-A に出ていく。'],
@@ -64,22 +64,26 @@
     ];
     let s = P.s;
     P.xs.forEach((x, i) => {
-      const y = P.ys[i], A = x + 130, B = x + 330, S = x + 230, PC = x + 60, R = y + 114, I = y + 234;
+      const y = P.ys[i], A = x + 130, B = x + 330, S = x + 230, PC = x + 60, R = y + 150, I = y + 290;
       s += dev(PC, y + 62, 'pc', 'PC') + dev(S, y + 62, 'switch', 'SW');
       s += dev(A, R, 'router', 'R1', { sub: st[i][0] }) + dev(B, R, 'router', 'R2', { sub: st[i][1] });
       s += dev(A, I, 'isp', 'ISP-A') + dev(B, I, 'isp', 'ISP-B');
-      s += wire(PC + 24, y + 62, S - 36, y + 62) + wire(S - 36, y + 72, A + 20, R - 14) + wire(S + 36, y + 72, B - 20, R - 14);
-      s += i === 0 ? wire(A, R + 46, A, I - 18) : wire(A, R + 46, A, I - 18, { c: 'r', dash: true }) + ng(A, R + 66);
-      s += wire(B, R + 46, B, I - 18);
+      // SW から R1 / R2 への線（矢印はこの線と平行に内側へずらして描く）
+      const l1 = [S - 22, y + 76, A + 14, R - 17], l2 = [S + 22, y + 76, B - 14, R - 17];
+      s += wire(PC + 24, y + 62, S - 36, y + 62) + wire(...l1) + wire(...l2);
+      s += i === 0 ? wire(A, R + 56, A, I - 18) : wire(A, R + 56, A, I - 18, { c: 'r', dash: true }) + ng(A, R + 84);
+      s += wire(B, R + 56, B, I - 18);
       // 通信の流れ（太い矢印）
       const act = i === 2 ? B : A, dir = i === 2 ? 1 : -1;
       s += arrow(PC + 24, y + 48, S - 40, y + 48, { c: i === 1 ? 'r' : 'g', w: 3 });
-      s += arrow(S + dir * 30, y + 86, act - dir * 4, R - 22, { c: i === 1 ? 'r' : 'g', w: 3 });
-      if (i !== 1) s += arrow(act + 18, R + 44, act + 18, I - 22, { c: 'g', w: 3 });
-      else s += t(A + 16, R + 70, '捨てる', { size: 12, bold: true, fill: C.red });
-      s += note(x + 420, y + 52, 250, msg[i]);
+      const [x1, y1, x2, y2] = i === 2 ? l2 : l1, len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const nx = -uy * dir * -14, ny = ux * dir * -14; // 線の内側（R1 と R2 の間）へ 14px
+      s += arrow(x1 + ux * 8 + nx, y1 + uy * 8 + ny, x2 - ux * 6 + nx, y2 - uy * 6 + ny, { c: i === 1 ? 'r' : 'g', w: 3 });
+      if (i !== 1) s += arrow(act + 18, R + 62, act + 18, I - 24, { c: 'g', w: 3 });
+      else s += t(A + 16, R + 89, '捨てる', { size: 12, bold: true, fill: C.red });
+      s += note(x + 420, y + 60, 250, msg[i]);
     });
-    return svg(720, 3 * 270 + 2 * 24 + 8, s, '上流の障害を FHRP に伝える');
+    return svg(720, 3 * 330 + 2 * 24 + 8, s, '上流の障害を FHRP に伝える');
   })();
 
   const sla = svg(720, 300, `

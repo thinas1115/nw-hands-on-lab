@@ -66,6 +66,13 @@
   }
   const arrow = (x1, y1, x2, y2, o = {}) => line(x1, y1, x2, y2, Object.assign({ end: true }, o));
   const wire = (x1, y1, x2, y2, o = {}) => line(x1, y1, x2, y2, Object.assign({ end: false }, o));
+  // 線 (x1,y1)→(x2,y2) と平行な矢印。o.off だけ横にずらす（進む向きの右が正）。o.trim = [始点側, 終点側] で両端を詰める
+  function side(x1, y1, x2, y2, o = {}) {
+    const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, off = o.off ?? 14, [a, b] = o.trim || [10, 10];
+    const ex = x2 - ux * b - uy * off, ey = y2 - uy * b + ux * off;
+    // o.ng: 矢じりの少し先に ✕（届かない・捨てる）
+    return arrow(x1 + ux * a - uy * off, y1 + uy * a + ux * off, ex, ey, Object.assign({}, o, { off: o.loff })) + (o.ng ? ng(ex + ux * 13, ey + uy * 13 + 6) : '');
+  }
   // 丸数字
   const num = (x, y, n, c = 'b') => `<circle cx="${x}" cy="${y}" r="10" fill="${tone(c)[0]}"/>${t(x, y + 4, String(n), { size: 12, anchor: 'middle', bold: true, fill: '#fff' })}`;
   // 説明枠（行の配列から高さを自動計算）
@@ -217,7 +224,7 @@
       });
     });
   }
-  NW.K = { C, fitHalo, panels, svg, steps, t, box, line, arrow, wire, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
+  NW.K = { C, fitHalo, panels, svg, steps, t, box, line, arrow, wire, side, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
 
   // 教材の登録。NW.learn[skillId] = { lead, secs: [{ h, fig, body }], cmds, pitfalls, links }
   NW.learn = NW.learn || {};

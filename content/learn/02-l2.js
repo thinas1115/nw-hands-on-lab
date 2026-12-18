@@ -1,6 +1,6 @@
 // 教材: L2 スイッチング
 (function () {
-  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, C } = NW.K;
+  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
   const VC = { 10: 'b', 20: 'g', 30: 'a', 99: 'k' };
   // スイッチの前面（ポートの色 = VLAN）。ports = [[番号, vlan], ...]
   const front = (x, y, ports, o = {}) => `<rect x="${x}" y="${y}" width="${o.w || ports.length * 46 + 20}" height="50" rx="5" fill="#334155"/>` + (o.name ? t(x + 10, y - 6, o.name, { bold: true }) : '')
@@ -92,8 +92,8 @@
       ['A', 'B', 'C'].forEach((n, k) => { s += dev(X[k], Y, 'pc', 'PC-' + n, { sub: n.toLowerCase().repeat(4) + ' / Gi0/' + (k + 1) }); });
       const p = k => [S + (X[k] - S) * 0.16, top, X[k], bot];
       [0, 1, 2].forEach(k => { const [a, b, c, d] = p(k); s += wire(a, b, c, d); });
-      // 通信の向きは線の右側に平行な矢印で示す
-      const go = (k, up, c, dash) => { const [a, b, cc, d] = p(k), dx = 16; return up ? arrow(cc + dx, d - 4, a + dx, b + 10, { c, w: 3, dash }) : arrow(a + dx, b + 10, cc + dx, d - 4, { c, w: 3, dash }); };
+      // 通信の向きは線と平行な矢印で示す。矢印は三角形の外側（C 側は右）に置き、他の線と交わらないようにする
+      const go = (k, up, c, dash) => { const [a, b, cc, d] = p(k), off = k === 0 ? 14 : -14; return up ? side(cc, d, a, b, { c, w: 3, dash, off: -off, trim: [6, 8] }) : side(a, b, cc, d, { c, w: 3, dash, off, trim: [8, 6] }); };
       if (i === 0) s += go(0, true, 'b');
       if (i === 1) s += go(1, false, 'a', true) + go(2, false, 'a', true);
       if (i === 2) s += go(1, true, 'g') + go(0, false, 'g');
@@ -147,12 +147,16 @@
     P.xs.forEach((x, i) => {
       const y = P.ys[i], T = [x + 210, y + 68], L = [x + 80, y + 196], R = [x + 340, y + 196];
       s += dev(T[0], T[1], 'switch', 'SW1', { sub: 'ルートブリッジ' }) + dev(L[0], L[1], 'switch', 'SW2', { sub: 'priority 32768' }) + dev(R[0], R[1], 'switch', 'SW3', { sub: 'priority 32768' });
-      s += wire(T[0] - 36, T[1] + 4, L[0] + 20, L[1] - 18, { w: 2.5, c: 'g' });
-      s += i === 0 ? wire(T[0] + 36, T[1] + 4, R[0] - 20, R[1] - 18, { w: 2.5, c: 'g' }) : wire(T[0] + 36, T[1] + 4, R[0] - 20, R[1] - 18, { w: 2, c: 'r', dash: true }) + ng(T[0] + 80, T[1] + 64);
-      s += wire(L[0] + 36, L[1], R[0] - 36, R[1], i === 0 ? { w: 2.5, c: 'k', dash: true } : { w: 2.5, c: 'g' });
-      s += tag(T[0] - 54, T[1] + 18, 'D', 'g') + tag(L[0] + 10, L[1] - 38, 'R', 'b') + tag(L[0] + 58, L[1] - 16, 'D', 'g');
-      if (i === 0) s += tag(T[0] + 54, T[1] + 18, 'D', 'g') + tag(R[0] - 10, R[1] - 38, 'R', 'b') + tag(R[0] - 58, R[1] - 16, 'A', 'r') + t(x + 210, L[1] + 22, 'ブロック', { size: 12, anchor: 'middle', fill: C.red, bold: true });
-      else s += tag(R[0] - 58, R[1] - 16, 'R', 'b') + t(x + 210, L[1] + 22, '転送を始める', { size: 12, anchor: 'middle', fill: C.green, bold: true });
+      // 線は機器の枠から始め、ポートの役割（R/D/A）は線の外側、ポート寄りに置く
+      const e1 = [T[0] - 32, T[1] + 8, L[0] + 16, L[1] - 14], e2 = [T[0] + 32, T[1] + 8, R[0] - 16, R[1] - 14], e3 = [L[0] + 32, L[1], R[0] - 32, R[1]];
+      const at = (e, f, off) => { const [x1, y1, x2, y2] = e, l = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / l, uy = (y2 - y1) / l; return [x1 + (x2 - x1) * f - uy * off, y1 + (y2 - y1) * f + ux * off]; };
+      const tagAt = (e, f, off, l, c) => { const [px, py] = at(e, f, off); return tag(px, py, l, c); };
+      s += wire(...e1, { w: 2.5, c: 'g' });
+      s += i === 0 ? wire(...e2, { w: 2.5, c: 'g' }) : wire(...e2, { w: 2, c: 'r', dash: true }) + ng(...at(e2, 0.5, 0).map((v, k) => v + (k ? 6 : 0)));
+      s += wire(...e3, i === 0 ? { w: 2.5, c: 'k', dash: true } : { w: 2.5, c: 'g' });
+      s += tagAt(e1, 0.16, 20, 'D', 'g') + tagAt(e1, 0.84, 20, 'R', 'b') + tagAt(e3, 0.1, -18, 'D', 'g');
+      if (i === 0) s += tagAt(e2, 0.16, -20, 'D', 'g') + tagAt(e2, 0.84, -20, 'R', 'b') + tagAt(e3, 0.9, -18, 'A', 'r') + t(x + 210, L[1] + 22, 'ブロック', { size: 12, anchor: 'middle', fill: C.red, bold: true });
+      else s += tagAt(e3, 0.9, -18, 'R', 'b') + t(x + 210, L[1] + 22, '転送を始める', { size: 12, anchor: 'middle', fill: C.green, bold: true });
       s += note(x + 420, y + 50, 250, msg[i]);
     });
     const H = 2 * 250 + 24 + 4;
@@ -216,24 +220,28 @@
 
   // ---------------------------------------------------------------- L2 セキュリティ
   const portsec = (() => {
-    const P = panels(2, { dir: 'v', y: 4, h: 236, heads: ['① 登録済みの PC だけがつながっている', '② ハブをつないで PC を持ち込んだ'], tones: ['g', 'r'] });
+    const P = panels(2, { dir: 'v', y: 4, h: 312, heads: ['① 登録済みの PC だけがつながっている', '② ハブをつないで PC を持ち込んだ'], tones: ['g', 'r'] });
     const msg = [['Gi0/5 は最大 1 台。最初の PC の MAC を', '覚えて、通常どおり転送する。'], ['!2 台目の MAC が来た時点でポートごと', '!止まる（err-disabled）。登録済みの', '!PC も通信できなくなる。', '戻すには原因を外してから', 'shutdown → no shutdown。']];
     let s = P.s;
     P.xs.forEach((x, i) => {
       const y = P.ys[i], C0 = x + 200;
       s += dev(C0, y + 62, 'switch', 'ACC1', { sub: 'Gi0/5（最大 1 台）' });
       if (i === 0) {
-        s += dev(C0, y + 190, 'pc', 'PC（登録済み）') + wire(C0, y + 112, C0, y + 166, { c: 'g', w: 3 });
-        s += box(C0 + 20, y + 128, 100, 24, 'Gi0/5 up', { c: 'g', size: 12, bold: true });
+        s += dev(C0, y + 222, 'pc', 'PC（登録済み）') + wire(C0, y + 108, C0, y + 198, { c: 'g', w: 3 });
+        s += box(C0 + 20, y + 138, 100, 24, 'Gi0/5 up', { c: 'g', size: 12, bold: true });
       } else {
-        s += dev(C0, y + 156, 'switch', '小型ハブ') + dev(x + 70, y + 196, 'pc', 'PC（登録済み）') + dev(x + 330, y + 196, 'pc', '持ち込み PC');
-        s += wire(C0, y + 112, C0, y + 138, { c: 'r', dash: true }) + ng(C0 - 16, y + 126) + wire(C0 - 36, y + 162, x + 96, y + 184) + wire(C0 + 36, y + 162, x + 304, y + 184);
-        s += box(C0 + 58, y + 112, 150, 24, 'Gi0/5 err-disabled', { c: 'r', size: 12, bold: true });
-        s += t(x + 330, y + 166, '2 台目の MAC', { size: 12, anchor: 'middle', fill: C.red, bold: true });
+        const H = y + 190, Py = y + 262, Lx = x + 70, Rx = x + 330;
+        s += dev(C0, H, 'switch', '小型ハブ') + dev(Lx, Py, 'pc', 'PC（登録済み）') + dev(Rx, Py, 'pc', '持ち込み PC');
+        s += wire(C0, y + 108, C0, H - 14, { c: 'r', dash: true }) + ng(C0, y + 154);
+        s += wire(C0 - 32, H + 8, Lx + 24, Py - 16) + wire(C0 + 32, H + 8, Rx - 24, Py - 16);
+        // 持ち込み PC の MAC がハブを通って ACC1 に届き、ポートが止まる
+        s += side(Rx - 24, Py - 16, C0 + 32, H + 8, { c: 'r', w: 3, off: -14, trim: [8, 22] }) + side(C0, H - 14, C0, y + 108, { c: 'r', w: 3, off: 14, trim: [6, 6] });
+        s += t(Rx + 34, Py - 2, '2 台目の MAC', { size: 12, fill: C.red, bold: true });
+        s += box(C0 + 26, y + 120, 150, 24, 'Gi0/5 err-disabled', { c: 'r', size: 12, bold: true });
       }
       s += note(x + 420, y + 50, 250, msg[i]);
     });
-    return svg(720, 2 * 236 + 24 + 8, s, 'ポートセキュリティ — 決めた台数以外をつながせない');
+    return svg(720, 2 * 312 + 24 + 8, s, 'ポートセキュリティ — 決めた台数以外をつながせない');
   })();
 
   const snoop = svg(720, 300, `
@@ -292,8 +300,8 @@
       const y = P.ys[i], A = x + 100, B = x + 300, S = x + 200, Y = y + 92, Z = y + 196;
       s += dev(A, Y, 'l3', 'CORE1', { sub: i === 1 ? '主' : '' }) + dev(B, Y, 'l3', 'CORE2', { sub: i === 1 ? '従: vPC ポート停止' : '' }) + dev(S, Z, 'switch', 'ACC');
       // キープアライブ（上を回る細い点線）とピアリンク（太い紫）
-      s += wire(A, Y - 16, B, Y - 16, { c: i === 2 ? 'r' : 'k', dash: true, via: [[A, y + 50], [B, y + 50]] }) + (i === 2 ? ng(S, y + 50) : '') + t(S, y + 44, 'キープアライブ', { size: 11, anchor: 'middle', fill: i === 2 ? C.red : C.sub });
-      s += i === 0 ? wire(A + 36, Y, B - 36, Y, { c: 'p', w: 4 }) : wire(A + 36, Y, B - 36, Y, { c: 'r', dash: true }) + ng(S, Y);
+      s += wire(A, Y - 16, B, Y - 16, { c: i === 2 ? 'r' : 'k', dash: true, via: [[A, y + 50], [B, y + 50]] }) + (i === 2 ? ng(S + 110, y + 56) : '') + t(S, y + 44, 'キープアライブ', { size: 11, anchor: 'middle', fill: i === 2 ? C.red : C.sub });
+      s += i === 0 ? wire(A + 36, Y, B - 36, Y, { c: 'p', w: 4 }) : wire(A + 36, Y, B - 36, Y, { c: 'r', dash: true }) + ng(S, Y + 6);
       s += t(S, Y + 18, 'ピアリンク', { size: 11, anchor: 'middle', fill: i === 0 ? C.purple : C.red, bold: true });
       s += wire(A + 10, Y + 48, S - 20, Z - 18, { c: 'g', w: 3 });
       s += i === 1 ? wire(B - 10, Y + 48, S + 20, Z - 18, { c: 'r', dash: true }) : wire(B - 10, Y + 48, S + 20, Z - 18, { c: 'g', w: 3 });

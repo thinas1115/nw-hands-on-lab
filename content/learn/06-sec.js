@@ -1,6 +1,6 @@
 // 教材: セキュリティ
 (function () {
-  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, C } = NW.K;
+  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
 
   // ---------------------------------------------------------------- ACL
   const order = svg(720, 310, `

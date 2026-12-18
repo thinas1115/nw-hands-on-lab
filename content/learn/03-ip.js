@@ -1,6 +1,6 @@
 // 教材: IP アドレッシング
 (function () {
-  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, C } = NW.K;
+  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
   // 8 ビットの箱。split の位置で色を変える
   const bits = (x, y, b, split, o = {}) => b.split('').map((d, i) => box(x + i * 26, y, 24, 28, d, { c: i < split ? 'b' : 'a', size: 13, bold: true, r: 3 })).join('');
 

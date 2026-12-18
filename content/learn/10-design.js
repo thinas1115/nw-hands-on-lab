@@ -1,6 +1,6 @@
 // 教材: 設計・試験・移行
 (function () {
-  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, C } = NW.K;
+  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
 
   // ---------------------------------------------------------------- 非機能要件
   const six = svg(720, 270, `
@@ -136,11 +136,14 @@
     let s = P.s;
     P.xs.forEach((x, i) => {
       const y = P.ys[i], pc = x + 70, gw = x + 300, O = y + 70, N = y + 150;
-      s += dev(pc, y + 100, 'pc', 'PC') + dev(gw, O, 'l3', '旧 GW', { sub: i === 0 ? '10.1.10.1 / 旧 MAC' : '撤去' });
-      if (i > 0) s += dev(gw, N, 'l3', '新 GW', { sub: '10.1.10.1 / 新 MAC' }) + ng(gw, O);
-      if (i === 0) s += arrow(pc + 30, y + 90, gw - 40, O + 2, { c: 'g', w: 3 });
-      if (i === 1) s += arrow(pc + 30, y + 90, gw - 40, O + 4, { c: 'r', w: 2.5, dash: true }) + t(x + 180, y + 70, '旧 MAC 宛て', { size: 12, fill: C.red, bold: true, anchor: 'middle' });
-      if (i === 2) s += arrow(gw - 40, N - 4, pc + 30, y + 104, { c: 'p', w: 2.5, dash: true }) + t(x + 170, N + 2, 'GARP', { size: 12, fill: C.purple, bold: true, anchor: 'middle' }) + arrow(pc + 30, y + 114, gw - 40, N + 8, { c: 'g', w: 3 });
+      // 撤去した旧 GW は薄く描き、赤の点線で囲む（機器の上に ✕ は重ねない）
+      const old = dev(gw, O, 'l3', '旧 GW', { sub: i === 0 ? '10.1.10.1 / 旧 MAC' : '撤去' });
+      s += dev(pc, y + 100, 'pc', 'PC') + (i === 0 ? old : `<g opacity="0.35">${old}</g><rect x="${gw - 39}" y="${O - 19}" width="78" height="36" rx="6" fill="none" stroke="${C.red}" stroke-width="1.8" stroke-dasharray="5 3"/>`);
+      if (i > 0) s += dev(gw, N, 'l3', '新 GW', { sub: '10.1.10.1 / 新 MAC' });
+      if (i === 0) s += arrow(pc + 30, y + 92, gw - 40, O, { c: 'g', w: 3 });
+      if (i === 1) s += arrow(pc + 30, y + 92, gw - 44, O, { c: 'r', w: 2.5, dash: true }) + t(x + 180, y + 70, '旧 MAC 宛て', { size: 12, fill: C.red, bold: true, anchor: 'middle' });
+      // ③ は PC と新 GW を結ぶ見えない線の両側に、平行な 2 本の矢印（GARP と通信）
+      if (i === 2) s += side(gw - 36, N, pc + 30, y + 104, { c: 'p', w: 2.5, dash: true, off: 9, trim: [6, 6], label: 'GARP', size: 12, bold: true, ly: -10 }) + side(pc + 30, y + 104, gw - 36, N, { c: 'g', w: 3, off: 9, trim: [6, 6] });
       s += box(x + 14, y + 170, 170, 26, 'ARP: 10.1.10.1 = ' + (i === 2 ? '新 MAC' : '旧 MAC'), { c: ['k', 'r', 'g'][i], size: 12, bold: true });
       s += note(x + 420, y + 48, 250, msg[i]);
     });
