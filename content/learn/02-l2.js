@@ -134,7 +134,7 @@
   const loop = svg(720, 284, `
     ${dev(360, 40, 'switch', 'SW1')}${dev(200, 190, 'switch', 'SW2')}${dev(520, 190, 'switch', 'SW3')}
     ${wire(340, 56, 220, 174, { w: 2 })}${wire(380, 56, 500, 174, { w: 2 })}${wire(236, 190, 484, 190, { w: 2 })}
-    ${arrow(320, 70, 230, 160, { c: 'r', w: 2.5 })}${arrow(250, 178, 470, 178, { c: 'r', w: 2.5 })}${arrow(500, 160, 400, 70, { c: 'r', w: 2.5 })}
+    ${side(340, 56, 220, 174, { c: 'r', w: 2.5, off: -14, trim: [18, 18] })}${side(236, 190, 484, 190, { c: 'r', w: 2.5, off: -14, trim: [18, 18] })}${side(500, 174, 380, 56, { c: 'r', w: 2.5, off: -14, trim: [18, 18] })}
     ${t(360, 130, ['ブロードキャストが', '回り続け、増え続ける'], { anchor: 'middle', bold: true, fill: C.red })}
     ${note(20, 238, 680, ['冗長のために輪（ループ）を作ると、ブロードキャストが永遠に回ります（ブロードキャストストーム）。'], 'r')}`, 'STP がないとどうなるか');
 
@@ -249,16 +249,16 @@
     ${dev(110, 170, 'server', '正規の DHCP', { sub: '（上位側）' })}${dev(610, 170, 'server', '誤って置かれた', { sub: '家庭用ルータ' })}${dev(360, 190, 'pc', 'PC')}
     ${wire(326, 54, 130, 146, { c: 'k', w: 2 })}${wire(394, 54, 590, 146, { c: 'k', w: 2 })}${wire(360, 90, 360, 168)}
     ${box(238, 40, 60, 22, 'trust', { c: 'g', size: 11, bold: true })}${box(422, 40, 70, 22, 'untrust', { c: 'r', size: 11, bold: true })}
-    ${arrow(150, 160, 290, 100, { c: 'g', w: 2.5 })}${t(150, 118, 'OFFER ✓ 通す', { size: 12, fill: C.green, bold: true, anchor: 'middle' })}
-    ${arrow(570, 160, 450, 108, { c: 'r', w: 2.5 })}${ng(450, 128)}${t(580, 118, 'OFFER ✕ 捨てる', { size: 12, fill: C.red, bold: true, anchor: 'middle' })}
+    ${side(130, 146, 326, 54, { c: 'g', w: 2.5, off: 16, trim: [24, 44] })}${t(226, 150, 'OFFER ✓ 通す', { size: 12, fill: C.green, bold: true })}
+    ${side(590, 146, 394, 54, { c: 'r', w: 2.5, off: -16, trim: [24, 80], ng: true })}${t(494, 150, 'OFFER ✕ 捨てる', { size: 12, fill: C.red, bold: true, anchor: 'end' })}
     ${note(20, 244, 680, ['信頼するポート（上り）以外から来た DHCP の応答を捨てます。', 'DAI や IP Source Guard の元になる表（binding）も作ります。'])}`, 'DHCP Snooping — 偽の DHCP サーバを止める');
 
-  const dai = svg(720, 290, `
+  const dai = svg(720, 340, `
     ${dev(100, 50, 'pc', 'PC-A', { sub: '10.1.1.10 / aaaa' })}${dev(360, 50, 'switch', 'ACC1', { sub: 'DAI 有効' })}${dev(620, 50, 'l3', 'GW', { sub: '10.1.1.1' })}
-    ${dev(360, 180, 'pc', '攻撃者', { sub: 'MAC eeee' })}
-    ${wire(124, 50, 326, 50)}${wire(394, 50, 588, 50)}${wire(360, 104, 360, 158)}
-    ${arrow(400, 160, 400, 96, { c: 'r', label: '「10.1.1.1 は eeee」と偽の ARP', lx: 110, ly: 4 })}${ng(420, 110)}
-    ${note(20, 244, 680, ['DHCP Snooping の表（どの IP にどの MAC が割り当てられたか）と合わない ARP を捨て、通信の横取りを防ぎます。'])}`, 'Dynamic ARP Inspection — 偽の ARP を捨てる');
+    ${dev(360, 230, 'pc', '攻撃者', { sub: 'MAC eeee' })}
+    ${wire(124, 50, 326, 50)}${wire(394, 50, 588, 50)}${wire(360, 104, 360, 208)}
+    ${side(360, 208, 360, 104, { c: 'r', off: 22, trim: [4, 24], ng: true, label: '「10.1.1.1 は eeee」と偽の ARP', lx: 110, ly: 4 })}
+    ${note(20, 294, 680, ['DHCP Snooping の表（どの IP にどの MAC が割り当てられたか）と合わない ARP を捨て、通信の横取りを防ぎます。'])}`, 'Dynamic ARP Inspection — 偽の ARP を捨てる');
 
   const storm = svg(720, 260, `
     ${(() => { const X = i => 60 + i * 55, Y = v => 190 - v * 1.5; const vals = [8, 10, 9, 12, 70, 110, 115, 112, 14, 10, 9, 8];
