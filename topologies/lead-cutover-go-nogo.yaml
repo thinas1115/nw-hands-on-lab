@@ -2,15 +2,13 @@ nwdsl: "0.1"
 network: {name: lead-cutover-go-nogo}
 sites: [{id: hq, name: 本社}]
 devices:
-  - {id: OLD-CORE01, site: hq, role: l3switch, platform: 旧コア (撤去予定), interfaces: [{name: Gi1/0/1}, {name: Gi1/0/2}]}
   - {id: NEW-CORE01, site: hq, role: l3switch, platform: 新コア 1 号機, interfaces: [{name: Te1/0/1}, {name: Te1/0/2}, {name: Te1/0/3}]}
   - {id: NEW-CORE02, site: hq, role: l3switch, platform: 新コア 2 号機, interfaces: [{name: Te1/0/1}, {name: Te1/0/2}, {name: Te1/0/3}]}
-  - {id: DIST-SW01, site: hq, role: l3switch, interfaces: [{name: Te1/1/1}, {name: Te1/1/2}, {name: Gi1/0/1}]}
+  - {id: DIST-SW01, site: hq, role: l3switch, interfaces: [{name: Te1/1/1}, {name: Te1/1/2}]}
 links:
   - {type: lan-cable, endpoints: ["NEW-CORE01:Te1/0/1", "NEW-CORE02:Te1/0/1"], lag: Po1, speed: 10G, media: DAC}
   - {type: lan-cable, endpoints: ["NEW-CORE01:Te1/0/2", "NEW-CORE02:Te1/0/2"], lag: Po1}
   - {type: lan-cable, endpoints: ["NEW-CORE01:Te1/0/3", "DIST-SW01:Te1/1/1"], speed: 10G, media: SMF}
   - {type: lan-cable, endpoints: ["NEW-CORE02:Te1/0/3", "DIST-SW01:Te1/1/2"]}
-  - {type: lan-cable, endpoints: ["OLD-CORE01:Gi1/0/1", "DIST-SW01:Gi1/0/1"], speed: 1G, media: SMF, status: down}
 views:
-  - {id: physical, title: 物理構成 (切替後), layers: [lan-cable], note: "フロアの配下スイッチは省略。OLD-CORE01 へのリンクは切替後に shutdown し、1 週間後に撤去"}
+  - {id: physical, title: 物理構成 (切替後), layers: [lan-cable], note: "フロアの配下スイッチは省略。旧コアは切替時に切り離し、1 週間後に撤去"}

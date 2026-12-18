@@ -27,4 +27,3 @@ links:
   - {type: wan-circuit, endpoints: ["HQ-RT01:Gi0/12", "BR12-RT01:Gi0/0"], circuit: c12}
 views:
   - {id: physical, title: 物理構成 (20 拠点のうち 2 拠点), layers: [wan-circuit], note: "拠点 1〜20 は同じ構成。拠点のスイッチと端末は省略"}
-  - {id: l3, title: 論理構成 (サブネット), layers: [logical], show_l3: all, note: "拠点番号 N に対し WAN 10.N.0.0/30、ユーザ 10.N.10.0/24、管理 10.N.99.0/24"}
