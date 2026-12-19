@@ -136,7 +136,8 @@
     let cx = x, s = '';
     const h = o.h || 30;
     fields.forEach(([name, w, c, sub]) => {
-      s += box(cx, y, w, h, name, { c: c || 'k', r: 0, size: o.size || 12, bold: true });
+      // フィールドの色は 青 = 注目、赤 = 誤り・問題だけ。層ごとの色分けはしない
+      s += box(cx, y, w, h, name, { c: c === 'b' || c === 'r' || c === 'w' ? c : 'k', r: 0, size: o.size || 12, bold: true });
       if (sub) s += t(cx + w / 2, y + h + 14, sub, { size: 10, anchor: 'middle', fill: C.sub });
       cx += w;
     });
@@ -147,7 +148,7 @@
   function seq(actors, msgs, o = {}) {
     const y0 = o.y || 0, gap = o.gap || 34, top = y0 + 30, bottom = top + msgs.length * gap + 8;
     const X = Object.fromEntries(actors.map(([n, x]) => [n, x]));
-    let s = actors.map(([n, x, c]) => box(x - 55, y0, 110, 26, n, { c: c || 'k', bold: true, size: 12 }) + `<line x1="${x}" y1="${y0 + 26}" x2="${x}" y2="${bottom}" stroke="${C.mute}" stroke-dasharray="4 3"/>`).join('');
+    let s = actors.map(([n, x]) => box(x - 55, y0, 110, 26, n, { c: 'k', bold: true, size: 12 }) + `<line x1="${x}" y1="${y0 + 26}" x2="${x}" y2="${bottom}" stroke="${C.mute}" stroke-dasharray="4 3"/>`).join('');
     msgs.forEach(([a, b, label, c, mo = {}], i) => {
       const y = top + 14 + i * gap;
       if (a === b) { s += t(X[a] + 10, y + 4, label, { size: 11, fill: tone(c || 'k')[0], bold: mo.bold }); return; }
@@ -196,7 +197,8 @@
   const ng = (x, y) => t(x, y, '✕', { size: 18, bold: true, fill: C.red, anchor: 'middle' });
 
   // 縦に並ぶ手順（番号・見出し・説明）。items = [[番号, 見出し, 説明, 色], ...]、1 段 56px
-  const steps = (items, o = {}) => { const x = o.x || 20, w = o.w || 680, y0 = o.y || 10, g = o.gap || 56; return items.map(([n, h, d, c], i) => box(x, y0 + i * g, 46, g - 12, String(n), { c: c || 'b', bold: true, size: 16 }) + box(x + 56, y0 + i * g, w - 56, g - 12, null, { c: 'w' }) + t(x + 68, y0 + 18 + i * g, h, { bold: true }) + t(x + 68, y0 + 36 + i * g, d, { size: 11, fill: C.sub }) + (i < items.length - 1 ? arrow(x + 23, y0 + g - 12 + i * g, x + 23, y0 + g + i * g, { c: 'k' }) : '')).join(''); };
+  const steps = (items, o = {}) => { const x = o.x || 20, w = o.w || 680, y0 = o.y || 10, g = o.gap || 56; // 番号は順番を示すだけなので色を付けない（色の意味は 赤・緑・青・黄の 4 つだけ）
+    return items.map(([n, h, d], i) => box(x, y0 + i * g, 46, g - 12, String(n), { c: 'k', bold: true, size: 16 }) + box(x + 56, y0 + i * g, w - 56, g - 12, null, { c: 'w' }) + t(x + 68, y0 + 18 + i * g, h, { bold: true }) + t(x + 68, y0 + 36 + i * g, d, { size: 11, fill: C.sub }) + (i < items.length - 1 ? arrow(x + 23, y0 + g - 12 + i * g, x + 23, y0 + g + i * g, { c: 'k' }) : '')).join(''); };
   // 前後を並べるコマ。n コマを横（既定）か縦（o.dir === 'v'）に並べ、見出しの札とコマ間の矢印を描く（比べるだけのコマは o.arrow = false）。
   // 戻り値 { xs, ys: 各コマの左上, w, h: コマの大きさ, s: 枠の SVG }。中身は xs[i] / ys[i] を足した座標で描く
   function panels(n, o = {}) {
@@ -259,8 +261,9 @@
     return svg(720, y0 + th + (lines.length ? 14 + noteH(lines.length) : 0) + 6, (o.pre || '') + table(20, y0, widths, rows, { rh, size: 12, boldCol: o.boldCol ?? 0, mono: o.mono, hl: o.hl }) + (lines.length ? note(20, y0 + th + 14, 680, lines) : ''), title);
   }
   // ビット配置の図（RFC の図と同じ 32 ビット幅、1 ビット 20px）。rows = [[[名前, ビット数, 色], ...], ...]
+  // ヘッダの図。フィールドは灰色。赤（誤り）はそのまま、青（注目）は o.hl のときだけ使う
   const bits = (y, rows, o = {}) => { const W = o.bw || 20, X0 = 40; return [0, 8, 16, 24, 31].map(b => t(X0 + b * W + (b === 31 ? W : 0), y - 6, String(b), { size: 10, fill: C.sub, anchor: b === 31 ? 'end' : 'start' })).join('')
-    + rows.map((r, i) => pkt(X0, y + i * 30, r.map(([n, b, c]) => [n, b * W, c]), { size: 11 })).join(''); };
+    + rows.map((r, i) => pkt(X0, y + i * 30, r.map(([n, b, c]) => [n, b * W, c === 'r' || c === 'w' || (o.hl && c === 'b') ? c : 'k']), { size: 11 })).join(''); };
   NW.K = { C, fitHalo, wrap, wrapLines, cmpFig, bits, panels, svg, steps, t, box, line, arrow, wire, side, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
 
   // 教材の登録。NW.learn[skillId] = { lead, secs: [{ h, fig, body }], cmds, pitfalls, links }
