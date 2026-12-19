@@ -60,7 +60,7 @@ VLAN 10（ルート = CORE-SW01）で ACC-SW02 から見たコスト
 <p>LAG は 1 本残っていれば通信できるので、利用者からの苦情は出ません。帯域が 2G から 1G に減り、冗長もなくなった状態が 1 か月続いていました。<code>show interfaces Po1 | include BW</code> の 1000000 Kbit/sec が、メンバー 1 本分であることを示しています。</p>`,
     qa: [
       `<b>設問1（原因）</b> 正解は「Gi0/2 の許可 VLAN が Po1／Gi0/1 と違う」です。ログと running-config の比較で確定します。LACP モードの不一致なら両方 active なので当てはまりません（on と active の組み合わせなら、そもそもネゴが成立しません）。速度が 100M なら <code>show interfaces status</code> に出ますし、ログの理由も違います。DIST-SW01 側も LACP で Gi1/0/5 が束ねられているので、LACP 無効ではありません。`,
-      `<b>設問2（修正）</b> Po1 か Gi0/2 で許可 VLAN を 10,20,30 に揃えます。おすすめは <code>interface Po1</code> 側で設定することです。Po に入れた設定は全メンバーに反映されるので、メンバー間の不整合が起きません。修正後は ACC-SW03 と DIST-SW01 の両方で <code>show etherchannel summary</code> を見て、両端とも (P) になったことを確認します。`,
+      `<b>設問2（修正）</b> Po1 か Gi0/2 で許可 VLAN を 10,20,30 に揃えます。<code>interface Po1</code> 側で設定します。Po に入れた設定は全メンバーに反映されるので、メンバー間の不整合が起きません。修正後は ACC-SW03 と DIST-SW01 の両方で <code>show etherchannel summary</code> を見て、両端とも (P) になったことを確認します。`,
       `<b>設問3（監視設計）</b> 正解は「メンバーの状態と Po の帯域、または EC 系の syslog」です。Po1 の ping は 1 本でも通るので検知できません。CPU や MTU は無関係です。SNMP なら Po の ifSpeed（ifHighSpeed）やメンバーの ifOperStatus、LACP の状態を監視します。`,
     ],
     field: `<ol><li>帯域が設計の半分、という時点で LAG のメンバー欠けを疑い、<code>show etherchannel summary</code> を両端で見ます。</li>

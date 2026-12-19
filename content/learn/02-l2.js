@@ -164,7 +164,7 @@
   })();
 
   const rootdesign = svg(720, 300, `
-    ${t(180, 14, '✕ 設計しないと…', { bold: true, fill: C.red, anchor: 'middle' })}${t(540, 14, '✓ コアをルートに固定', { bold: true, fill: C.green, anchor: 'middle' })}
+    ${t(180, 14, '✕ priority を設定しない場合', { bold: true, fill: C.red, anchor: 'middle' })}${t(540, 14, '✓ コアをルートに固定', { bold: true, fill: C.green, anchor: 'middle' })}
     ${dev(100, 60, 'l3', 'CORE1')}${dev(260, 60, 'l3', 'CORE2')}${dev(180, 200, 'switch', 'ACC（古い機器）', { sub: 'MAC が一番小さい → ルート' })}
     ${wire(130, 66, 230, 66)}${wire(118, 100, 168, 186, { c: 'k' })}${wire(242, 100, 192, 186, { c: 'k' })}
     ${t(180, 52, 'コア間がブロック', { anchor: 'middle', size: 11, fill: C.red, bold: true })}${ng(180, 76)}
@@ -201,7 +201,7 @@
       ['passive', 'passive', '✕ どちらも待つだけで束ねられない'],
       ['on（LACP なし）', 'active', '✕ 片側だけ LACP。束ならない・ループの危険'],
     ], { rh: 32, hl: i => i === 1 || i === 2 ? 'g' : i ? 'r' : null })}
-    ${note(20, 180, 680, ['LACP は束ねる相手と条件を確認し合うプロトコルです。両側 active が分かりやすくおすすめです。', 'メンバの速度・デュプレックス・VLAN 設定が他と違うと、そのポートだけ suspended（s）で外されます。'])}`, 'LACP のモードの組み合わせ');
+    ${note(20, 180, 680, ['LACP は束ねる相手と条件を確認し合うプロトコルです。両側 active なら、両側から LACP を送ります。', 'メンバの速度・デュプレックス・VLAN 設定が他と違うと、そのポートだけ suspended（s）で外されます。'])}`, 'LACP のモードの組み合わせ');
 
   const hash = svg(720, 290, `
     ${dev(80, 110, 'switch', 'SW1')}${dev(640, 110, 'switch', 'SW2')}

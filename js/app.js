@@ -32,7 +32,7 @@
     const nx = nextLab();
     const rp = roleProgress();
     let html = `<h1>ロードマップ</h1>
-      <p class="lead">全 ${total} 課題を「役割 × レベル」で分け、おすすめの順に並べています。役割は運用・構築・設計・リードの 4 つで、それぞれにレベル 1〜3 があります。</p>
+      <p class="lead">全 ${total} 課題を「役割 × レベル」で分け、前の段の内容を前提にできる順（運用 1 → 構築 1 → 設計 1 → 運用 2 …）に並べています。役割は運用・構築・設計・リードの 4 つで、それぞれにレベル 1〜3 があります。</p>
       <div class="card home-top">
         <div class="ht-prog"><div class="ht-label">全体の進み具合</div>
           <div class="ht-num"><b>${done}</b> / ${total} 課題</div>
@@ -180,7 +180,7 @@
     if (lab.debrief) {
       db.style.display = '';
       db.innerHTML = lp.done || lp.debriefOpen ? `<div class="section-title">解説・実務ポイント</div>${lab.debrief}`
-        : `<div class="section-title">解説・実務ポイント</div><p class="small">すべての課題を完了すると表示されます。</p><button id="openDebrief" class="ghost">ネタバレを承知で今すぐ見る</button>`;
+        : `<div class="section-title">解説・実務ポイント</div><p class="small">すべての課題を完了すると表示されます。</p><button id="openDebrief" class="ghost">課題を終える前に解説を見る</button>`;
       const ob = document.getElementById('openDebrief');
       if (ob) ob.onclick = () => { lp.debriefOpen = true; save(); updateDone(); };
     }
@@ -530,7 +530,7 @@
       <h1>${esc(sk.name)}</h1>
       <p class="lead">${esc(sk.desc)}　<span class="small">${labs.length ? `関連する演習 ${done} / ${labs.length} 完了 · ` : ''}<a href="#/skills/${id}">スキルマップで見る</a></span></p>
       ${tabs}
-      <div class="card learn-lead"><b>${tab === 'base' ? 'ひとことで' : 'このタブで扱うこと'}</b>　${tab === 'base' ? L.lead : esc(tabDef[2]) + (L.lead ? `<div style="margin-top:6px">${L.lead}</div>` : '')}</div>
+      <div class="card learn-lead"><b>${tab === 'base' ? '概要' : 'このタブで扱うこと'}</b>　${tab === 'base' ? L.lead : esc(tabDef[2]) + (L.lead ? `<div style="margin-top:6px">${L.lead}</div>` : '')}</div>
       <div class="learn-toc">${L.secs.map((x, i) => `<a href="javascript:void(0)" data-sec="${i}">${i + 1}. ${esc(x.h)}</a>`).join('')}${L.cmds ? '<a href="javascript:void(0)" data-sec="cmds">現場で使うコマンド</a>' : ''}${L.pitfalls ? '<a href="javascript:void(0)" data-sec="pit">よくあるつまずき</a>' : ''}<a href="javascript:void(0)" data-sec="rel">関連する演習</a></div>
       ${learnSecs(L.secs)}
       ${L.cmds ? `<section class="card learn-sec" id="sec-cmds"><h2>現場で使うコマンド</h2><table class="learn-cmds"><tr><th>コマンド</th><th>何が分かるか・何をするか</th></tr>${L.cmds.map(([c, d]) => `<tr><td><code>${esc(c)}</code></td><td>${d}</td></tr>`).join('')}</table></section>` : ''}
@@ -554,9 +554,9 @@
   function renderGuide() {
     $app.innerHTML = `<h1>使い方</h1><div class="scenario guide">
       <h3>進め方</h3>
-      <ul><li>ロードマップの Stage 1 から順に進めると、前の Stage の内容を前提に次へ進める順番になっています。</li>
+      <ul><li>ロードマップは、前の段の内容を前提に次へ進める順（運用 1 → 構築 1 → 設計 1 → 運用 2 …）に並んでいます。上から順に進めます。</li>
       <li>各課題は「状況（実務のシナリオ）」→「課題」→「解説・実務ポイント」の順です。課題をすべて完了すると解説が開きます。</li>
-      <li>2回間違えると「答えと解説を見る」が出ます。見た場合も完了扱いになりますが、後日もう一度解き直すのがおすすめです（課題ページ下部でリセット可）。</li>
+      <li>2回間違えると「答えと解説を見る」が出ます。見た場合も完了扱いになりますが、後日もう一度解き直してください（課題ページ下部でリセット可）。</li>
       <li>進捗はこのブラウザの localStorage に保存されます。</li></ul>
       <h3>CLI シミュレータ</h3>
       <ul><li>Cisco IOS 風のコマンドで操作します。<code>sh ip int br</code> のような省略形、<span class="kbd">Tab</span> 補完、<span class="kbd">↑</span><span class="kbd">↓</span> 履歴、<code>| include</code> / <code>| section</code> / <code>| begin</code> フィルタが使えます。</li>
@@ -590,7 +590,7 @@
       const s = P.drills[d.id] || { ok: 0, n: 0 };
       return `<a class="lab-card" href="#/drill/${d.id}"><div class="title">${esc(d.name)}</div><div class="meta">${esc(d.desc)}</div><div class="small">正答 ${s.ok} / ${s.n}</div></a>`;
     }).join('');
-    $app.innerHTML = `<h1>計算ドリル</h1><p class="lead">設計・切り分けで使う計算を、ランダム出題で反復練習します。暗算 or 紙で解くのがおすすめです。</p><div class="drill-grid">${items}</div>`;
+    $app.innerHTML = `<h1>計算ドリル</h1><p class="lead">設計・切り分けで使う計算を、ランダム出題で反復練習します。電卓を使わず、暗算か紙で解きます。</p><div class="drill-grid">${items}</div>`;
   }
   function renderDrill(id) {
     const d = NW.drills.find(x => x.id === id); if (!d) return renderDrills();
