@@ -243,7 +243,7 @@
     <rect x="${x + 14}" y="${y + 34}" width="36" height="16" fill="#f8fafc" stroke="#475569"/>${T(x + 32, y + 46, 'TX', { anchor: 'middle', size: 10, bold: true })}
     <rect x="${x + 14}" y="${y + 56}" width="36" height="16" fill="#f8fafc" stroke="#475569"/>${T(x + 32, y + 68, 'RX', { anchor: 'middle', size: 10, bold: true })}`;
   const txrx = svg(720, 400, `${arrowDef}
-    ${T(20, 26, '光の送信（TX）と受信（RX）— 2 本のファイバは「たすき掛け」にする', { size: 15, bold: true })}
+    ${T(20, 26, '光の送信（TX）と受信（RX）（2 本のファイバのクロス接続）', { size: 15, bold: true })}
     ${T(30, 56, '正しい接続', { bold: true, fill: '#15803d' })}
     ${box(30, 66, 'CORE-SW01')}${boxR(570, 66, 'DIST-SW02')}
     <path d="M136,108 C330,108 390,144 584,144" fill="none" stroke="#16a34a" stroke-width="2.5" marker-end="url(#ahg)"/>
