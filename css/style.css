@@ -263,6 +263,8 @@ details > summary.section-title { cursor: pointer; }
 .lc-body .small{line-height:1.55}
 .lc-n{font-size:11px;color:var(--muted);margin-top:4px}
 .learn-lead{margin:10px 0 12px;background:#f8fafc}
+.learn-lead ul{margin:6px 0 0;padding-left:1.3em}
+.learn-lead li{margin:2px 0}
 .learn-tabs{display:flex;gap:4px;margin:14px 0 0;border-bottom:1px solid var(--line)}
 .learn-tabs a,.learn-tabs span{padding:8px 16px;font-size:14px;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;margin-bottom:-1px;color:var(--muted)}
 .learn-tabs b{font-weight:600;margin-right:4px}

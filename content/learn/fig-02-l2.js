@@ -20,7 +20,7 @@
     s += t(360, y - 12, 'Gi0/1: 転送に使う', { size: 11.5, anchor: 'middle' }) + t(360, y + 60, 'Gi0/2: ブロック（使えるのは 1 本、1G）', { size: 11.5, anchor: 'middle', fill: C.red });
     y = P.ys[1] + 66;
     s += pair(120, 600, y, { c1: 'g', c2: 'g' }) + po(190, y + 14, 'Po1') + po(530, y + 14, 'Po1');
-    s += t(360, y - 12, 'STP・VLAN の設定からは Po1 の 1 本に見える', { size: 11.5, anchor: 'middle' }) + t(360, y + 60, 'ブロックされず、2 本とも転送に使う（合計 2G）', { size: 11.5, anchor: 'middle', fill: C.green });
+    s += t(360, y - 12, 'STP・VLAN の設定からは Po1 の 1 本に見える', { size: 11.5, anchor: 'middle' }) + t(360, y + 60, '2 本とも転送に使う（合計 2G、1 つの通信は 1G まで）', { size: 11.5, anchor: 'middle', fill: C.green });
     y = P.ys[2] + 66;
     s += pair(120, 600, y, { c1: 'g', c2: 'r' }) + po(190, y + 14, 'Po1') + po(530, y + 14, 'Po1') + ng(420, y + 30);
     s += t(360, y - 12, 'Po1 は up のまま、残りの 1 本で通信が続く', { size: 11.5, anchor: 'middle', fill: C.green }) + t(360, y + 60, 'STP の再計算は起きない（帯域は 1G に減る）', { size: 11.5, anchor: 'middle' });
@@ -48,6 +48,84 @@
     s += t(300, y + 2, 'Gi0/1: 相手は System ID 2 → 束ねる', { size: 11, anchor: 'middle', fill: C.green });
     s += t(330, y + 70, 'Gi0/2: 相手は System ID 3 → 束ねない（suspended）', { size: 11, anchor: 'middle', fill: C.red });
     return svg(720, P.ys[2] + P.h + 8, s, 'LACP とは');
+  })();
+
+  // ================================================================ l2-lag: LAG と LACP の違い
+  const lagVsLacp = (() => {
+    const P = panels(3, { dir: 'v', arrow: false, h: 184, heads: ['① mode on（静的 LAG）: 設定だけで束ねる。相手とは何も送り合わない', '② mode active / passive（LACP）: LACPDU を送り合い、相手を確かめてから束ねる', '③ mode on のまま 1 本だけ別のスイッチに配線すると、そのまま束に入る'], tones: ['k', 'g', 'r'] });
+    let s = P.s;
+    let y = P.ys[0] + 70;
+    s += pair(120, 600, y) + po(190, y + 14, 'Po1') + po(530, y + 14, 'Po1');
+    s += t(360, y - 14, '両端に channel-group 1 mode on', { size: 11.5, anchor: 'middle' }) + t(360, y + 80, '相手の確認なし。両端に同じ設定を入れれば束になる', { size: 11.5, anchor: 'middle' });
+    y = P.ys[1] + 70;
+    s += pair(120, 600, y, { c1: 'g', c2: 'g' }) + po(190, y + 14, 'Po1') + po(530, y + 14, 'Po1');
+    s += side(226, y + 4, 494, y + 4, { off: -11, c: 'b', trim: [0, 0] }) + side(494, y + 24, 226, y + 24, { off: -11, c: 'b', trim: [0, 0] });
+    s += t(360, y - 14, 'LACPDU', { size: 11.5, anchor: 'middle', fill: C.blue, bold: true }) + t(360, y + 80, '相手の確認とメンバの監視を LACP が行う（IEEE 802.1AX、旧 802.3ad）', { size: 11.5, anchor: 'middle' });
+    y = P.ys[2] + 56;
+    s += dev(120, y + 24, 'switch', 'SW1', { sub: 'Po1: mode on' }) + dev(600, y + 4, 'switch', 'SW2') + dev(600, y + 76, 'switch', 'SW3');
+    s += wire(156, y + 14, 564, y + 4, { w: 2, c: 'g' }) + wire(156, y + 34, 564, y + 76, { w: 2, c: 'r' });
+    s += po(192, y + 24, '');
+    s += t(380, y - 4, 'Gi0/1 → SW2（正しい配線）', { size: 11, anchor: 'middle', fill: C.green });
+    s += t(330, y + 100, 'Gi0/2 → SW3（配線ミス）も Po1 に入り、通信が振り分けられる', { size: 11, anchor: 'middle', fill: C.red });
+    s += ng(470, y + 74);
+    return svg(720, P.ys[2] + P.h + 8, s, 'LAG と LACP の違い');
+  })();
+
+  // ================================================================ l2-lag: active / passive
+  const modesFig = (() => {
+    const M = [['active', 'active', 1, 1, 'g', '両側が LACPDU を送る → 束ねる'], ['active', 'passive', 1, 2, 'g', 'passive は受けてから返す → 束ねる'], ['passive', 'passive', 0, 0, 'r', 'どちらも相手を待つだけ → 束ねない'], ['on', 'active', 0, 1, 'r', '両端の状態が食い違う']];
+    const P = panels(4, { dir: 'v', arrow: false, h: 160, heads: ['① active と active', '② active と passive', '③ passive と passive', '④ on（LACP なし）と active'], tones: M.map(m => m[4]) });
+    let s = P.s;
+    M.forEach(([a, b, sa, sb, tone, res], i) => {
+      const y = P.ys[i] + 62;
+      s += pair(120, 600, y, { asub: 'mode ' + a, bsub: 'mode ' + b });
+      if (sa) s += side(156, y + 4, 564, y + 4, { off: -11, c: 'b' });
+      if (sb) s += side(564, y + 24, 156, y + 24, { off: -11, c: 'b', dash: sb === 2 });
+      if (sb === 2) s += t(360, y + 52, '返す', { size: 11, anchor: 'middle', fill: C.blue });
+      if (sa === 1 && sb === 1) s += t(360, y - 12, 'LACPDU', { size: 11, anchor: 'middle', fill: C.blue, bold: true });
+      if (i === 1) s += t(360, y - 12, 'LACPDU', { size: 11, anchor: 'middle', fill: C.blue, bold: true });
+      if (i === 2) s += t(360, y - 6, 'LACPDU を誰も送らない', { size: 11, anchor: 'middle', fill: C.sub });
+      if (i === 3) s += t(360, y + 52, 'LACPDU（on の側は返さない）', { size: 11, anchor: 'middle', fill: C.blue }) + t(360, y - 6, 'SW1 は束ねて転送、SW2 は束ねない', { size: 11, anchor: 'middle', fill: C.red });
+      s += (tone === 'g' ? ok(220, P.ys[i] + 146) : ng(220, P.ys[i] + 146)) + t(236, P.ys[i] + 145, res, { size: 11.5, fill: tone === 'g' ? C.green : C.red, bold: true });
+    });
+    return svg(720, P.ys[3] + P.h + 8, s, 'active と passive');
+  })();
+
+  // mode の値の一覧（値の一覧なので表）
+  const modeTab = svg(720, 6 * 30 + 20, table(20, 10, [130, 190, 360], [
+    ['mode', 'プロトコル', '動き'],
+    ['active', 'LACP', '自分から LACPDU を送る'],
+    ['passive', 'LACP', '相手の LACPDU を受けたときだけ返す'],
+    ['on', 'なし', 'LACPDU を送らずに束ねる（静的 LAG）'],
+    ['desirable', 'PAgP（Cisco 独自）', '自分から PAgP のフレームを送る'],
+    ['auto', 'PAgP（Cisco 独自）', '相手の PAgP を受けたときだけ返す'],
+  ], { rh: 30 }), 'channel-group の mode の値');
+
+  // ================================================================ l2-lag: 使う場面と、両端でそろえる値
+  const useFig = (() => {
+    const P = panels(4, { dir: 'v', arrow: false, h: 170, heads: ['① スイッチ同士: フロアのスイッチと上位のスイッチの間を束ねる', '② サーバ・NAS とスイッチ: NIC 2 枚を束ねる', '③ メンバの速度・VLAN が違うと、そのポートは束から外れる', '④ MTU が違っても束にはなるが、大きいパケットは届かない'], tones: ['k', 'k', 'r', 'r'] });
+    let s = P.s;
+    let y = P.ys[0] + 68;
+    s += pair(120, 600, y, { a: 'フロア SW', b: 'コア SW', c1: 'g', c2: 'g' }) + po(190, y + 14, 'Po1') + po(530, y + 14, 'Po1');
+    s += t(360, y - 12, 'フロアの PC の通信を 2 本に振り分ける', { size: 11.5, anchor: 'middle' }) + t(360, y + 80, '1 本切れても、フロアの通信は残りの 1 本で続く', { size: 11.5, anchor: 'middle' });
+    y = P.ys[1] + 68;
+    s += dev(120, y + 14, 'server', '', {}) + t(120, y + 70, 'サーバ・NAS', { size: 12, anchor: 'middle', bold: true }) + t(120, y + 85, 'bond0（NIC 2 枚）', { size: 11, anchor: 'middle', fill: C.sub });
+    s += dev(600, y + 14, 'switch', 'SW', { sub: 'Po10' });
+    s += wire(138, y + 4, 564, y + 4, { w: 2, c: 'g' }) + wire(138, y + 24, 564, y + 24, { w: 2, c: 'g' }) + po(176, y + 14, '') + po(530, y + 14, '');
+    s += t(380, y - 16, 'サーバ側: Linux の bonding（mode 802.3ad）、Windows の NIC チーミング（LACP）', { size: 11, anchor: 'middle' });
+    s += t(360, y + 80, '複数のクライアントからの通信を 2 本に振り分ける', { size: 11.5, anchor: 'middle' });
+    y = P.ys[2] + 68;
+    s += pair(120, 600, y, { c1: 'g', c2: 'r' }) + po(190, y + 14, 'Po1') + po(530, y + 14, 'Po1');
+    s += t(360, y - 12, 'Gi0/1: 10G、trunk（VLAN 10,20）→ 束ねる', { size: 11, anchor: 'middle', fill: C.green });
+    s += t(360, y + 80, 'Gi0/2: 1G（速度が違う）、または VLAN が違う → 外す（suspended）', { size: 11, anchor: 'middle', fill: C.red });
+    y = P.ys[3] + 68;
+    s += dev(120, y + 14, 'server', '') + t(120, y + 70, 'サーバ・NAS', { size: 12, anchor: 'middle', bold: true }) + t(120, y + 85, 'MTU 9000', { size: 11, anchor: 'middle', fill: C.sub });
+    s += dev(600, y + 14, 'switch', 'SW', { sub: 'Po10: MTU 1500' });
+    s += wire(138, y + 4, 564, y + 4, { w: 2, c: 'g' }) + wire(138, y + 24, 564, y + 24, { w: 2, c: 'g' }) + po(176, y + 14, '') + po(530, y + 14, '');
+    s += side(150, y - 10, 494, y - 10, { off: 0, c: 'r', trim: [0, 0], ng: true });
+    s += t(320, y - 20, '9000 バイトのパケット', { size: 11, anchor: 'middle', fill: C.red });
+    s += t(360, y + 62, 'LACP は MTU を確かめないので、大きいパケットだけ廃棄される', { size: 11, anchor: 'middle', fill: C.red });
+    return svg(720, P.ys[3] + P.h + 8, s, '使う場面と、両端でそろえる値');
   })();
 
   // ================================================================ l2-lag: ハッシュ
@@ -222,6 +300,33 @@
       check: '<code>show etherchannel summary</code> で、Po1 が (SU)、各メンバが (P)（束ねられている）になっているかを見ます。メンバが切れても通信は止まらないので、監視でメンバの数も見ておきます。',
     }, 'l2-lag 束ねるとどうなるか'); }
 
+  // LAG の要点（ひとことで）と、LAG と LACP の違い・モード・使う場面の節
+  { const L = NW.learn['l2-lag'];
+    L.lead = 'LAG（リンクアグリゲーション）は、複数の物理ポートを Port-channel という 1 つの論理ポートに束ねる仕組みです。LACP は、その束を相手と確かめながら組み、監視する標準のプロトコル（IEEE 802.1AX、旧 802.3ad）です。'
+      + '<ul class="lead-pts"><li>メンバが 1 本切れても、残りのメンバで通信が続きます。</li><li>帯域はメンバの合計になります。ただし 1 つの通信（フロー）は 1 本分の速度までです。</li><li>STP にブロックされず、全部のメンバを同時に使えます。</li><li>スイッチ同士のほか、サーバ・NAS とスイッチの間でも使います。</li></ul>';
+    const at = h => L.secs.findIndex(x => x.h === h) + 1;
+    L.secs.splice(at('束ねるとどうなるか'), 0, { h: 'LAG と LACP の違い', fig: lagVsLacp, body: NW.body4({
+      need: 'LAG を組む方法は 2 つあります。設定だけで束ねる方法（mode on、静的 LAG）と、LACP を使う方法（mode active / passive）です。どちらでも Port-channel はできますが、相手を確かめるかどうかが違います。',
+      what: 'LAG は束ねた論理ポート（Port-channel）そのものを指し、LACP はその束を組んで監視するためのプロトコルです。LACP は IEEE 802.1AX（旧 IEEE 802.3ad）で決められた標準なので、メーカーの違うスイッチ同士や、サーバ・NAS とスイッチの間でも使えます。',
+      result: 'mode on は相手と何も送り合わないので、配線ミスや片側だけの設定でもそのまま束に入れ、通信が届かなくなったりループになったりします。LACP なら、相手を確かめたポートだけを束に入れ、LACPDU が届かなくなったメンバは外します。相手が LACP に対応していない場合を除き、LACP を使います。',
+      check: '<code>show etherchannel summary</code> の Protocol 列で、Port-channel が LACP で組まれているか（mode on なら「-」）を見ます。',
+    }, 'l2-lag LAG と LACP の違い') });
+    const m = L.secs.find(x => x.h === 'LACP のモード');
+    m.fig = modesFig;
+    m.body = NW.body4({
+      need: 'LACP を有効にするモードには active と passive があります。どちらを入れるかで、自分から LACPDU を送るかどうかが変わります。',
+      what: 'active は自分から LACPDU を送り、passive は相手から LACPDU を受けたときだけ返します。LACP はやり取りが始まらないと束ねないので、少なくとも片側が active である必要があります。',
+      result: '両側 passive では誰も送らず、Port-channel は up しません。片側が on（LACP なし）だと、on の側は束ねて転送し、active の側は LACPDU が返ってこないので束ねず、両端の状態が食い違います。両側 active にそろえておけば、どちらの機器を先に設定しても束になります。',
+      check: '<code>show lacp neighbor</code> に相手が出ていれば、LACPDU が届いています。出ていないときは、相手の mode と、リンクが up かを確かめます。',
+    }, 'l2-lag LACP のモード / active と passive');
+    L.secs.splice(at('LACP のモード'), 0, { h: '使う場面と、両端でそろえる値', fig: useFig, body: NW.body4({
+      need: 'LAG はスイッチ同士だけでなく、サーバや NAS とスイッチの間でも使います。どちらも、両端の設定がそろっていないと束にならない、または束になっても通信が届かないことがあります。',
+      what: 'スイッチ同士では、両端に channel-group を入れて Port-channel を作ります。サーバ・NAS では OS の機能（Linux の bonding の mode 802.3ad、Windows の NIC チーミングの LACP）で NIC を束ね、スイッチ側は LACP の Port-channel にします。',
+      result: 'メンバの速度・デュプレックス・VLAN（access の VLAN、trunk の allowed VLAN）が他のメンバと違うと、そのポートは束から外れます（suspended）。MTU は LACP では確かめないので、サーバとスイッチで違っても束は up のままで、大きいパケットだけが廃棄されます。',
+      check: 'スイッチで <code>show etherchannel summary</code>（メンバの状態）と <code>show interfaces Port-channel10</code>（MTU）を、Linux のサーバで <code>cat /proc/net/bonding/bond0</code>（相手の情報とメンバの状態）を見て、両端の値を比べます。',
+    }, 'l2-lag 使う場面') });
+  }
+
   NW.addLearnFigs({
     'l2-lag': {
       base: { 'LACP のモード': [{ fig: lacpWhat, body: {
@@ -298,4 +403,11 @@
       } }] },
     },
   });
+
+  NW.learn['l2-lag'].secs.find(x => x.h === 'LACP のモード').parts.push({ fig: modeTab, body: NW.body4({
+    need: 'channel-group の mode の値で、LACP を使うか、自分から送るかが決まります。',
+    what: 'active と passive は LACP、on はプロトコルなしです。desirable と auto は Cisco 独自の PAgP で、Cisco の機器同士でしか束ねられません。',
+    result: '他社のスイッチやサーバとつなぐこともあるので、新しく組む LAG は LACP の active にそろえます。',
+    check: '<code>show running-config interface Gi1/0/47</code> の channel-group の行で mode を、<code>show etherchannel summary</code> の Protocol 列（LACP / PAgP / -）で使っているプロトコルを見ます。',
+  }, 'l2-lag LACP のモード / mode の値') });
 })();
