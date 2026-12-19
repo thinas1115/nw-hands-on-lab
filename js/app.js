@@ -552,7 +552,7 @@
     });
   }
   function renderGuide() {
-    $app.innerHTML = `<h1>使い方</h1><div class="card scenario">
+    $app.innerHTML = `<h1>使い方</h1><div class="scenario guide">
       <h3>進め方</h3>
       <ul><li>ロードマップの Stage 1 から順に進めると、前の Stage の内容を前提に次へ進める順番になっています。</li>
       <li>各課題は「状況（実務のシナリオ）」→「課題」→「解説・実務ポイント」の順です。課題をすべて完了すると解説が開きます。</li>

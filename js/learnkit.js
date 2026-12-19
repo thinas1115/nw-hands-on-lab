@@ -80,7 +80,8 @@
   // 丸数字
   const num = (x, y, n, c = 'b') => `<circle cx="${x}" cy="${y}" r="10" fill="${tone(c)[0]}"/>${t(x, y + 4, String(n), { size: 12, anchor: 'middle', bold: true, fill: '#fff' })}`;
   // 説明枠（行の配列から高さを自動計算）
-  const note = (x, y, w, lines, c = 'k') => { const [s, f] = tone(c); const L = [].concat(lines); return `<rect x="${x}" y="${y}" width="${w}" height="${L.length * 19 + 14}" rx="6" fill="${f}" stroke="${c === 'k' ? C.line : s}"/>` + t(x + 12, y + 22, L, { size: 12, lh: 19, halo: false }); };
+  // 図の説明文。灰色（既定）は枠を付けず文字だけ。黄・赤など意味のある色のときだけ枠で囲む
+  const note = (x, y, w, lines, c = 'k') => { const [s, f] = tone(c); const L = [].concat(lines); return (c === 'k' ? `<rect class="k-note" x="${x}" y="${y}" width="${w}" height="${L.length * 19 + 14}" fill="none"/>` : `<rect x="${x}" y="${y}" width="${w}" height="${L.length * 19 + 14}" rx="6" fill="${f}" stroke="${s}"/>`) + t(x + (c === 'k' ? 2 : 12), y + 22, L, { size: 12, lh: 19, halo: c !== 'k' ? false : undefined }); };
   const noteH = n => n * 19 + 14;
 
   // 機器のアイコン（中心 x,y、幅 64 前後）。kind: router / switch / l3 / fw / pc / server / cloud / phone / ap / lb / isp
