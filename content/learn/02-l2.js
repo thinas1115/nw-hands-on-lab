@@ -164,7 +164,7 @@
   })();
 
   const rootdesign = svg(720, 300, `
-    ${t(180, 14, '✕ 設計しないと…', { bold: true, fill: C.red, anchor: 'middle' })}${t(540, 14, '✓ コアをルートに固定', { bold: true, fill: C.green, anchor: 'middle' })}
+    ${t(180, 14, '✕ priority を設定しない場合', { bold: true, fill: C.red, anchor: 'middle' })}${t(540, 14, '✓ コアをルートに固定', { bold: true, fill: C.green, anchor: 'middle' })}
     ${dev(100, 60, 'l3', 'CORE1')}${dev(260, 60, 'l3', 'CORE2')}${dev(180, 200, 'switch', 'ACC（古い機器）', { sub: 'MAC が一番小さい → ルート' })}
     ${wire(130, 66, 230, 66)}${wire(118, 100, 168, 186, { c: 'k' })}${wire(242, 100, 192, 186, { c: 'k' })}
     ${t(180, 52, 'コア間がブロック', { anchor: 'middle', size: 11, fill: C.red, bold: true })}${ng(180, 76)}
@@ -179,10 +179,11 @@
     ${wire(328, 44, 220, 124)}${wire(392, 44, 500, 124)}
     ${dev(120, 240, 'pc', 'PC')}${dev(280, 240, 'switch', '持ち込み SW')}${dev(520, 240, 'server', 'サーバ')}
     ${wire(170, 150, 130, 220)}${wire(230, 150, 270, 224)}${wire(520, 180, 520, 214)}
-    ${box(14, 176, 118, 24, 'PortFast + BPDU Guard', { c: 'b', size: 10 })}
-    ${box(282, 180, 112, 24, 'BPDU 受信 → 遮断', { c: 'r', size: 10, bold: true })}
-    ${box(326, 96, 124, 24, 'Root Guard（下向き）', { c: 'p', size: 10 })}
-    ${note(560, 70, 150, ['PortFast: すぐ転送', '（端末のポート用）', 'BPDU Guard: SW を', 'つないだら遮断', 'Root Guard: 下から', 'ルートを奪わせない'])}`, '端末側のポートの保護');
+    ${[[162, 164], [238, 165], [296, 68], [424, 68]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="${C.blue}"/>`).join('')}
+    <line x1="164" y1="168" x2="172" y2="186" stroke="${C.blue}" stroke-width="1.2"/><line x1="236" y1="169" x2="228" y2="186" stroke="${C.blue}" stroke-width="1.2"/>
+    ${box(162, 186, 76, 30, ['PortFast +', 'BPDU Guard'], { c: 'b', size: 10 })}
+    ${ng(258, 208)}${box(282, 196, 112, 24, 'BPDU 受信 → 遮断', { c: 'r', size: 10, bold: true })}
+    ${box(196, 50, 90, 22, 'Root Guard', { c: 'b', size: 10 })}${box(434, 50, 90, 22, 'Root Guard', { c: 'b', size: 10 })}`, '端末側のポートの保護');
 
   // ---------------------------------------------------------------- LAG
   const lag = svg(720, 270, `
@@ -201,7 +202,7 @@
       ['passive', 'passive', '✕ どちらも待つだけで束ねられない'],
       ['on（LACP なし）', 'active', '✕ 片側だけ LACP。束ならない・ループの危険'],
     ], { rh: 32, hl: i => i === 1 || i === 2 ? 'g' : i ? 'r' : null })}
-    ${note(20, 180, 680, ['LACP は束ねる相手と条件を確認し合うプロトコルです。両側 active が分かりやすくおすすめです。', 'メンバの速度・デュプレックス・VLAN 設定が他と違うと、そのポートだけ suspended（s）で外されます。'])}`, 'LACP のモードの組み合わせ');
+    ${note(20, 180, 680, ['LACP は束ねる相手と条件を確認し合うプロトコルです。両側 active なら、両側から LACP を送ります。', 'メンバの速度・デュプレックス・VLAN 設定が他と違うと、そのポートだけ suspended（s）で外されます。'])}`, 'LACP のモードの組み合わせ');
 
   const hash = svg(720, 290, `
     ${dev(80, 110, 'switch', 'SW1')}${dev(640, 110, 'switch', 'SW2')}

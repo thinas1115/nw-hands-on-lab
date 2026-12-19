@@ -35,7 +35,7 @@
     // 文字は線や図形より手前に描く。白い縁取りで、下を通る線を文字の所だけ隠す
     const texts = []; body = body.replace(/<text\b[^>]*>[^<]*<\/text>/g, m => { texts.push(m); return ''; }) + texts.join('');
     const top = title ? 34 : 0;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h + top}" width="${w}" style="max-width:100%;height:auto" ${FONT}><rect width="${w}" height="${h + top}" fill="#fff"/>${defs}${title ? t(16, 24, title, { size: 15, bold: true }) : ''}<g transform="translate(0,${top})">${body}</g></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h + top}" width="${w}" style="max-width:100%;height:auto"${top ? ` data-top="${top}"` : ''} ${FONT}><rect width="${w}" height="${h + top}" fill="#fff"/>${defs}${title ? t(16, 24, title, { size: 15, bold: true }).replace('<text ', '<text class="k-title" ') : ''}<g transform="translate(0,${top})">${body}</g></svg>`;
   }
   // 箱。label は中央に（配列で複数行）。o.c = 色の名前、o.dash、o.r 角丸、o.align='left'
   function box(x, y, w, h, label, o = {}) {
@@ -80,7 +80,8 @@
   // 丸数字
   const num = (x, y, n, c = 'b') => `<circle cx="${x}" cy="${y}" r="10" fill="${tone(c)[0]}"/>${t(x, y + 4, String(n), { size: 12, anchor: 'middle', bold: true, fill: '#fff' })}`;
   // 説明枠（行の配列から高さを自動計算）
-  const note = (x, y, w, lines, c = 'k') => { const [s, f] = tone(c); const L = [].concat(lines); return `<rect x="${x}" y="${y}" width="${w}" height="${L.length * 19 + 14}" rx="6" fill="${f}" stroke="${c === 'k' ? C.line : s}"/>` + t(x + 12, y + 22, L, { size: 12, lh: 19, halo: false }); };
+  // 図の説明文。灰色（既定）は枠を付けず文字だけ。黄・赤など意味のある色のときだけ枠で囲む
+  const note = (x, y, w, lines, c = 'k') => { const [s, f] = tone(c); const L = [].concat(lines); return (c === 'k' ? `<rect class="k-note" x="${x}" y="${y}" width="${w}" height="${L.length * 19 + 14}" fill="none"/>` : `<rect x="${x}" y="${y}" width="${w}" height="${L.length * 19 + 14}" rx="6" fill="${f}" stroke="${s}"/>`) + t(x + (c === 'k' ? 2 : 12), y + 22, L, { size: 12, lh: 19, halo: c !== 'k' ? false : undefined }); };
   const noteH = n => n * 19 + 14;
 
   // 機器のアイコン（中心 x,y、幅 64 前後）。kind: router / switch / l3 / fw / pc / server / cloud / phone / ap / lb / isp
@@ -199,6 +200,12 @@
   // 縦に並ぶ手順（番号・見出し・説明）。items = [[番号, 見出し, 説明, 色], ...]、1 段 56px
   const steps = (items, o = {}) => { const x = o.x || 20, w = o.w || 680, y0 = o.y || 10, g = o.gap || 56; // 番号は順番を示すだけなので色を付けない（色の意味は 赤・緑・青・黄の 4 つだけ）
     return items.map(([n, h, d], i) => box(x, y0 + i * g, 46, g - 12, String(n), { c: 'k', bold: true, size: 16 }) + box(x + 56, y0 + i * g, w - 56, g - 12, null, { c: 'w' }) + t(x + 68, y0 + 18 + i * g, h, { bold: true }) + t(x + 68, y0 + 36 + i * g, d, { size: 11, fill: C.sub }) + (i < items.length - 1 ? arrow(x + 23, y0 + g - 12 + i * g, x + 23, y0 + g + i * g, { c: 'k' }) : '')).join(''); };
+  // 縦に並ぶ流れ（状態・手順）と、その段の説明を右に並べた図。表を別に置かず、説明を当てはまる段の横に書く。
+  // list = [[名前, 色], ...]、notes = [[最初の段, 最後の段, 行 | [行...]], ...]（複数の段にまたがる説明は括弧でまとめる）
+  const flowV = (list, notes = [], o = {}) => { const x = o.x ?? 20, y0 = o.y ?? 10, bw = o.bw ?? 150, bh = o.bh ?? 36, g = o.gap ?? 60, nx = x + bw + 34, nw = o.nw ?? (700 - nx);
+    return list.map(([n, c], i) => box(x, y0 + i * g, bw, bh, n, { c: c || 'k', bold: true, size: 12 }) + (i < list.length - 1 ? arrow(x + bw / 2, y0 + i * g + bh, x + bw / 2, y0 + (i + 1) * g, { c: 'k', w: 1.4 }) : '')).join('')
+      + notes.map(([a, b, lines]) => { const top = y0 + a * g + 4, bot = y0 + b * g + bh - 4, L = wrapLines([].concat(lines), nw), mid = (top + bot) / 2;
+        return `<path d="M${x + bw + 12},${top} h8 V${bot} h-8" fill="none" stroke="${C.gray}"/>` + t(nx, mid - (L.length - 1) * 19 / 2 + 4, L, { size: 12, lh: 19 }); }).join(''); };
   // 前後を並べるコマ。n コマを横（既定）か縦（o.dir === 'v'）に並べ、見出しの札とコマ間の矢印を描く（比べるだけのコマは o.arrow = false）。
   // 戻り値 { xs, ys: 各コマの左上, w, h: コマの大きさ, s: 枠の SVG }。中身は xs[i] / ys[i] を足した座標で描く
   function panels(n, o = {}) {
@@ -264,7 +271,19 @@
   // ヘッダの図。フィールドは灰色。赤（誤り）はそのまま、青（注目）は o.hl のときだけ使う
   const bits = (y, rows, o = {}) => { const W = o.bw || 20, X0 = 40; return [0, 8, 16, 24, 31].map(b => t(X0 + b * W + (b === 31 ? W : 0), y - 6, String(b), { size: 10, fill: C.sub, anchor: b === 31 ? 'end' : 'start' })).join('')
     + rows.map((r, i) => pkt(X0, y + i * 30, r.map(([n, b, c]) => [n, b * W, c === 'r' || c === 'w' || (o.hl && c === 'b') ? c : 'k']), { size: 11 })).join(''); };
-  NW.K = { C, fitHalo, wrap, wrapLines, cmpFig, bits, panels, svg, steps, t, box, line, arrow, wire, side, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
+  // 図の題が、すぐ上の見出しと同じ文言なら、題を消して図の上端を詰める（同じ情報を 2 回出さない）
+  const dropDupTitle = root => root.querySelectorAll('section, .learn-part, .ld-item').forEach(sec => {
+    const norm = x => (x || '').replace(/\s+/g, '');
+    const heads = [...sec.querySelectorAll(':scope > h2, :scope > h3')].map(h => norm([...h.childNodes].filter(n => !(n.classList && n.classList.contains('lnum'))).map(n => n.textContent).join('')));
+    if (!heads.length) return;
+    sec.querySelectorAll('svg[data-top]').forEach(svgEl => {
+      const ti = svgEl.querySelector(':scope > text.k-title');
+      if (!ti || !heads.includes(norm(ti.textContent))) return;
+      const top = +svgEl.dataset.top, [, , w, h] = svgEl.getAttribute('viewBox').split(/\s+/).map(Number);
+      ti.remove(); svgEl.setAttribute('viewBox', `0 ${top} ${w} ${h - top}`); svgEl.removeAttribute('data-top');
+    });
+  });
+  NW.K = { C, flowV, dropDupTitle, fitHalo, wrap, wrapLines, cmpFig, bits, panels, svg, steps, t, box, line, arrow, wire, side, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
 
   // 教材の登録。NW.learn[skillId] = { lead, secs: [{ h, fig, body }], cmds, pitfalls, links }
   NW.learn = NW.learn || {};

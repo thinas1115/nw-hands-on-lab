@@ -22,8 +22,8 @@ devices:
 clouds:
   - {id: wideether, name: 広域イーサネット網, kind: wan}
 circuits:
-  - {id: c-hq, provider: キャリア, service: 広域イーサネット (IP MTU 1400 以下), bandwidth: 1G}
-  - {id: c-ngy, provider: キャリア, service: 広域イーサネット (IP MTU 1400 以下), bandwidth: 100M}
+  - {id: c-hq, provider: キャリア, service: 広域イーサネット, bandwidth: 1G}
+  - {id: c-ngy, provider: キャリア, service: 広域イーサネット, bandwidth: 100M}
 domains:
   - {id: area0, name: OSPF Area 0, protocol: ospf, members: ["HQ-RT01:Gi0/2", "BR-RT02:Gi0/2", "HQ-RT01:Gi0/1", "HQ-RT03:Gi0/1"]}
 links:
@@ -33,5 +33,5 @@ links:
   - {type: logical, endpoints: ["HQ-RT01", "BR-RT02"], via: wideether, description: "隣接 (EXSTART で停止)"}
   - {type: logical, endpoints: ["HQ-RT01", "HQ-RT03"], description: "隣接 (FULL)"}
 views:
-  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared}
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "広域イーサネットの IP MTU は 1400 以下（キャリアの仕様）"}
   - {id: logical, title: 論理構成 (OSPF), layers: [logical], order: declared, note: 名古屋拠点 LAN と本社の他ルータは省略}
