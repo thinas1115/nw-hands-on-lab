@@ -200,6 +200,12 @@
   // 縦に並ぶ手順（番号・見出し・説明）。items = [[番号, 見出し, 説明, 色], ...]、1 段 56px
   const steps = (items, o = {}) => { const x = o.x || 20, w = o.w || 680, y0 = o.y || 10, g = o.gap || 56; // 番号は順番を示すだけなので色を付けない（色の意味は 赤・緑・青・黄の 4 つだけ）
     return items.map(([n, h, d], i) => box(x, y0 + i * g, 46, g - 12, String(n), { c: 'k', bold: true, size: 16 }) + box(x + 56, y0 + i * g, w - 56, g - 12, null, { c: 'w' }) + t(x + 68, y0 + 18 + i * g, h, { bold: true }) + t(x + 68, y0 + 36 + i * g, d, { size: 11, fill: C.sub }) + (i < items.length - 1 ? arrow(x + 23, y0 + g - 12 + i * g, x + 23, y0 + g + i * g, { c: 'k' }) : '')).join(''); };
+  // 縦に並ぶ流れ（状態・手順）と、その段の説明を右に並べた図。表を別に置かず、説明を当てはまる段の横に書く。
+  // list = [[名前, 色], ...]、notes = [[最初の段, 最後の段, 行 | [行...]], ...]（複数の段にまたがる説明は括弧でまとめる）
+  const flowV = (list, notes = [], o = {}) => { const x = o.x ?? 20, y0 = o.y ?? 10, bw = o.bw ?? 150, bh = o.bh ?? 36, g = o.gap ?? 60, nx = x + bw + 34, nw = o.nw ?? (700 - nx);
+    return list.map(([n, c], i) => box(x, y0 + i * g, bw, bh, n, { c: c || 'k', bold: true, size: 12 }) + (i < list.length - 1 ? arrow(x + bw / 2, y0 + i * g + bh, x + bw / 2, y0 + (i + 1) * g, { c: 'k', w: 1.4 }) : '')).join('')
+      + notes.map(([a, b, lines]) => { const top = y0 + a * g + 4, bot = y0 + b * g + bh - 4, L = wrapLines([].concat(lines), nw), mid = (top + bot) / 2;
+        return `<path d="M${x + bw + 12},${top} h8 V${bot} h-8" fill="none" stroke="${C.gray}"/>` + t(nx, mid - (L.length - 1) * 19 / 2 + 4, L, { size: 12, lh: 19 }); }).join(''); };
   // 前後を並べるコマ。n コマを横（既定）か縦（o.dir === 'v'）に並べ、見出しの札とコマ間の矢印を描く（比べるだけのコマは o.arrow = false）。
   // 戻り値 { xs, ys: 各コマの左上, w, h: コマの大きさ, s: 枠の SVG }。中身は xs[i] / ys[i] を足した座標で描く
   function panels(n, o = {}) {
@@ -277,7 +283,7 @@
       ti.remove(); svgEl.setAttribute('viewBox', `0 ${top} ${w} ${h - top}`); svgEl.removeAttribute('data-top');
     });
   });
-  NW.K = { C, dropDupTitle, fitHalo, wrap, wrapLines, cmpFig, bits, panels, svg, steps, t, box, line, arrow, wire, side, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
+  NW.K = { C, flowV, dropDupTitle, fitHalo, wrap, wrapLines, cmpFig, bits, panels, svg, steps, t, box, line, arrow, wire, side, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
 
   // 教材の登録。NW.learn[skillId] = { lead, secs: [{ h, fig, body }], cmds, pitfalls, links }
   NW.learn = NW.learn || {};
