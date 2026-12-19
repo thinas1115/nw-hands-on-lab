@@ -49,6 +49,9 @@ h3{font-size:16px;margin:18px 0 6px}
 .section-title{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.05em;margin:0 0 6px;text-transform:uppercase}
 .scenario p{margin:6px 0}
 .scenario ul{margin:6px 0;padding-left:22px}
+.guide{max-width:960px}
+.guide h3{margin:24px 0 6px;font-size:16px}
+.guide h3:first-child{margin-top:4px}
 .topo{background:#fbfcfd;border:1px dashed #c8cfda;font-size:12.5px;line-height:1.35;white-space:pre}
 table.t{border-collapse:collapse;width:100%;font-size:13.5px;margin:6px 0}
 table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
@@ -274,7 +277,7 @@ details > summary.section-title { cursor: pointer; }
 .learn-sec h2{margin:0 0 10px;font-size:18px;display:flex;align-items:center;gap:8px}
 .lnum{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#2563eb;color:#fff;font-size:13px}
 .learn-grid{display:grid;grid-template-columns:minmax(0,740px) minmax(260px,1fr);gap:20px;align-items:start}
-.learn-fig svg{display:block;max-width:100%;height:auto;border:1px solid #e2e8f0;border-radius:6px}
+.learn-fig svg{display:block;max-width:100%;height:auto}
 .learn-text{font-size:14.5px}
 .learn-part{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .learn-part:first-of-type{margin-top:4px;padding-top:0;border-top:0}
@@ -406,7 +409,7 @@ details > summary.section-title { cursor: pointer; }
 .role-grid .rg-lv{display:flex;flex-direction:column;justify-content:center;padding:6px 8px;line-height:1.35}
 .role-grid .rg-c{min-height:44px;padding:4px;border-radius:6px;background:#f6f8fa;display:flex;flex-direction:column;gap:4px}
 .role-grid .rg-c.cur{background:#eef3ff}
-.role-grid .rg-c.empty{background:none;border:1px dashed var(--line)}
+.role-grid .rg-c.empty{background:none}
 .role-grid .nw{white-space:nowrap}
 .role-grid .rg-lab{display:flex;flex-direction:column;padding:5px 7px;border-radius:5px;background:#fff;border:1px solid var(--line);font-size:12.5px;line-height:1.45;color:var(--ink)}
 .role-grid .rg-lab:hover{border-color:var(--accent);text-decoration:none}
