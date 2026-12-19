@@ -10,7 +10,7 @@
     let s = '';
     for (let i = 0; i < N; i++) {
       const par = i >= dataN, bad = errs.includes(i), fixed = o.fixed && bad;
-      const fill = fixed ? C.greenL : bad ? C.redL : par ? C.amberL : C.blueL, st = fixed ? C.green : bad ? C.red : par ? C.amber : C.blue;
+      const fill = fixed ? C.greenL : bad ? C.redL : par ? C.grayL : '#fff', st = fixed ? C.green : bad ? C.red : C.gray;
       s += `<rect x="${x + i * sw}" y="${y}" width="${sw - 2}" height="24" rx="2" fill="${fill}" stroke="${st}"/>`;
       if (bad) s += t(x + i * sw + sw / 2 - 1, y + 17, fixed ? '✓' : '✕', { size: 11, bold: true, anchor: 'middle', fill: st, halo: false });
     }
@@ -19,7 +19,7 @@
   const fecWhat = (() => {
     let s = '';
     s += t(20, 18, '送信側: データに検査用の符号を足して 1 つの符号語にする（25G・100G の RS(528,514) の例）', { size: 12, bold: true });
-    s += cw(20, 30, []) + t(20, 72, 'データ 514 シンボル（1 シンボル = 10 ビット）', { size: 11, fill: C.blue }) + t(580, 72, '検査用 14', { size: 11, fill: C.amber, anchor: 'end' });
+    s += cw(20, 30, []) + t(20, 72, 'データ 514 シンボル（1 シンボル = 10 ビット）', { size: 11, fill: C.sub }) + t(580, 72, '検査用 14', { size: 11, fill: C.sub, anchor: 'end' });
     s += t(600, 47, '→ 伝送路へ', { size: 11, fill: C.sub });
     const P = panels(3, { dir: 'v', arrow: false, y: 96, h: 92, heads: ['① 伝送路で誤りが起きなかった', '② 誤ったシンボルが 7 個以内 → 受信側の FEC が訂正する（corrected が 1 増える）', '③ 誤ったシンボルが 8 個以上 → 訂正できない（uncorrected が 1 増える）'], tones: ['k', 'g', 'r'] });
     s += P.s;
@@ -32,10 +32,10 @@
   // FEC がどの層で動き、どのカウンタがどこで増えるか
   const fecLayer = (() => {
     let s = '';
-    const L = [['MAC', 'フレームの FCS（CRC）を検査', 'CRC / FCS エラー', 'k'], ['PCS', '64b/66b の符号をデータに戻す', '符号の誤り', 'k'], ['FEC', '符号語の誤りを訂正する', 'corrected / uncorrected', 'g'], ['PMA / PMD', '光（電気）の信号を受けてビットにする', '受信パワー（DOM）', 'b']];
+    const L = [['MAC', 'フレームの FCS（CRC）を検査', 'CRC / FCS エラー', 'k'], ['PCS', '64b/66b の符号をデータに戻す', '符号の誤り', 'k'], ['FEC', '符号語の誤りを訂正する', 'corrected / uncorrected', 'b'], ['PMA / PMD', '光（電気）の信号を受けてビットにする', '受信パワー（DOM）', 'k']];
     L.forEach(([n, d, cnt, c], i) => {
       const y = 24 + i * 66;
-      s += box(150, y, 110, 40, n, { c, bold: true, size: 13 }) + t(272, y + 25, d, { size: 12 }) + box(520, y + 6, 180, 28, cnt, { c: c === 'g' ? 'g' : 'w', size: 11.5, bold: c === 'g' });
+      s += box(150, y, 110, 40, n, { c, bold: true, size: 13 }) + t(272, y + 25, d, { size: 12 }) + box(520, y + 6, 180, 28, cnt, { c: c === 'b' ? 'b' : 'w', size: 11.5, bold: c === 'b' });
       if (i < 3) s += arrow(205, y + 66, 205, y + 42, { c: 'k' });
     });
     s += t(150, 12, 'スイッチのポートの中', { size: 11, fill: C.sub });
@@ -69,11 +69,11 @@
     s += `<line x1="${X0}" y1="${Y0}" x2="${X1}" y2="${Y0}" stroke="${C.line}" stroke-width="2"/><line x1="${X0}" y1="${Y0}" x2="${X0}" y2="40" stroke="${C.line}" stroke-width="2"/>`;
     s += t(X1, Y0 + 20, '日数 →', { size: 11, fill: C.sub, anchor: 'end' }) + t(X0 + 8, 52, '1 日の増加数', { size: 11, fill: C.sub });
     const pts = (f) => [...Array(41).keys()].map(i => { const v = i / 40; return `${x(v)},${f(v)}`; }).join(' ');
-    s += `<polyline points="${pts(v => Y0 - 20 - 120 * Math.pow(v, 1.6))}" fill="none" stroke="${C.green}" stroke-width="2.5"/>`;
+    s += `<polyline points="${pts(v => Y0 - 20 - 120 * Math.pow(v, 1.6))}" fill="none" stroke="${C.blue}" stroke-width="2.5"/>`;
     s += `<polyline points="${pts(v => v < 0.62 ? Y0 - 1 : Y0 - 1 - 90 * Math.pow((v - 0.62) / 0.38, 1.4))}" fill="none" stroke="${C.red}" stroke-width="2.5"/>`;
-    s += t(x(0.3), Y0 - 50, 'corrected', { size: 12, bold: true, fill: C.green }) + t(x(0.98), Y0 - 9, 'uncorrected と FCS', { size: 12, bold: true, fill: C.red, anchor: 'end' });
+    s += t(x(0.3), Y0 - 50, 'corrected', { size: 12, bold: true, fill: C.blue }) + t(x(0.98), Y0 - 9, 'uncorrected と FCS', { size: 12, bold: true, fill: C.red, anchor: 'end' });
     s += `<line x1="${x(0.62)}" y1="40" x2="${x(0.62)}" y2="${Y0}" stroke="${C.gray}" stroke-dasharray="4 3"/>`;
-    s += t(x(0.31), 34, '利用者への影響なし（ここで見つける）', { size: 11, anchor: 'middle', fill: C.green }) + t(x(0.81), 34, 'フレームの廃棄が始まる', { size: 11, anchor: 'middle', fill: C.red });
+    s += t(x(0.31), 34, '利用者への影響なし（ここで見つける）', { size: 11, anchor: 'middle', fill: C.blue }) + t(x(0.81), 34, 'フレームの廃棄が始まる', { size: 11, anchor: 'middle', fill: C.red });
     return svg(720, 222, s, 'ファイバの汚れ・劣化が進むときのカウンタ');
   })();
 
