@@ -35,7 +35,7 @@
     // 文字は線や図形より手前に描く。白い縁取りで、下を通る線を文字の所だけ隠す
     const texts = []; body = body.replace(/<text\b[^>]*>[^<]*<\/text>/g, m => { texts.push(m); return ''; }) + texts.join('');
     const top = title ? 34 : 0;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h + top}" width="${w}" style="max-width:100%;height:auto" ${FONT}><rect width="${w}" height="${h + top}" fill="#fff"/>${defs}${title ? t(16, 24, title, { size: 15, bold: true }) : ''}<g transform="translate(0,${top})">${body}</g></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h + top}" width="${w}" style="max-width:100%;height:auto"${top ? ` data-top="${top}"` : ''} ${FONT}><rect width="${w}" height="${h + top}" fill="#fff"/>${defs}${title ? t(16, 24, title, { size: 15, bold: true }).replace('<text ', '<text class="k-title" ') : ''}<g transform="translate(0,${top})">${body}</g></svg>`;
   }
   // 箱。label は中央に（配列で複数行）。o.c = 色の名前、o.dash、o.r 角丸、o.align='left'
   function box(x, y, w, h, label, o = {}) {
@@ -265,7 +265,19 @@
   // ヘッダの図。フィールドは灰色。赤（誤り）はそのまま、青（注目）は o.hl のときだけ使う
   const bits = (y, rows, o = {}) => { const W = o.bw || 20, X0 = 40; return [0, 8, 16, 24, 31].map(b => t(X0 + b * W + (b === 31 ? W : 0), y - 6, String(b), { size: 10, fill: C.sub, anchor: b === 31 ? 'end' : 'start' })).join('')
     + rows.map((r, i) => pkt(X0, y + i * 30, r.map(([n, b, c]) => [n, b * W, c === 'r' || c === 'w' || (o.hl && c === 'b') ? c : 'k']), { size: 11 })).join(''); };
-  NW.K = { C, fitHalo, wrap, wrapLines, cmpFig, bits, panels, svg, steps, t, box, line, arrow, wire, side, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
+  // 図の題が、すぐ上の見出しと同じ文言なら、題を消して図の上端を詰める（同じ情報を 2 回出さない）
+  const dropDupTitle = root => root.querySelectorAll('section, .learn-part, .ld-item').forEach(sec => {
+    const norm = x => (x || '').replace(/\s+/g, '');
+    const heads = [...sec.querySelectorAll(':scope > h2, :scope > h3')].map(h => norm([...h.childNodes].filter(n => !(n.classList && n.classList.contains('lnum'))).map(n => n.textContent).join('')));
+    if (!heads.length) return;
+    sec.querySelectorAll('svg[data-top]').forEach(svgEl => {
+      const ti = svgEl.querySelector(':scope > text.k-title');
+      if (!ti || !heads.includes(norm(ti.textContent))) return;
+      const top = +svgEl.dataset.top, [, , w, h] = svgEl.getAttribute('viewBox').split(/\s+/).map(Number);
+      ti.remove(); svgEl.setAttribute('viewBox', `0 ${top} ${w} ${h - top}`); svgEl.removeAttribute('data-top');
+    });
+  });
+  NW.K = { C, dropDupTitle, fitHalo, wrap, wrapLines, cmpFig, bits, panels, svg, steps, t, box, line, arrow, wire, side, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
 
   // 教材の登録。NW.learn[skillId] = { lead, secs: [{ h, fig, body }], cmds, pitfalls, links }
   NW.learn = NW.learn || {};

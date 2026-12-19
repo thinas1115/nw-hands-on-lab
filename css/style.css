@@ -219,7 +219,7 @@ textarea.design{min-height:150px}
 .legend-box table.t{margin:8px 0;max-width:900px}
 .stage-desc{font-size:12.5px;color:var(--muted)}
 .tmark{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
-.lab-card .meta:has(.tmark){display:flex;gap:10px;align-items:center}
+.lab-card .meta{display:flex;gap:10px;align-items:center}
 .lab-card .donemark{margin-left:auto;color:var(--ok);font-weight:600;font-size:12px}
 .lab-card .tags{margin-top:6px}
 .explain.alt{margin-top:8px}

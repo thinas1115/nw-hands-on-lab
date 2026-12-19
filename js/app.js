@@ -18,12 +18,15 @@
   function lvBadge(l) { const k = RK(l), d = roleDef(k); return `<span class="badge lv role-${l.role}" title="${d ? esc(NW.cellName(k) + ': ' + d.can) : ''}">${esc(NW.cellName(k))}</span>`; }
 
   // ---------- Home ----------
+  // 種別の名前が役割の名前と同じ（設計の役割の設計課題）ときは、バッジと同じ語を 2 回出さない
+  const sameName = l => NW.roles[l.role] && NW.roles[l.role].name === NW.types[l.type].label;
+  const labType = l => sameName(l) ? '' : typeMark(l.type);
   function typeMark(type) { const t = NW.types[type]; return `<span class="tmark ${t.cls}">${t.label}</span>`; }
   function labCard(l, tags) {
     const isDone = P.labs[l.id]?.done;
     const tg = tags && !(l.type === 'trouble' && !isDone) && (l.skills || []).length ? `<div class="tags">${l.skills.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : '';
     return `<a class="lab-card ${isDone ? 'done' : ''}" href="#/lab/${l.id}">
-      <div class="meta">${lvBadge(l)}${typeMark(l.type)}${l.time ? `<span>${esc(l.time)}</span>` : ''}${isDone ? '<span class="donemark">✓ 完了</span>' : ''}</div>
+      <div class="meta">${lvBadge(l)}${labType(l)}${l.time ? `<span>${esc(l.time)}</span>` : ''}${isDone ? '<span class="donemark">✓ 完了</span>' : ''}</div>
       <div class="title">${esc(l.title)}</div>${tg}</a>`;
   }
   function nextLab() { return NW.labs.find(l => !P.labs[l.id]?.done); }
@@ -40,7 +43,7 @@
           <div class="small role-reach">${rp.map(r => `${esc(r.name)} <b>${r.lv ? r.lv : '—'}</b>`).join('　')}　<a href="#/skills">スキルマップ ›</a></div></div>
         ${nx ? `<a class="ht-next" href="#/lab/${nx.id}"><div class="ht-label">${done ? '続きから' : 'まずはここから'}</div>
           <div class="ht-title">${esc(nx.title)}</div>
-          <div class="small">${lvBadge(nx)} ${typeMark(nx.type)}${nx.time ? '・' + esc(nx.time) : ''}</div></a>`
+          <div class="small">${lvBadge(nx)} ${labType(nx)}${nx.time ? '・' + esc(nx.time) : ''}</div></a>`
           : '<div class="ht-next"><div class="ht-title">全課題を完了しました</div></div>'}
       </div>
       <details class="legend-box"><summary>役割・レベルと種別の見方</summary>
@@ -96,8 +99,8 @@
     const prev = NW.labs[idx - 1], next = NW.labs[idx + 1];
     $app.innerHTML = `
       <div class="small"><a href="#/roadmap">ロードマップ</a> › <a href="#/roadmap" data-cell="${RK(lab)}">${esc(NW.cellName(RK(lab)))}</a></div>
-      <h1>${badge(lab.type)} ${lvBadge(lab)} ${esc(lab.title)}</h1>
-      ${roleDef(RK(lab)) ? `<div class="small lv-note">${esc(NW.cellName(RK(lab)))} の目安: ${esc(roleDef(RK(lab)).can)} <a href="#/guide">役割とレベルの定義</a></div>` : ''}
+      <h1>${sameName(lab) ? '' : badge(lab.type) + ' '}${lvBadge(lab)} ${esc(lab.title)}</h1>
+      ${roleDef(RK(lab)) ? `<div class="small lv-note">このレベルの目安: ${esc(roleDef(RK(lab)).can)} <a href="#/guide">役割とレベルの定義</a></div>` : ''}
       <div class="lab-meta">${lab.time ? `<div class="small">所要時間の目安 ${esc(lab.time)}</div>` : ''}${(() => {
         const main = lab.skill && NW.skillIndex[lab.skill], rel = (lab.skillIds || []).filter(id => id !== lab.skill && NW.skillIndex[id]);
         const tags = `<dl class="lab-skills">`
@@ -451,10 +454,11 @@
   }
 
   // ---------- Guide ----------
+  // 図（svg）は図の中に題があるので、カードの見出しは写真（html）の図だけに付ける
   function renderParts() {
     const F = NW.figs || {};
     $app.innerHTML = `<h1>部品の図解</h1><p class="small">光モジュール・コネクタ・ケーブル・ランプなど、現場で触る部品の見た目と見分け方です。物理層の課題の本文からも開けます。</p>
-      ${Object.values(F).map(f => `<div class="card fig-card"><div class="section-title">${esc(f.title)}</div><div class="fig-body">${f.html || f.svg}</div></div>`).join('')}`;
+      ${Object.values(F).map(f => `<div class="card fig-card">${f.html ? `<div class="section-title">${esc(f.title)}</div>` : ''}<div class="fig-body">${f.html || f.svg}</div></div>`).join('')}`;
   }
   // ---------- 教材（スキルごとの図解） ----------
   const learnSkills = () => NW.skillmap.flatMap(a => a.skills);
@@ -543,6 +547,7 @@
       <div class="row learn-nav">${prev ? `<a href="#/learn/${prev.id}">← ${esc(prev.name)}</a>` : ''}<span style="margin-left:auto"></span>${next ? `<a href="#/learn/${next.id}">${esc(next.name)} →</a>` : ''}</div>`;
     $app.querySelectorAll('.learn-toc a').forEach(a => a.onclick = () => document.getElementById('sec-' + a.dataset.sec).scrollIntoView({ behavior: 'smooth', block: 'start' }));
     window.scrollTo(0, 0);
+    NW.K.dropDupTitle($app);
     NW.K.fitHalo($app);
     // 詳しく欄の図は開いたときに縁取りの色を合わせる（閉じている間は大きさが取れない）
     $app.querySelectorAll('.learn-deep').forEach(d => d.addEventListener('toggle', () => { if (d.open) NW.K.fitHalo(d); }));
@@ -677,7 +682,7 @@
       <p class="small">${esc(NW.roles[role].name)}: ${esc(NW.roles[role].desc)}</p>
       ${nx ? `<a class="card next-lab" href="#/lab/${nx.id}"><div class="ht-label">次の 1 課題（${esc(NW.roles[role].name)}）</div>
         <div class="ht-title">${esc(nx.title)}</div>
-        <div class="small">${lvBadge(nx)} ${typeMark(nx.type)}${nx.time ? '・' + esc(nx.time) : ''}　測るスキル: ${esc(NW.skillIndex[nx.skill].name)}</div></a>`
+        <div class="small">${lvBadge(nx)} ${labType(nx)}${nx.time ? '・' + esc(nx.time) : ''}　測るスキル: ${esc(NW.skillIndex[nx.skill].name)}</div></a>`
         : `<div class="card next-lab"><div class="ht-title">${esc(NW.roles[role].name)}の課題はすべて完了しました</div></div>`}
       <div id="skillDetail"></div>
       <div class="skill-grid">`;
