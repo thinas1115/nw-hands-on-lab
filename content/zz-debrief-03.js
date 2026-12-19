@@ -57,12 +57,12 @@ NW.setDebriefs({
 
   'ospf-mtu-exstart': {
     why: `<p>OSPF のネイバーは Down → Init → 2-Way → ExStart → Exchange → Loading → Full と進みます。ExStart と Exchange は、お互いの LSDB の目次（DBD パケット）を交換する段階です。DBD にはインタフェースの IP MTU が入っていて、受け取った側は「相手の MTU が自分より大きければ DBD を受け取らない」というチェックをします（RFC 2328 10.6）。</p>
-<p>HQ-RT01 は IP MTU 1500、BR-RT02 は 1400 でした。BR-RT02 は HQ-RT01 の DBD（MTU 1500）を受け取らずに捨てるので、HQ-RT01 は DBD を送り直し続けます。片方は EXSTART、もう片方は EXCHANGE で止まります。debug に出る「Nbr 2.2.2.2 has smaller interface MTU」がその記録です。</p>
-<p>キャリアは網内でタグを付けるので、1400 を超える IP パケットは網内で捨てられます。HQ-RT01 を 1500 のままにすると、OSPF だけでなく大きな業務パケットも届きません。</p>`,
+<p>HQ-RT01 は IP MTU 1500、BR-RT02 は 1400 でした。BR-RT02 は HQ-RT01 の DBD（MTU 1500）を受け取らずに捨てるので、BR-RT02 は EXSTART に残って DBD を送り直し続け、HQ-RT01 は EXCHANGE に進んだまま止まります。BR-RT02 の debug に出る「Nbr 1.1.1.1 has larger interface MTU」と「Retransmitting DBD」がその記録です。</p>
+<p>キャリアの網は 1400 を超える IP パケットを通さないので、超えたものは網内で捨てられます。HQ-RT01 を 1500 のままにすると、OSPF だけでなく大きな業務パケットも届きません。</p>`,
     qa: [
       `<b>設問1（状態遷移の意味）</b> 正解は「MTU の不一致」です。Hello/Dead、エリア ID、認証、サブネットの不一致は Hello の段階で弾かれるので、ネイバー一覧に出てこないか、INIT から進みません。EXSTART/EXCHANGE で止まるのは MTU 不一致かルータ ID の重複が代表的です。`,
-      `<b>設問2（修正）</b> HQ-RT01 の Gi0/2 に <code>ip mtu 1400</code> を入れて両端を揃えます。<code>interface</code> 配下の <code>mtu</code> コマンドは L2 のフレームサイズの設定で、OSPF が比べる IP MTU とは別です。修正後は <code>show ip ospf neighbor</code> で FULL、<code>show ip route ospf</code> で 172.16.30.0/24 などが入ったことを確認します。`,
-      `<b>設問3（mtu-ignore を選ばない理由）</b> 正解は「HQ 側が 1500 のまま大きなパケットを送ると網内で捨てられ、LSA の再送や業務通信のブラックホールを起こす」です。mtu-ignore は比較を省くだけで、実際に通せるサイズは変わりません。IOS は mtu-ignore をサポートしています。コストやネイバー確立の速さとは関係ありません。`,
+      `<b>設問2（修正）</b> HQ-RT01 の Gi0/2 に <code>ip mtu 1400</code> を入れて両端を揃えます。<code>ip mtu</code> を入れていなければ、<code>interface</code> 配下の <code>mtu 1400</code> でも IP MTU は 1400 になります。ただし L2 の MTU も下がり、IP 以外のプロトコルにも効くので、IP だけを揃えたいときは <code>ip mtu</code> を使います。修正後は <code>show ip ospf neighbor</code> で FULL、<code>show ip route ospf</code> で 172.16.30.0/24 などが入ったことを確認します。`,
+      `<b>設問3（mtu-ignore を選ばない理由）</b> 正解は「HQ 側が 1500 のまま大きなパケットを送ると網内で捨てられ、LSA の再送や業務通信のブラックホールを起こす」です。mtu-ignore は比較を省くだけで、実際に通せるサイズは変わりません。IOS は mtu-ignore をサポートしています。コストやネイバー確立の速さとは関係ありません。なお mtu-ignore は DBD を捨てている側（MTU の小さい BR-RT02）に入れないと効かず、HQ-RT01 に入れても隣接は上がりません。`,
     ],
     field: `<ol><li>ネイバーがどの状態で止まっているかで原因の範囲が決まります。一覧に出ない・INIT なら Hello の条件、EXSTART/EXCHANGE なら MTU か RID、LOADING なら LSA の受け渡し（品質や MTU）を見ます。</li>
 <li>両端で <code>show ip ospf interface</code> と <code>show ip interface | include MTU</code> を比べ、<code>debug ip ospf adj</code> で理由を確認します（本番では対象を絞り、終わったら <code>undebug all</code>）。</li>

@@ -75,7 +75,7 @@ DHCP の除外範囲 10.30.0.1〜.9 だけ → 固定 IP の複合機 .25 が配
 <li>機器交換用のテンプレートは、接続先（本社）の設定と照合してから使います。</li></ol>`,
     pit: [
       `Hello だけ合わせて Dead を合わせ忘れる。`,
-      `ネットワークタイプ（broadcast / point-to-point）の違いでもタイマの既定値が変わることを忘れる。`,
+      `ネットワークタイプによってタイマの既定値が違うことを忘れる。broadcast と point-to-point は Hello 10 / Dead 40、non-broadcast と point-to-multipoint は 30 / 120。`,
       `ネイバーが上がらない原因を MTU と決めつける。MTU 不一致は ExStart/Exchange で止まり、Hello の段階では上がります。`,
     ],
     ref: `<ul><li><code>show ip ospf neighbor</code>、<code>show ip ospf interface Gi0/0</code>、<code>debug ip ospf hello</code></li>
