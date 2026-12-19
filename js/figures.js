@@ -242,7 +242,7 @@
   const boxR = (x, y, name) => `<rect x="${x}" y="${y}" width="120" height="96" rx="4" fill="#d2e3fc" stroke="#1a56b0"/>${T(x + 60, y + 18, name, { anchor: 'middle', bold: true })}
     <rect x="${x + 14}" y="${y + 34}" width="36" height="16" fill="#f8fafc" stroke="#475569"/>${T(x + 32, y + 46, 'TX', { anchor: 'middle', size: 10, bold: true })}
     <rect x="${x + 14}" y="${y + 56}" width="36" height="16" fill="#f8fafc" stroke="#475569"/>${T(x + 32, y + 68, 'RX', { anchor: 'middle', size: 10, bold: true })}`;
-  const txrx = svg(720, 400, `${arrowDef}
+  const txrx = svg(720, 420, `${arrowDef}
     ${T(20, 26, '光の送信（TX）と受信（RX）（2 本のファイバのクロス接続）', { size: 15, bold: true })}
     ${T(30, 56, '正しい接続', { bold: true, fill: '#15803d' })}
     ${box(30, 66, 'CORE-SW01')}${boxR(570, 66, 'DIST-SW02')}
@@ -254,8 +254,8 @@
     <path d="M136,258 L350,258" fill="none" stroke="#dc2626" stroke-width="2.5" marker-end="url(#ah)"/>
     <path d="M584,258 L370,258" fill="none" stroke="#dc2626" stroke-width="2.5" marker-end="url(#ah)"/>
     <line x1="136" y1="280" x2="584" y2="280" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="6 4"/>
-    ${T(360, 250, 'TX 同士がつながり、光は相手の受信部に入らない', { anchor: 'middle', size: 11, fill: '#b91c1c' })}${T(360, 302, 'RX 同士のファイバには光が流れない → 両端とも受信なし', { anchor: 'middle', size: 11, fill: '#b91c1c' })}
-    ${note(316, ['パッチケーブルは通常「A-B」（片側で入れ替わる）で作られています。',
+    ${T(360, 242, 'TX 同士がつながり、光は相手の受信部に入らない', { anchor: 'middle', size: 11, fill: '#b91c1c' })}${T(360, 302, 'RX 同士のファイバには光が流れない → 両端とも受信なし', { anchor: 'middle', size: 11, fill: '#b91c1c' })}
+    ${note(338, ['パッチケーブルは通常「A-B」（片側で入れ替わる）で作られています。',
       '途中に成端箱（パッチパネル）を挟むと、組み合わせで入れ替わりが打ち消されることがあります。',
       'その場合は片側の LC 2 連のクリップを外し、左右を入れ替えます。'])}`);
 
