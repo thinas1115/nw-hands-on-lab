@@ -13,7 +13,7 @@
 
   // ================================================================ l2-lag: LACP とは
   const lacpWhat = (() => {
-    const P = panels(3, { dir: 'v', arrow: false, h: 172, heads: ['① 両端が LACPDU を送り合う（1 秒または 30 秒ごと、メンバのポートごと）', '② 自分と相手の値がそろったポートを、1 本の論理ポート（Port-channel）に束ねる', '③ 相手の System ID や Key が違うポートは束ねない（配線ミス・設定の違い）'], tones: ['b', 'g', 'r'] });
+    const P = panels(3, { dir: 'v', arrow: false, h: 172, heads: ['① 両端が LACPDU を送り合う（1 秒または 30 秒ごと、メンバのポートごと）', '② 自分と相手の値がそろったポートを、1 本の論理ポート（Port-channel）に束ねる', '③ 相手の System ID や Key が違うポートは束ねない（配線ミス・設定の違い）'], tones: ['k', 'g', 'r'] });
     let s = P.s;
     // ①
     let y = P.ys[0] + 84;
@@ -38,18 +38,18 @@
   const hashFig = (() => {
     let s = '';
     const F = [['フロー A: 10.1.1.10 → 10.9.9.1', 'b', 0], ['フロー B: 10.1.1.11 → 10.9.9.1', 'g', 1], ['フロー C: 10.1.1.12 → 10.9.9.2', 'a', 1]];
-    F.forEach(([l, c, m], i) => { const y = 30 + i * 46; s += box(20, y, 230, 30, l, { c, size: 11 }) + arrow(250, y + 15, 300, 95, { c }); });
+    F.forEach(([l, c, m], i) => { const y = 30 + i * 46; s += box(20, y, 230, 30, l, { c: 'w', size: 11 }) + arrow(250, y + 15, 300, 95, { c: 'k' }); });
     s += box(300, 70, 150, 50, ['ハッシュ計算', '（送信元 IP, 宛先 IP）'], { c: 'w', bold: true, size: 11.5 });
     s += t(375, 140, '結果の値 % メンバ数', { size: 11, anchor: 'middle', fill: C.sub });
     s += box(560, 36, 140, 42, ['メンバ 1（Gi0/1）', 'A'], { c: 'w', size: 11.5 }) + box(560, 112, 140, 42, ['メンバ 2（Gi0/2）', 'B と C'], { c: 'w', size: 11.5 });
-    s += arrow(450, 84, 560, 57, { c: 'b', w: 2 }) + arrow(450, 100, 560, 124, { c: 'g', w: 2 }) + arrow(450, 112, 560, 144, { c: 'a', w: 2 });
+    s += arrow(450, 84, 560, 57, { c: 'k', w: 2 }) + arrow(450, 100, 560, 124, { c: 'k', w: 2 }) + arrow(450, 112, 560, 144, { c: 'k', w: 2 });
     s += t(20, 196, '同じフローは毎回同じメンバへ出る。メンバ 1 には A だけ、メンバ 2 には B と C が乗り、本数が同じでも量が偏る', { size: 11.5, fill: C.sub });
     return svg(720, 208, s, 'ハッシュによる振り分け');
   })();
 
   // ================================================================ l2-lag: ECMP とは
   const ecmpFig = (() => {
-    const P = panels(2, { dir: 'v', arrow: false, h: 170, heads: ['LAG: 同じ相手との複数のリンクを 1 本のリンクとして使う（L2）', 'ECMP: 同じ宛先へのコストが同じ経路を、別々の相手へ同時に使う（L3）'], tones: ['p', 'b'] });
+    const P = panels(2, { dir: 'v', arrow: false, h: 170, heads: ['LAG: 同じ相手との複数のリンクを 1 本のリンクとして使う（L2）', 'ECMP: 同じ宛先へのコストが同じ経路を、別々の相手へ同時に使う（L3）'] });
     let s = P.s;
     let y = P.ys[0] + 56;
     s += pair(140, 580, y) + po(210, y + 14, 'Po1') + po(510, y + 14, 'Po1');
@@ -58,14 +58,14 @@
     y = P.ys[1] + 40;
     s += dev(110, y + 50, 'router', 'R1') + dev(360, y + 10, 'router', 'R2') + dev(360, y + 96, 'router', 'R3') + box(560, y + 36, 130, 30, '10.0.0.0/24', { c: 'w', size: 11.5 });
     s += wire(140, y + 44, 330, y + 14, { w: 2 }) + wire(140, y + 58, 330, y + 92, { w: 2 }) + wire(390, y + 14, 560, y + 44, { w: 2 }) + wire(390, y + 92, 560, y + 60, { w: 2 });
-    s += t(220, y + 14, 'コスト 20', { size: 11, fill: C.blue }) + t(220, y + 100, 'コスト 20', { size: 11, fill: C.blue });
+    s += t(220, y + 14, 'コスト 20', { size: 11, fill: C.sub }) + t(220, y + 100, 'コスト 20', { size: 11, fill: C.sub });
     s += box(450, y + 96, 240, 28, 'R1 の経路表: 次ホップ R2 と R3 の 2 つ', { c: 'b', size: 11 });
     return svg(720, P.ys[1] + P.h + 8, s, 'LAG と ECMP の違い');
   })();
 
   // ================================================================ l2-stack: MC-LAG
   const mclagFig = (() => {
-    const P = panels(3, { dir: 'v', arrow: false, h: 226, heads: ['① サーバからは 1 台に見える（2 台が同じ System ID で LACP を送る）', '② 片方で学習した MAC を、ピアリンクでもう片方に同期する', '③ 片側のリンクが落ちたときだけ、ピアリンクを通る'], tones: ['b', 'g', 'r'] });
+    const P = panels(3, { dir: 'v', arrow: false, h: 226, heads: ['① サーバからは 1 台に見える（2 台が同じ System ID で LACP を送る）', '② 片方で学習した MAC を、ピアリンクでもう片方に同期する', '③ 片側のリンクが落ちたときだけ、ピアリンクを通る'], tones: ['k', 'k', 'r'] });
     let s = P.s;
     const base = (y, o = {}) => {
       let g = zone(150, y, 420, 70, '', 'p') + t(586, y + 30, ['System ID は', '2 台で同じ値'], { size: 11, fill: C.purple, lh: 16 });
@@ -79,8 +79,8 @@
     s += base(y) + `<ellipse cx="360" cy="${y + 104}" rx="64" ry="11" fill="none" stroke="${C.purple}" stroke-width="2"/>` + t(436, y + 108, 'Po10（1 つの LAG）', { size: 11, bold: true, fill: C.purple });
     y = P.ys[1] + 42;
     s += base(y);
-    s += box(30, y + 100, 140, 44, ['SW-A の MAC テーブル', 'aaaa → Po10'], { c: 'g', size: 11 }) + box(550, y + 100, 140, 44, ['SW-B の MAC テーブル', 'aaaa → Po10'], { c: 'g', size: 11 });
-    s += side(256, y + 24, 464, y + 24, { off: 14, c: 'g' }) + t(360, y + 56, '同期', { size: 11, anchor: 'middle', fill: C.green, bold: true });
+    s += box(30, y + 100, 140, 44, ['SW-A の MAC テーブル', 'aaaa → Po10'], { c: 'w', size: 11 }) + box(550, y + 100, 140, 44, ['SW-B の MAC テーブル', 'aaaa → Po10'], { c: 'w', size: 11 });
+    s += side(256, y + 24, 464, y + 24, { off: 14, c: 'b' }) + t(360, y + 56, '同期', { size: 11, anchor: 'middle', fill: C.blue, bold: true });
     y = P.ys[2] + 42;
     s += base(y, { r: 'r', rdown: true }) + ng(446, y + 92);
     s += box(560, y + 110, 130, 40, ['SW-B に届いた', 'サーバ宛て'], { c: 'r', size: 11 });
@@ -96,30 +96,30 @@
     s += wire(326, 66, 176, 222, { w: 2 }) + wire(394, 66, 544, 222, { w: 2 }) + wire(186, 240, 534, 240, { w: 2, c: 'r', dash: true });
     s += t(236, 150, 'コスト 4', { size: 11, fill: C.sub, anchor: 'end' }) + t(484, 150, 'コスト 4', { size: 11, fill: C.sub });
     const tag = (x, y, l, c) => box(x - 22, y - 11, 44, 22, l, { c, size: 11, bold: true });
-    s += tag(282, 122, 'DP', 'b') + tag(438, 122, 'DP', 'b') + tag(200, 196, 'RP', 'g') + tag(520, 196, 'RP', 'g') + tag(222, 240, 'DP', 'b') + tag(498, 240, 'ALT', 'r');
+    s += tag(282, 122, 'DP', 'w') + tag(438, 122, 'DP', 'w') + tag(200, 196, 'RP', 'w') + tag(520, 196, 'RP', 'w') + tag(222, 240, 'DP', 'w') + tag(498, 240, 'ALT', 'r');
     s += ng(460, 246);
     s += t(360, 318, 'SW2 と SW3 の間: ルートまでのコストは同じ 4 → Bridge ID の小さい SW2 側が DP、SW3 側はブロック', { size: 11, anchor: 'middle' });
-    s += t(20, 346, 'RP（ルートポート）: ルートへ一番近いポート。ルート以外の各スイッチに 1 つ', { size: 11.5, fill: C.green });
-    s += t(20, 366, 'DP（指定ポート）: そのリンクでルートへ近い側。ルートのポートはすべて DP', { size: 11.5, fill: C.blue });
+    s += t(20, 346, 'RP（ルートポート）: ルートへ一番近いポート。ルート以外の各スイッチに 1 つ', { size: 11.5 });
+    s += t(20, 366, 'DP（指定ポート）: そのリンクでルートへ近い側。ルートのポートはすべて DP', { size: 11.5 });
     s += t(20, 386, 'ALT（代替ポート）: RP でも DP でもないポート。ブロックしてループを切る', { size: 11.5, fill: C.red });
     return svg(720, 396, s, 'ポートの役割が決まる例');
   })();
 
   // ================================================================ l2-sec: DHCP スヌーピングと DAI
   const snoopFig = (() => {
-    const P = panels(2, { dir: 'v', arrow: false, h: 222, heads: ['DHCP スヌーピング: untrust のポートから来た DHCP の応答を廃棄し、払い出しを記録する', 'DAI: ARP の送信元 MAC・IP が記録と合わなければ廃棄する'], tones: ['b', 'r'] });
+    const P = panels(2, { dir: 'v', arrow: false, h: 222, heads: ['DHCP スヌーピング: untrust のポートから来た DHCP の応答を廃棄し、払い出しを記録する', 'DAI: ARP の送信元 MAC・IP が記録と合わなければ廃棄する'] });
     let s = P.s;
     let y = P.ys[0] + 50;
     s += dev(360, y + 20, 'switch', 'SW1') + dev(620, y + 20, 'server', '正規の DHCP');
-    s += wire(396, y + 20, 596, y + 20, { w: 2 }) + t(496, y + 12, 'trust', { size: 11, anchor: 'middle', bold: true, fill: C.green });
+    s += wire(396, y + 20, 596, y + 20, { w: 2 }) + t(496, y + 12, 'trust', { size: 11, anchor: 'middle', bold: true });
     s += dev(150, y + 120, 'pc', 'PC-A', { sub: 'MAC aaaa' }) + dev(540, y + 120, 'server', '不正な DHCP');
     s += wire(176, y + 104, 336, y + 38, { w: 2 }) + wire(518, y + 100, 384, y + 38, { w: 2 });
     s += t(236, y + 62, 'untrust', { size: 11, fill: C.sub, anchor: 'end' }) + t(416, y + 84, 'untrust', { size: 11, fill: C.sub, anchor: 'end' });
     s += side(518, y + 100, 384, y + 38, { off: 14, c: 'r', trim: [24, 40], ng: true });
     s += t(566, y + 118, 'Offer → 廃棄', { size: 11.5, fill: C.red, bold: true });
-    s += box(20, y - 14, 220, 50, ['記録（バインディングテーブル）', 'aaaa / 10.1.1.10 / Gi0/1'], { c: 'g', size: 11 });
+    s += box(20, y - 14, 220, 50, ['記録（バインディングテーブル）', 'aaaa / 10.1.1.10 / Gi0/1'], { c: 'w', size: 11 });
     y = P.ys[1] + 50;
-    s += dev(360, y + 20, 'switch', 'SW1') + box(470, y - 4, 220, 50, ['記録: aaaa = 10.1.1.10', 'bbbb = 10.1.1.20'], { c: 'g', size: 11 });
+    s += dev(360, y + 20, 'switch', 'SW1') + box(470, y - 4, 220, 50, ['記録: aaaa = 10.1.1.10', 'bbbb = 10.1.1.20'], { c: 'w', size: 11 });
     s += dev(150, y + 120, 'pc', 'PC-B', { sub: 'MAC bbbb' });
     s += wire(176, y + 104, 336, y + 38, { w: 2 });
     s += side(176, y + 104, 336, y + 38, { off: -14, c: 'r', trim: [14, 36], ng: true });
@@ -129,7 +129,7 @@
 
   // ================================================================ l2-vlan: L2 の範囲
   const l2ScopeFig = (() => {
-    const P = panels(3, { dir: 'v', arrow: false, h: 160, heads: ['L2 をコアまで（L3 の境界はコア）', 'L3 の境界をディストリビューションに置く', 'ルーテッドアクセス（L3 の境界はアクセス）'], tones: ['r', 'b', 'g'] });
+    const P = panels(3, { dir: 'v', arrow: false, h: 160, heads: ['L2 をコアまで（L3 の境界はコア）', 'L3 の境界をディストリビューションに置く', 'ルーテッドアクセス（L3 の境界はアクセス）'] });
     let s = P.s;
     const tier = (y, edge) => {
       const ly = [y, y + 42, y + 84];
@@ -154,12 +154,12 @@
     const W = 104, G = 11.2;
     st.forEach(([n, d, c], i) => {
       const x = 20 + i * (W + G);
-      s += box(x, 40, W, 48, [n, d], { c: i < 4 ? 'b' : 'g', size: 11 });
+      s += box(x, 40, W, 48, [n, d], { c: 'w', size: 11 });
       s += box(x, 116, W, 44, c, { c: 'r', size: 10.5, ink: C.red });
       s += wire(x + W / 2, 88, x + W / 2, 116, { c: 'r', dash: true });
       if (i < 5) s += arrow(x + W, 64, x + W + G, 64, { c: 'k' });
     });
-    s += t(20, 26, '受信（input）', { size: 12, bold: true, fill: C.blue }) + t(20 + 4 * (W + G), 26, '送信（output）', { size: 12, bold: true, fill: C.green });
+    s += t(20, 26, '受信（input）', { size: 12, bold: true }) + t(20 + 4 * (W + G), 26, '送信（output）', { size: 12, bold: true });
     s += t(20, 182, '赤い枠: その段階で廃棄・検出したときに 1 増えるカウンタ（show interfaces の表記）', { size: 11, fill: C.sub });
     return svg(720, 192, s, 'フレームの処理の順番とカウンタ');
   })();
@@ -181,17 +181,17 @@
 
   // ================================================================ l2-stack: 冗長化の方式
   const redundFig = (() => {
-    const P = panels(4, { dir: 'v', arrow: false, h: 176, heads: ['STP: 2 本のうち 1 本をブロック', 'スタック ＋ LAG: 2 台を 1 台として扱う（制御部は 1 つ）', 'MC-LAG ＋ LAG: 2 台は別々の機器のまま、LAG だけ 1 つ', 'ルーテッドアクセス: 2 本とも L3 のリンク（ECMP）'], tones: ['k', 'b', 'p', 'g'] });
+    const P = panels(4, { dir: 'v', arrow: false, h: 176, heads: ['STP: 2 本のうち 1 本をブロック', 'スタック ＋ LAG: 2 台を 1 台として扱う（制御部は 1 つ）', 'MC-LAG ＋ LAG: 2 台は別々の機器のまま、LAG だけ 1 つ', 'ルーテッドアクセス: 2 本とも L3 のリンク（ECMP）'] });
     let s = P.s;
     P.ys.forEach((y0, i) => {
       const y = y0 + 50;
-      if (i === 1) s += zone(190, y - 24, 340, 68, '', 'b');
+      if (i === 1) s += zone(190, y - 24, 340, 68, '', 'k');
       s += dev(240, y, 'switch', i === 3 ? 'DIST1（L3）' : 'DIST1') + dev(480, y, 'switch', i === 3 ? 'DIST2（L3）' : 'DIST2') + dev(360, y + 92, 'switch', 'アクセス');
       s += wire(250, y + 42, 338, y + 76, { w: 2 }) + wire(470, y + 42, 382, y + 76, { w: 2, c: i === 0 ? 'r' : 'k', dash: i === 0 });
       if (i === 0) s += wire(276, y, 444, y, { w: 2 }) + ng(446, y + 74) + t(540, y + 96, '片方は待機（帯域は半分）', { size: 11, fill: C.red });
-      if (i === 1) s += wire(276, y, 444, y, { w: 3, c: 'b' }) + t(600, y + 4, 'スタックケーブル', { size: 11, fill: C.blue }) + `<ellipse cx="360" cy="${y + 62}" rx="46" ry="9" fill="none" stroke="${C.purple}" stroke-width="2"/>`;
+      if (i === 1) s += wire(276, y, 444, y, { w: 3, c: 'k' }) + t(600, y + 4, 'スタックケーブル', { size: 11, fill: C.sub }) + `<ellipse cx="360" cy="${y + 62}" rx="46" ry="9" fill="none" stroke="${C.purple}" stroke-width="2"/>`;
       if (i === 2) s += wire(276, y, 444, y, { w: 2.5, c: 'p' }) + t(600, y + 4, 'ピアリンク', { size: 11, fill: C.purple }) + `<ellipse cx="360" cy="${y + 62}" rx="46" ry="9" fill="none" stroke="${C.purple}" stroke-width="2"/>`;
-      if (i === 3) s += wire(276, y, 444, y, { w: 2 }) + t(540, y + 96, '2 本とも使う（STP なし）', { size: 11, fill: C.green });
+      if (i === 3) s += wire(276, y, 444, y, { w: 2 }) + t(540, y + 96, '2 本とも使う（STP なし）', { size: 11, fill: C.sub });
     });
     return svg(720, P.ys[3] + P.h + 8, s, 'アクセスの上位を冗長にする 4 つの方式');
   })();
