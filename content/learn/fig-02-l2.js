@@ -13,17 +13,17 @@
 
   // ================================================================ l2-lag: 束ねるとどうなるか
   const lagWhat = (() => {
-    const P = panels(3, { dir: 'v', arrow: false, h: 140, heads: ['① 束ねずに 2 本でつなぐと、STP が 1 本をブロックする', '② Port-channel に束ねると、1 本の論理ポートとして扱われる', '③ メンバが 1 本切れても、Port-channel は up のまま'], tones: ['k', 'g', 'r'] });
+    const P = panels(3, { dir: 'v', arrow: false, h: 160, heads: ['① 束ねずに 2 本でつなぐと、STP が 1 本をブロックする', '② Port-channel に束ねると、1 本の論理ポートとして扱われる', '③ メンバが 1 本切れても、Port-channel は up のまま'], tones: ['k', 'g', 'r'] });
     let s = P.s;
-    let y = P.ys[0] + 52;
+    let y = P.ys[0] + 66;
     s += pair(120, 600, y, { c2: 'r' }) + `<line x1="156" y1="${y + 24}" x2="564" y2="${y + 24}" stroke="#fff" stroke-width="3"/>` + wire(156, y + 24, 564, y + 24, { w: 2, c: 'r', dash: true }) + ng(360, y + 30);
-    s += t(360, y - 8, 'Gi0/1: 転送に使う', { size: 11.5, anchor: 'middle' }) + t(360, y + 52, 'Gi0/2: ブロック（使えるのは 1 本、1G）', { size: 11.5, anchor: 'middle', fill: C.red });
-    y = P.ys[1] + 52;
+    s += t(360, y - 12, 'Gi0/1: 転送に使う', { size: 11.5, anchor: 'middle' }) + t(360, y + 60, 'Gi0/2: ブロック（使えるのは 1 本、1G）', { size: 11.5, anchor: 'middle', fill: C.red });
+    y = P.ys[1] + 66;
     s += pair(120, 600, y, { c1: 'g', c2: 'g' }) + po(190, y + 14, 'Po1') + po(530, y + 14, 'Po1');
-    s += t(360, y - 8, 'STP・VLAN の設定からは Po1 の 1 本に見える', { size: 11.5, anchor: 'middle' }) + t(360, y + 52, 'ブロックされず、2 本とも転送に使う（合計 2G）', { size: 11.5, anchor: 'middle', fill: C.green });
-    y = P.ys[2] + 52;
+    s += t(360, y - 12, 'STP・VLAN の設定からは Po1 の 1 本に見える', { size: 11.5, anchor: 'middle' }) + t(360, y + 60, 'ブロックされず、2 本とも転送に使う（合計 2G）', { size: 11.5, anchor: 'middle', fill: C.green });
+    y = P.ys[2] + 66;
     s += pair(120, 600, y, { c1: 'g', c2: 'r' }) + po(190, y + 14, 'Po1') + po(530, y + 14, 'Po1') + ng(420, y + 30);
-    s += t(360, y - 8, 'Po1 は up のまま、残りの 1 本で通信が続く', { size: 11.5, anchor: 'middle', fill: C.green }) + t(360, y + 52, 'STP の再計算は起きない（帯域は 1G に減る）', { size: 11.5, anchor: 'middle' });
+    s += t(360, y - 12, 'Po1 は up のまま、残りの 1 本で通信が続く', { size: 11.5, anchor: 'middle', fill: C.green }) + t(360, y + 60, 'STP の再計算は起きない（帯域は 1G に減る）', { size: 11.5, anchor: 'middle' });
     return svg(720, P.ys[2] + P.h + 8, s, '束ねるとどうなるか');
   })();
 
