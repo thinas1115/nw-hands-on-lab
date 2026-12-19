@@ -182,12 +182,16 @@ C     192.168.255.0/30 is directly connected, Tunnel1</pre>`,
   };
 
   // ---------------------------------------------------------------- OSPF MTU
-  const nbr = (a) => a.has('mtu') ? `
+  // 隣接が上がるのは IP MTU を揃えたときだけ。mtu-ignore は DBD を捨てている側（MTU の小さい BR-RT02）に
+  // 入れないと効かないので、HQ-RT01 に入れても状態は変わらない（Cisco 13684-12、RFC 2328 10.6）。
+  const mtuUp = a => a.has('mtu');
+  const hqMtu = a => (a.has('mtu') || a.has('l2mtu')) ? 1400 : 1500;
+  const nbr = (a) => mtuUp(a) ? `
 Neighbor ID     Pri   State           Dead Time   Address         Interface
 2.2.2.2           1   FULL/BDR        00:00:36    10.254.1.2      GigabitEthernet0/2
 3.3.3.3           1   FULL/DR         00:00:33    10.0.0.3        GigabitEthernet0/1` : `
 Neighbor ID     Pri   State           Dead Time   Address         Interface
-2.2.2.2           1   EXSTART/BDR     00:00:36    10.254.1.2      GigabitEthernet0/2
+2.2.2.2           1   EXCHANGE/BDR    00:00:36    10.254.1.2      GigabitEthernet0/2
 3.3.3.3           1   FULL/DR         00:00:33    10.0.0.3        GigabitEthernet0/1`;
   const mtuLab = {
     id: 'ospf-mtu-exstart', stage: 3, level: 3, type: 'trouble', time: '25分',
@@ -195,7 +199,7 @@ Neighbor ID     Pri   State           Dead Time   Address         Interface
     skills: ['OSPF', 'ネイバー状態遷移', 'MTU'],
     scenario: `
       <p>名古屋拠点の WAN 回線をキャリアの広域イーサネットに更改しました。新回線で OSPF ネイバーが確立すれば旧回線を撤去する予定です。</p>
-      <p>切替作業中、HQ-RT01 と BR-RT02 の間で <b>ネイバーが FULL にならない</b>状態です。キャリアからは「本サービスでは網内でタグを付与するため、<b>お客様側の IP MTU は 1400 以下</b>でご利用ください」と案内されています。BR-RT02 の設定は拠点側の業者が実施済みです。</p>`,
+      <p>切替作業中、HQ-RT01 と BR-RT02 の間で <b>ネイバーが FULL にならない</b>状態です。キャリアからは「本サービスは網内でカプセル化して転送するため、<b>お客様側の IP MTU は 1400 以下</b>でご利用ください」と案内されています。BR-RT02 の設定は拠点側の業者が実施済みです。</p>`,
     topology: `
   [HQ-RT01] Gi0/2 10.254.1.1/30 ── 広域イーサ ── 10.254.1.2/30 Gi0/2 [BR-RT02]
    RID 1.1.1.1                                              RID 2.2.2.2
@@ -211,34 +215,42 @@ Neighbor ID     Pri   State           Dead Time   Address         Interface
   Process ID 1, Router ID 1.1.1.1, Network Type BROADCAST, Cost: 1
   Transmit Delay is 1 sec, State DR, Priority 1
   Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5
-  Neighbor Count is 1, Adjacent neighbor count is ${a.has('mtu') ? 1 : 0}`,
-            'show interfaces Gi0/2 | include MTU': a => `  MTU 1500 bytes, BW 1000000 Kbit/sec, DLY 10 usec,`,
-            'show ip interface Gi0/2 | include MTU': a => `  MTU is ${a.has('mtu') ? 1400 : 1500} bytes`,
+  Neighbor Count is 1, Adjacent neighbor count is ${mtuUp(a) ? 1 : 0}`,
+            'show interfaces Gi0/2 | include MTU': a => `  MTU ${a.has('l2mtu') ? 1400 : 1500} bytes, BW 1000000 Kbit/sec, DLY 10 usec,`,
+            'show ip interface Gi0/2 | include MTU': a => `  MTU is ${hqMtu(a)} bytes`,
             'show running-config interface Gi0/2': a => `
 interface GigabitEthernet0/2
  description WAN-NAGOYA-NEW
- ip address 10.254.1.1 255.255.255.252${a.has('mtu') ? '\n ip mtu 1400' : ''}${a.has('ignore') ? '\n ip ospf mtu-ignore' : ''}
+ ${a.has('l2mtu') ? 'mtu 1400\n ' : ''}ip address 10.254.1.1 255.255.255.252${a.has('ipmtu') ? '\n ip mtu 1400' : ''}${a.has('ignore') ? '\n ip ospf mtu-ignore' : ''}
 end`,
-            'debug ip ospf adj': a => a.has('mtu') ? 'OSPF adjacency debugging is on\n（隣接は FULL です。新しいメッセージはありません）' : `OSPF adjacency debugging is on
-*Dec 11 14:20:11: OSPF-1 ADJ   Gi0/2: Rcv DBD from 2.2.2.2 seq 0x1A0B opt 0x52 flag 0x7 len 32  mtu 1400 state EXSTART
-*Dec 11 14:20:11: OSPF-1 ADJ   Gi0/2: Nbr 2.2.2.2 has smaller interface MTU
-*Dec 11 14:20:11: OSPF-1 ADJ   Gi0/2: Send DBD to 2.2.2.2 seq 0x2C11 opt 0x52 flag 0x7 len 32
-*Dec 11 14:20:16: OSPF-1 ADJ   Gi0/2: Rcv DBD from 2.2.2.2 seq 0x1A0B opt 0x52 flag 0x7 len 32  mtu 1400 state EXSTART
-*Dec 11 14:20:16: OSPF-1 ADJ   Gi0/2: Nbr 2.2.2.2 has smaller interface MTU`,
+            'debug ip ospf adj': a => mtuUp(a) ? 'OSPF adjacency debugging is on' : `OSPF adjacency debugging is on
+*Dec 11 14:20:11: OSPF-1 ADJ   Gi0/2: Rcv DBD from 2.2.2.2 seq 0x1A0B opt 0x52 flag 0x7 len 32  mtu 1400 state EXCHANGE
+*Dec 11 14:20:11: OSPF-1 ADJ   Gi0/2: Send DBD to 2.2.2.2 seq 0x1A0B opt 0x52 flag 0x2 len 32
+*Dec 11 14:20:16: OSPF-1 ADJ   Gi0/2: Rcv DBD from 2.2.2.2 seq 0x1A0B opt 0x52 flag 0x7 len 32  mtu 1400 state EXCHANGE
+*Dec 11 14:20:16: OSPF-1 ADJ   Gi0/2: Send DBD to 2.2.2.2 seq 0x1A0B opt 0x52 flag 0x2 len 32
+*Dec 11 14:20:21: OSPF-1 ADJ   Gi0/2: Rcv DBD from 2.2.2.2 seq 0x1A0B opt 0x52 flag 0x7 len 32  mtu 1400 state EXCHANGE
+*Dec 11 14:20:21: OSPF-1 ADJ   Gi0/2: Send DBD to 2.2.2.2 seq 0x1A0B opt 0x52 flag 0x2 len 32`,
             'undebug all': 'All possible debugging has been turned off',
-            'show ip route ospf': a => a.has('mtu') ? `      172.16.0.0/16 is variably subnetted, 2 subnets
+            'show ip route ospf': a => mtuUp(a) ? `      172.16.0.0/24 is subnetted, 2 subnets
 O        172.16.30.0/24 [110/2] via 10.254.1.2, 00:00:12, GigabitEthernet0/2
-O        172.16.31.0/24 [110/2] via 10.254.1.2, 00:00:12, GigabitEthernet0/2` : '（名古屋拠点の経路はありません）',
+O        172.16.31.0/24 [110/2] via 10.254.1.2, 00:00:12, GigabitEthernet0/2` : '',
           },
         },
         'BR-RT02': {
-          suggest: ['show ip ospf neighbor', 'show running-config interface Gi0/2'],
+          suggest: ['show ip ospf neighbor', 'show running-config interface Gi0/2', 'debug ip ospf adj'],
           outputs: {
-            'show ip ospf neighbor': a => a.has('mtu') ? `
+            'show ip ospf neighbor': a => mtuUp(a) ? `
 Neighbor ID     Pri   State           Dead Time   Address         Interface
 1.1.1.1           1   FULL/DR         00:00:38    10.254.1.1      GigabitEthernet0/2` : `
 Neighbor ID     Pri   State           Dead Time   Address         Interface
-1.1.1.1           1   EXCHANGE/DR     00:00:38    10.254.1.1      GigabitEthernet0/2`,
+1.1.1.1           1   EXSTART/DR      00:00:38    10.254.1.1      GigabitEthernet0/2`,
+            'debug ip ospf adj': a => mtuUp(a) ? 'OSPF adjacency debugging is on' : `OSPF adjacency debugging is on
+*Dec 11 14:20:11: OSPF-1 ADJ   Gi0/2: Rcv DBD from 1.1.1.1 seq 0x1A0B opt 0x52 flag 0x2 len 32  mtu 1500 state EXSTART
+*Dec 11 14:20:11: OSPF-1 ADJ   Gi0/2: Nbr 1.1.1.1 has larger interface MTU
+*Dec 11 14:20:16: OSPF-1 ADJ   Gi0/2: Retransmitting DBD to 1.1.1.1 [1]
+*Dec 11 14:20:16: OSPF-1 ADJ   Gi0/2: Rcv DBD from 1.1.1.1 seq 0x1A0B opt 0x52 flag 0x2 len 32  mtu 1500 state EXSTART
+*Dec 11 14:20:16: OSPF-1 ADJ   Gi0/2: Nbr 1.1.1.1 has larger interface MTU`,
+            'undebug all': 'All possible debugging has been turned off',
             'show running-config interface Gi0/2': `
 interface GigabitEthernet0/2
  description WAN-HQ-NEW
@@ -249,13 +261,12 @@ end`,
         },
       },
       fixes: [
-        { id: 'mtu', device: 'HQ-RT01', any: [P('interface gi0/2 / ip mtu 1400'), P('interface gi0/2 / ip ospf mtu-ignore')] },
+        // IP MTU を 1400 に揃える（ip mtu、または ip mtu 未設定のまま interface の mtu を 1400 にする）
+        { id: 'mtu', device: 'HQ-RT01', any: [P('interface gi0/2 / ip mtu 1400'), P('interface gi0/2 / mtu 1400')] },
+        { id: 'ipmtu', device: 'HQ-RT01', any: [P('interface gi0/2 / ip mtu 1400')] },
+        { id: 'l2mtu', device: 'HQ-RT01', any: [P('interface gi0/2 / mtu 1400')] },
         { id: 'ignore', device: 'HQ-RT01', any: [P('interface gi0/2 / ip ospf mtu-ignore')] },
       ],
-      onConfig(sim, dev, full) {
-        if (/gi0\/2 \/ ip mtu (\d+)$/.test(full) && !/1400$/.test(full)) return '（キャリア指定値と対向設定に合わせましょう）';
-        if (/gi0\/2 \/ mtu \d+/.test(full)) return '（interface の mtu はL2 フレームサイズの設定です。OSPF が比較するのは IP MTU なので ip mtu を使いましょう）';
-      },
     },
     tasks: [
       { kind: 'locate',
@@ -263,11 +274,11 @@ end`,
         q: 'HQ-RT01 と BR-RT02 で調べ、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
         device: 'HQ-RT01',
         where: [/mtu/i],
-        answerText: 'HQ-RT01 の新回線側 IF の IP MTU が 1500 のままで、BR-RT02（1400）と一致せず、DBD の交換が進まない（EXSTART で止まる）',
+        answerText: 'HQ-RT01 の新回線側 IF（Gi0/2）の IP MTU が 1500 のままで、BR-RT02（1400）と一致しない。BR-RT02 は MTU 1500 の DBD を捨てて EXSTART に残り、HQ-RT01 は EXCHANGE に進んだまま止まる',
         explain: 'タイマ・エリア・認証・サブネットの不一致では Hello の段階で弾かれ、<b>そもそも INIT/2-WAY まで進みません</b>（show ip ospf neighbor に出ない）。DBD 交換フェーズ (EXSTART/EXCHANGE) で止まるのは MTU 不一致の典型です。' },
-      { kind: 'fix', title: '修正', q: 'HQ-RT01 側を修正してネイバーを FULL にし、名古屋拠点の経路を受信できたことを確認してください。',
+      { kind: 'fix', title: '修正', q: 'キャリアの条件（IP MTU 1400 以下）に合わせて HQ-RT01 側を修正してネイバーを FULL にし、名古屋拠点の経路を受信できたことを確認してください。',
         fixes: ['mtu'], verify: { device: 'HQ-RT01', cmd: /^show ip (ospf neighbor|route ospf)$/, label: 'HQ-RT01 で <code>show ip ospf neighbor</code> / <code>show ip route ospf</code>' },
-        explain: '推奨は <code>ip mtu 1400</code> で両端を合わせることです。' },
+        explain: '<code>ip mtu 1400</code> で両端の IP MTU を揃えます。<code>ip mtu</code> を入れていなければ interface の <code>mtu 1400</code> でも IP MTU は 1400 になりますが、L2 の MTU も下がり、IP 以外のプロトコルにも効きます。HQ-RT01 に <code>ip ospf mtu-ignore</code> を入れても、DBD を捨てているのは BR-RT02 なので隣接は上がりません。' },
       { kind: 'choice', title: '対処方法の妥当性', q: '<code>ip ospf mtu-ignore</code> で隣接を上げる方法もあります。今回それを選ばない方がよい理由は？',
         options: ['mtu-ignore は IOS でサポートされていないため', 'HQ 側が 1500 のまま大きなパケットを送るとキャリア網内で破棄され、LSA の再送ループや大きなアプリ通信の不通（ブラックホール）を引き起こすため', 'OSPF のコストが変わるため', 'ネイバー確立が遅くなるため'],
         answer: 1, explain: 'mtu-ignore は「比較をしない」だけで、MTU の不一致そのものは解消しません。キャリアの制約が 1400 なら、<b>実際に通せるサイズに合わせる</b>のが正しい対処です。TCP の MSS（<code>ip tcp adjust-mss 1360</code>）調整もセットで検討しましょう。' },
@@ -275,10 +286,10 @@ end`,
     debrief: `
       <h3>OSPF ネイバーが上がらない時の早見表</h3>
       <table class="t"><tr><th>症状</th><th>主な原因</th></tr>
-      <tr><td>ネイバーに出てこない</td><td>L2 不通、ACL で 224.0.0.5 を遮断、passive-interface、エリア/サブネット/タイマ/認証/ネットワークタイプの不一致</td></tr>
+      <tr><td>ネイバーに出てこない</td><td>L2 不通、ACL で 224.0.0.5 を遮断、passive-interface、エリア/サブネット/タイマ/認証の不一致（ネットワークタイプの違いでタイマの既定値が変わる組み合わせを含む）</td></tr>
       <tr><td>INIT で止まる</td><td>片方向通信（相手の Hello に自分が載っていない）、ACL、ユニキャスト不通</td></tr>
       <tr><td>2-WAY で止まる</td><td>ブロードキャスト網で DROTHER 同士なら正常</td></tr>
-      <tr><td>EXSTART/EXCHANGE で止まる</td><td>MTU 不一致、ルータ ID 重複</td></tr>
+      <tr><td>EXSTART/EXCHANGE で止まる</td><td>MTU 不一致（小さい側が EXSTART、大きい側が EXCHANGE）、ルータ ID 重複</td></tr>
       <tr><td>LOADING で止まる</td><td>LSA 破損、要求した LSA が届かない（MTU・品質問題）</td></tr></table>`,
   };
 
