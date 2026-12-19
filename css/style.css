@@ -348,7 +348,7 @@ details > summary.section-title { cursor: pointer; }
 .tp-steps h3{margin:4px 0 6px;font-size:15.5px}
 .tp-steps p{margin:0 0 10px;font-size:14px;color:#3d4554}
 .tp-n{font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:13px;color:var(--muted)}
-.tp-mini{background:var(--term-bg);color:var(--term-ink);font-size:11.5px;margin:0;padding:8px 10px;white-space:pre;overflow:hidden}
+.tp-mini{background:var(--term-bg);color:var(--term-ink);font-size:11.5px;margin:0;padding:8px 10px;white-space:pre-wrap;word-break:break-all;overflow:hidden}
 .tp-mini b{color:#f2cc60;font-weight:400}
 .tp-db{margin:0;padding-left:18px;font-size:13.5px}
 .tp-db li{margin:2px 0}
