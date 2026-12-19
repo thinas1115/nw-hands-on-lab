@@ -34,7 +34,7 @@
     const ip = randIp(), p = R(17, 30), m = mask(p), n = ip2n(ip);
     const net = (n & m) >>> 0, bc = (net | (~m >>> 0)) >>> 0;
     return {
-      q: `<code>${ip}/${p}</code> について答えてください。`,
+      q: `<code>${ip}/${p}</code> について答えてください。` + `<div class="drill-fig">${subnetFig(ip, p, false)}</div>`,
       fields: [
         { label: 'サブネットマスク', answer: n2ip(m), eq: ipEq },
         { label: 'ネットワークアドレス', answer: n2ip(net), eq: ipEq },
@@ -45,7 +45,7 @@
       ],
       explain: (() => {
         const ms = maskSteps(p), v = oct(n)[ms.oi], q = Math.floor(v / ms.blk), no = q * ms.blk;
-        return steps('計算手順', [
+        return `<div class="drill-fig">${subnetFig(ip, p, true)}</div>` + steps('計算手順', [
           ms.text,
           ms.blk === 1 ? `${ord(ms.oi)}まではすべてネットワーク部。ホスト部は${ord(ms.oi + 1)}以降（256 アドレス単位）`
             : `ブロックサイズ = 256 − ${ms.mo} = <b>${ms.blk}</b>。${ord(ms.oi)}は ${ms.blk} 刻みで区切られる（0, ${ms.blk}, ${ms.blk * 2}, …）`,
@@ -281,6 +281,39 @@
   const FONT = "font-family=\"'Segoe UI','Hiragino Sans','Noto Sans JP',Meiryo,sans-serif\"";
   const tx_ = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 12}"${o.anchor ? ` text-anchor="${o.anchor}"` : ''}${o.bold ? ' font-weight="700"' : ''} fill="${o.fill || '#1e293b'}">${s}</text>`;
   const svgBox = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" style="max-width:100%;height:auto;display:block" ${FONT}><rect width="${w}" height="${h}" fill="#fff"/>${body}</svg>`;
+  // ---- サブネットの図（subnet 用。ans=true で解説用に bit 値とブロックを書き込む） ----
+  function subnetFig(ip, p, ans) {
+    const n = ip2n(ip), o = oct(n), X = 40, U = 20, bx = X + U * p, H = !ans ? 124 : p % 8 ? 256 : 164;
+    let b = '';
+    for (let i = 0; i < 32; i++) {
+      const net = i < p, x = X + U * i;
+      b += `<rect x="${x}" y="40" width="${U}" height="28" fill="${net ? '#dbeafe' : '#fff'}" stroke="${net ? '#93c5fd' : '#cbd5e1'}"/>`;
+      if (ans) b += `<text x="${x + U / 2}" y="59" font-size="12" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" fill="#1e293b">${(n >>> (31 - i)) & 1}</text>`;
+    }
+    for (let k = 0; k <= 4; k++) b += `<line x1="${X + 160 * k}" y1="36" x2="${X + 160 * k}" y2="72" stroke="#475569" stroke-width="1.5"/>`;
+    for (let k = 0; k < 4; k++) b += tx_(X + 160 * k + 80, 30, String(o[k]), { anchor: 'middle', bold: true, size: 14 });
+    b += `<line x1="${bx}" y1="34" x2="${bx}" y2="80" stroke="#2563eb" stroke-width="2.5"/>` + tx_(bx, 94, `/${p}`, { anchor: 'middle', bold: true, size: 13, fill: '#1d4ed8' });
+    const br = (x1, x2, s, anchor) => `<path d="M${x1 + 1},76 v6 H${x2 - 1} v-6" fill="none" stroke="#94a3b8"/>` + tx_(anchor === 'end' ? x2 : (x1 + x2) / 2, 114, s, { anchor: anchor || 'middle', size: 12, fill: '#334155' });
+    b += br(X, bx, `ネットワーク部（先頭 ${p} bit）`) + br(bx, X + 640, `ホスト部（残り ${32 - p} bit）`, 'end');
+    if (ans) {
+      const oi = Math.floor((p - 1) / 8), blk = 2 ** (8 * (oi + 1) - p), v = o[oi], no = Math.floor(v / blk) * blk, S = 2.5;
+      if (blk > 1) {
+        const lx = t => X + t * S, ly = 196;
+        b += tx_(X, 146, `第${oi + 1}オクテット（0〜255）を ${blk} 刻みのブロックに分け、値 ${v} が入るブロックを探す`, { size: 12.5, bold: true });
+        b += `<rect x="${lx(no)}" y="${ly - 12}" width="${blk * S}" height="24" fill="#dbeafe" stroke="#2563eb"/>`;
+        b += `<line x1="${lx(0)}" y1="${ly}" x2="${lx(256)}" y2="${ly}" stroke="#64748b" stroke-width="1.5"/>`;
+        if (256 / blk <= 32) for (let t = 0; t <= 256; t += blk) b += `<line x1="${lx(t)}" y1="${ly - 6}" x2="${lx(t)}" y2="${ly + 6}" stroke="#64748b"/>`;
+        else b += [0, 256].map(t => `<line x1="${lx(t)}" y1="${ly - 6}" x2="${lx(t)}" y2="${ly + 6}" stroke="#64748b"/>`).join('');
+        b += tx_(lx(0) - 6, ly + 4, '0', { anchor: 'end', size: 11, fill: '#64748b' }) + tx_(lx(256) + 6, ly + 4, '256', { size: 11, fill: '#64748b' });
+        b += `<path d="M${lx(v + 0.5) - 5},${ly - 22} h10 l-5,8 z" fill="#1e293b"/>` + tx_(lx(v + 0.5), ly - 26, `${v}`, { anchor: 'middle', bold: true, size: 12 });
+        b += tx_(lx(no) - 2, ly + 28, `${no}`, { anchor: 'end', size: 12, bold: true, fill: '#1d4ed8' }) + tx_(lx(no + blk) + 2, ly + 28, `${no + blk - 1}`, { size: 12, bold: true, fill: '#1d4ed8' });
+        b += tx_(X, 244, `ネットワーク = ${no}（ブロックの先頭）、ブロードキャスト = ${no + blk - 1}（ブロックの最後）`, { size: 12, fill: '#334155' });
+      } else {
+        b += tx_(X, 146, `/${p} はオクテットの境界。第${oi + 1}オクテットまでがネットワーク部、それより後ろが 0〜255 のホスト部`, { size: 12.5, bold: true });
+      }
+    }
+    return svgBox(720, H, b);
+  }
   const optDefs = `<defs><marker id="opt-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker><marker id="opt-ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="opt-ab" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker></defs>`;
   function optPath(o, ans) {
     const sw = (x, name, port) => `<rect x="${x}" y="34" width="150" height="74" rx="6" fill="#f1f5f9" stroke="#64748b"/>${tx_(x + 75, 26, name, { anchor: 'middle', bold: true, size: 13 })}`
