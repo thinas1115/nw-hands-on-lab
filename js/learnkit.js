@@ -270,14 +270,25 @@
   NW.learn = NW.learn || {};
   NW.addLearn = obj => Object.assign(NW.learn, obj);
   // 基本タブの先頭に節を足す（「〇〇とは」の導入）: NW.addLearnIntro({ スキルID: [{ h, fig, body } または { h, parts }] })
+  // 用語・仕組みを説明する本文は 4 つの欄で書く（docs/design/principles.md 5）。
+  // need: 何に困るか（使う理由） / what: 何をする仕組みか / result: 使うとどうなるか / check: どの機器のどのコマンドで確かめるか
+  // 各欄は文字列か文字列の配列（1 つが 1 段落）。欄が欠けている・文字列のまま渡したときは console.warn で知らせる
+  const BODY4 = ['need', 'what', 'result', 'check'];
+  NW.body4 = (b, where) => {
+    if (b == null || typeof b === 'string') { console.warn('本文を 4 欄で書いていません:', where); return b || ''; }
+    const miss = BODY4.filter(k => !b[k]); if (miss.length) console.warn('本文の欄が足りません:', where, miss.join(','));
+    return BODY4.filter(k => b[k]).map(k => [].concat(b[k]).map(x => `<p>${x}</p>`).join('')).join('');
+  };
+  const fix4 = (x, where) => { if (x.body !== undefined || x.fig) x.body = NW.body4(x.body, where); (x.parts || []).forEach((q, i) => { q.body = NW.body4(q.body, where + ' / 図 ' + (i + 1)); }); return x; };
   // 既存の節の先頭に図の組を足す（表や文章だけの節に図を付ける）: NW.addLearnFigs({ スキルID: { base | タブ: { 節の見出し: [{ h?, fig, body }] } } })
   NW.addLearnFigs = obj => Object.entries(obj).forEach(([id, byTab]) => Object.entries(byTab).forEach(([tab, bySec]) => Object.entries(bySec).forEach(([h, parts]) => {
     const L = tab === 'base' ? NW.learn[id] : (NW.learnTab[id] || {})[tab], sec = L && L.secs.find(x => x.h === h);
     if (!sec) { console.warn('図を足す節が見つかりません:', id, tab, h); return; }
     const own = sec.fig || sec.body || sec.cfg ? [{ fig: sec.fig, body: sec.body, cfg: sec.cfg }] : [];
+    parts.forEach((q, i) => { q.body = NW.body4(q.body, `${id} ${tab} ${h} / 図 ${i + 1}`); });
     sec.parts = parts.concat(own, sec.parts || []); delete sec.fig; delete sec.body; delete sec.cfg;
   })));
-  NW.addLearnIntro = obj => Object.entries(obj).forEach(([id, secs]) => { const L = NW.learn[id]; if (L) L.secs.unshift(...secs); else console.warn('導入の追加先が見つかりません:', id); });
+  NW.addLearnIntro = obj => Object.entries(obj).forEach(([id, secs]) => { const L = NW.learn[id]; secs.forEach(x => fix4(x, `${id} ${x.h}`)); if (L) L.secs.unshift(...secs); else console.warn('導入の追加先が見つかりません:', id); });
   // 節の「詳しく」欄を節の見出しで登録する: NW.addLearnDeep({ スキルID: { 節の見出し: [{ h, fig, body, cfg }] } })
   NW.addLearnDeep = obj => Object.entries(obj).forEach(([id, bySec]) => Object.entries(bySec).forEach(([h, items]) => {
     const sec = NW.learn[id] && NW.learn[id].secs.find(x => x.h === h);
@@ -291,6 +302,7 @@
   // lv3 / lv4 で書いた節は content/learn/zz-tabs.js がタブへ振り分ける
   NW.learnTab = NW.learnTab || {};
   NW.addLearnTab = obj => Object.entries(obj).forEach(([id, byTab]) => Object.entries(byTab).forEach(([k, v]) => {
+    (v.secs || []).forEach(x => [x].concat(x.parts || []).forEach(q => { if (q.body && typeof q.body === 'object') q.body = NW.body4(q.body, `${id} ${k} ${x.h}`); }));
     const T = (NW.learnTab[id] = NW.learnTab[id] || {}), cur = T[k];
     if (!cur) { T[k] = Object.assign({ secs: [] }, v); return; }
     cur.secs = cur.secs.concat(v.secs || []);
