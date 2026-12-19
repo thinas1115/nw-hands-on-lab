@@ -3,9 +3,7 @@
   const { svg, t, box, wire, note, noteH, pkt, seq, table, steps, C } = NW.K;
 
   // ビット配置の図（RFC の図と同じ 32 ビット幅）。rows = [[[名前, ビット数, 色], ...], ...]
-  const BW = 20, X0 = 40;
-  const bits = (y, rows) => [0, 8, 16, 24, 31].map(b => t(X0 + b * BW + (b === 31 ? BW : 0), y - 6, String(b), { size: 10, fill: C.sub, anchor: b === 31 ? 'end' : 'start' })).join('')
-    + rows.map((r, i) => pkt(X0, y + i * 30, r.map(([n, b, c]) => [n, b * BW, c]), { size: 11 })).join('');
+  const bits = NW.K.bits;
 
   // ---------------------------------------------------------------- パケットと共通ヘッダ
   const ospfHdr = svg(720, 440,
@@ -32,14 +30,14 @@
   const hello = svg(720, 568,
     t(20, 16, 'Hello の本体（共通ヘッダの後ろ）', { size: 12, bold: true }) +
     bits(44, [
-      [['Network Mask', 32, 'a']],
-      [['HelloInterval', 16, 'a'], ['Options', 8, 'a'], ['Rtr Pri', 8]],
-      [['RouterDeadInterval', 32, 'a']],
+      [['Network Mask', 32, 'b']],
+      [['HelloInterval', 16, 'b'], ['Options', 8, 'b'], ['Rtr Pri', 8]],
+      [['RouterDeadInterval', 32, 'b']],
       [['Designated Router（DR）', 32]],
       [['Backup Designated Router（BDR）', 32]],
-      [['Neighbor（Hello を受け取れている相手の Router ID）…', 32, 'g']],
-    ]) +
-    t(20, 246, '黄色の項目と、共通ヘッダの Area ID・認証は、両端で一致しないとネイバーになりません。', { size: 11, fill: C.sub }) +
+      [['Neighbor（Hello を受け取れている相手の Router ID）…', 32]],
+    ], { hl: true }) +
+    t(20, 246, '青の項目と、共通ヘッダの Area ID・認証は、両端で一致しないとネイバーになりません。', { size: 11, fill: C.sub }) +
     table(20, 258, [200, 220, 260], [
       ['項目', '一致しないとき', '補足'],
       ['Area ID', 'Hello を破棄（ネイバー表に出ない）', 'ログ: mismatched area ID'],
@@ -85,13 +83,13 @@
   const lsa = svg(720, 568,
     t(20, 16, 'LSA ヘッダ（20 バイト。DBD・LSR・LSAck はこのヘッダだけを運ぶ）', { size: 12, bold: true }) +
     bits(44, [
-      [['LS age（秒）', 16, 'a'], ['Options', 8], ['LS type', 8, 'b']],
+      [['LS age（秒）', 16], ['Options', 8], ['LS type', 8, 'b']],
       [['Link State ID', 32, 'b']],
       [['Advertising Router', 32, 'b']],
-      [['LS sequence number', 32, 'a']],
-      [['LS checksum', 16, 'a'], ['length', 16]],
-    ]) +
-    t(20, 216, '青の 3 項目で「どの LSA か」が決まり、黄色の項目で「どちらが新しいか」を決めます。', { size: 11, fill: C.sub }) +
+      [['LS sequence number', 32]],
+      [['LS checksum', 16], ['length', 16]],
+    ], { hl: true }) +
+    t(20, 216, '青の 3 項目で「どの LSA か」が決まり、LS sequence number・checksum・age で「どちらが新しいか」を決めます。', { size: 11, fill: C.sub }) +
     table(20, 228, [60, 250, 370], [
       ['順番', '比べる項目', '新しいと判断する方'],
       ['1', 'LS sequence number', '大きい方（0x80000001 から始まり、作り直すたびに +1）'],
@@ -230,7 +228,7 @@
     'NOTIFICATION のコード');
 
   const bgpUpd = svg(720, 470,
-    pkt(20, 30, [['Withdrawn Len', 110, 'r'], ['Withdrawn Routes（取り消す経路）', 200, 'r'], ['Attr Len', 80, 'a'], ['Path Attributes', 130, 'a'], ['NLRI（広告する経路）', 160, 'g']], { size: 11 }) +
+    pkt(20, 30, [['Withdrawn Len', 110], ['Withdrawn Routes（取り消す経路）', 200], ['Attr Len', 80, 'a'], ['Path Attributes', 130, 'a'], ['NLRI（広告する経路）', 160, 'g']], { size: 11 }) +
     t(20, 18, 'UPDATE の本体（取り消しと広告を 1 つのメッセージで運ぶ）', { size: 12, bold: true }) +
     t(20, 86, 'NLRI の経路はすべて、同じ Path Attributes を持つ。属性が違う経路は別の UPDATE で送る。', { size: 11, fill: C.sub }) +
     table(20, 104, [200, 250, 230], [
