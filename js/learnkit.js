@@ -9,6 +9,10 @@
     amber: '#d97706', amberL: '#fef3c7', purple: '#7c3aed', purpleL: '#ede9fe', teal: '#0d9488', tealL: '#ccfbf1',
     gray: '#64748b', grayL: '#f1f5f9', pink: '#db2777', pinkL: '#fce7f3',
   };
+  // 色の意味（docs/design/principles.md 1）: 赤 = 障害・遮断・誤り、緑 = 正常・通過・正しい、青 = 注目・流れ、黄 = 注意。
+  // 区別のためだけの色（紫・青緑・桃）は使わず灰色にする。機器は形で見分けるので色を付けない。
+  C.purple = C.teal = C.pink = C.gray; C.purpleL = C.tealL = C.pinkL = C.grayL;
+  const DEVK = { s: C.sub, f: '#fff' };
   const tone = n => ({ b: [C.blue, C.blueL], g: [C.green, C.greenL], r: [C.red, C.redL], a: [C.amber, C.amberL], p: [C.purple, C.purpleL], t: [C.teal, C.tealL], k: [C.gray, C.grayL], pk: [C.pink, C.pinkL], w: [C.line, '#fff'] }[n || 'k']);
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -85,35 +89,39 @@
     const st = 'stroke-width="1.5"';
     switch (kind) {
       case 'router':
-        g = `<ellipse cx="${x}" cy="${y}" rx="30" ry="17" fill="#dbeafe" stroke="${C.blue}" ${st}/>`
-          + `<path d="M${x - 14},${y - 6} l8,0 M${x - 14},${y - 6} l3,-3 M${x - 14},${y - 6} l3,3 M${x + 14},${y + 6} l-8,0 M${x + 14},${y + 6} l-3,-3 M${x + 14},${y + 6} l-3,3 M${x + 4},${y - 9} l0,7 M${x + 4},${y - 9} l-3,3 M${x + 4},${y - 9} l3,3 M${x - 4},${y + 9} l0,-7 M${x - 4},${y + 9} l-3,-3 M${x - 4},${y + 9} l3,-3" stroke="${C.blue}" stroke-width="1.6" fill="none"/>`;
+        g = `<ellipse cx="${x}" cy="${y}" rx="30" ry="17" fill="${DEVK.f}" stroke="${DEVK.s}" ${st}/>`
+          + `<path d="M${x - 14},${y - 6} l8,0 M${x - 14},${y - 6} l3,-3 M${x - 14},${y - 6} l3,3 M${x + 14},${y + 6} l-8,0 M${x + 14},${y + 6} l-3,-3 M${x + 14},${y + 6} l-3,3 M${x + 4},${y - 9} l0,7 M${x + 4},${y - 9} l-3,3 M${x + 4},${y - 9} l3,3 M${x - 4},${y + 9} l0,-7 M${x - 4},${y + 9} l-3,-3 M${x - 4},${y + 9} l3,-3" stroke="${DEVK.s}" stroke-width="1.6" fill="none"/>`;
         break;
       case 'switch': case 'l3':
-        g = `<rect x="${x - 32}" y="${y - 14}" width="64" height="28" rx="4" fill="${kind === 'l3' ? '#e0e7ff' : '#dcfce7'}" stroke="${kind === 'l3' ? '#4f46e5' : C.green}" ${st}/>`
-          + `<path d="M${x - 18},${y - 4} l36,0 m-4,-3 l4,3 l-4,3 M${x + 18},${y + 5} l-36,0 m4,-3 l-4,3 l4,3" stroke="${kind === 'l3' ? '#4f46e5' : C.green}" stroke-width="1.6" fill="none"/>`;
+        { const ds = DEVK.s, df = DEVK.f;
+        g = `<rect x="${x - 32}" y="${y - 14}" width="64" height="28" rx="4" fill="${df}" stroke="${ds}" ${st}/>`
+          + `<path d="M${x - 18},${y - 4} l36,0 m-4,-3 l4,3 l-4,3 M${x + 18},${y + 5} l-36,0 m4,-3 l-4,3 l4,3" stroke="${ds}" stroke-width="1.6" fill="none"/>`
+          // L3 スイッチは色ではなく、上下の矢印を足して見分ける
+          + (kind === 'l3' ? `<path d="M${x},${y - 11} l0,22 m-3,-19 l3,-3 l3,3 m-6,16 l3,3 l3,-3" stroke="${ds}" stroke-width="1.4" fill="none"/>` : ''); }
         break;
       case 'fw':
-        g = `<rect x="${x - 28}" y="${y - 18}" width="56" height="36" rx="3" fill="#fee2e2" stroke="${C.red}" ${st}/>`
-          + [-9, 0, 9].map(dy => `<line x1="${x - 28}" y1="${y + dy}" x2="${x + 28}" y2="${y + dy}" stroke="${C.red}" stroke-width="1"/>`).join('')
-          + [[-14, -18, -9], [6, -18, -9], [-4, -9, 0], [16, -9, 0], [-14, 0, 9], [6, 0, 9], [-4, 9, 18], [16, 9, 18]].map(([dx, a, b]) => `<line x1="${x + dx}" y1="${y + a}" x2="${x + dx}" y2="${y + b}" stroke="${C.red}" stroke-width="1"/>`).join('');
+        { const fs = DEVK.s;
+        g = `<rect x="${x - 28}" y="${y - 18}" width="56" height="36" rx="3" fill="${DEVK.f}" stroke="${fs}" ${st}/>`
+          + [-9, 0, 9].map(dy => `<line x1="${x - 28}" y1="${y + dy}" x2="${x + 28}" y2="${y + dy}" stroke="${fs}" stroke-width="1"/>`).join('')
+          + [[-14, -18, -9], [6, -18, -9], [-4, -9, 0], [16, -9, 0], [-14, 0, 9], [6, 0, 9], [-4, 9, 18], [16, 9, 18]].map(([dx, a, b]) => `<line x1="${x + dx}" y1="${y + a}" x2="${x + dx}" y2="${y + b}" stroke="${fs}" stroke-width="1"/>`).join(''); }
         break;
       case 'pc':
-        g = `<rect x="${x - 22}" y="${y - 18}" width="44" height="28" rx="2" fill="#f1f5f9" stroke="${C.sub}" ${st}/><rect x="${x - 17}" y="${y - 14}" width="34" height="20" fill="#bfdbfe"/><path d="M${x - 8},${y + 10} l-3,8 l22,0 l-3,-8" fill="#e2e8f0" stroke="${C.sub}"/>`;
+        g = `<rect x="${x - 22}" y="${y - 18}" width="44" height="28" rx="2" fill="#f1f5f9" stroke="${C.sub}" ${st}/><rect x="${x - 17}" y="${y - 14}" width="34" height="20" fill="#e2e8f0"/><path d="M${x - 8},${y + 10} l-3,8 l22,0 l-3,-8" fill="#e2e8f0" stroke="${C.sub}"/>`;
         break;
       case 'server':
-        g = `<rect x="${x - 18}" y="${y - 22}" width="36" height="44" rx="3" fill="#f1f5f9" stroke="${C.sub}" ${st}/>` + [-14, -4, 6].map(dy => `<rect x="${x - 12}" y="${y + dy}" width="24" height="6" rx="1" fill="#cbd5e1"/><circle cx="${x + 8}" cy="${y + dy + 3}" r="1.6" fill="${C.green}"/>`).join('');
+        g = `<rect x="${x - 18}" y="${y - 22}" width="36" height="44" rx="3" fill="#f1f5f9" stroke="${C.sub}" ${st}/>` + [-14, -4, 6].map(dy => `<rect x="${x - 12}" y="${y + dy}" width="24" height="6" rx="1" fill="#cbd5e1"/><circle cx="${x + 8}" cy="${y + dy + 3}" r="1.6" fill="${C.sub}"/>`).join('');
         break;
       case 'phone':
         g = `<rect x="${x - 20}" y="${y - 12}" width="40" height="24" rx="4" fill="#f1f5f9" stroke="${C.sub}" ${st}/><path d="M${x - 24},${y - 16} q24,-10 48,0 l0,6 q-24,-8 -48,0 z" fill="#cbd5e1" stroke="${C.sub}"/>` + [0, 1, 2].map(i => `<rect x="${x - 10 + i * 8}" y="${y - 4}" width="5" height="4" fill="${C.sub}"/><rect x="${x - 10 + i * 8}" y="${y + 3}" width="5" height="4" fill="${C.sub}"/>`).join('');
         break;
       case 'ap':
-        g = `<ellipse cx="${x}" cy="${y + 6}" rx="24" ry="9" fill="#f1f5f9" stroke="${C.sub}" ${st}/>` + [10, 17, 24].map(r => `<path d="M${x - r * 0.8},${y - 2 - r * 0.4} q${r * 0.8},${-r * 0.7} ${r * 1.6},0" fill="none" stroke="${C.blue}" stroke-width="1.5"/>`).join('');
+        g = `<ellipse cx="${x}" cy="${y + 6}" rx="24" ry="9" fill="#f1f5f9" stroke="${C.sub}" ${st}/>` + [10, 17, 24].map(r => `<path d="M${x - r * 0.8},${y - 2 - r * 0.4} q${r * 0.8},${-r * 0.7} ${r * 1.6},0" fill="none" stroke="${C.sub}" stroke-width="1.5"/>`).join('');
         break;
       case 'lb':
-        g = `<rect x="${x - 30}" y="${y - 15}" width="60" height="30" rx="4" fill="#ede9fe" stroke="${C.purple}" ${st}/><path d="M${x - 16},${y} l10,0 M${x - 6},${y} l18,-8 M${x - 6},${y} l18,0 M${x - 6},${y} l18,8" stroke="${C.purple}" stroke-width="1.6" fill="none"/>`;
+        g = `<rect x="${x - 30}" y="${y - 15}" width="60" height="30" rx="4" fill="${DEVK.f}" stroke="${C.purple}" ${st}/><path d="M${x - 16},${y} l10,0 M${x - 6},${y} l18,-8 M${x - 6},${y} l18,0 M${x - 6},${y} l18,8" stroke="${C.purple}" stroke-width="1.6" fill="none"/>`;
         break;
       case 'cloud': case 'isp':
-        g = `<path d="M${x - 30},${y + 12} q-14,0 -12,-12 q2,-10 14,-9 q2,-14 18,-13 q12,0 16,10 q14,-4 18,8 q10,2 8,12 q-2,6 -10,6 z" fill="${kind === 'isp' ? '#fef3c7' : '#f1f5f9'}" stroke="${kind === 'isp' ? C.amber : C.sub}" ${st}/>`;
+        g = `<path d="M${x - 30},${y + 12} q-14,0 -12,-12 q2,-10 14,-9 q2,-14 18,-13 q12,0 16,10 q14,-4 18,8 q10,2 8,12 q-2,6 -10,6 z" fill="#f1f5f9" stroke="${C.sub}" ${st}/>`;
         break;
       default:
         g = box(x - 30, y - 16, 60, 32, '', { c: o.c || 'k' });
