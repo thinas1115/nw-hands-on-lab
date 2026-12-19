@@ -124,7 +124,7 @@
         </div>
         ${lab.cli ? `<div class="lab-right"><div class="term"><div class="term-tabs" id="termTabs"></div>
           <div class="term-body" id="termBody"></div>
-          <div class="term-foot"><span>Tab: 補完 / ↑↓: 履歴 / help: コマンド一覧</span><span style="margin-left:auto"></span>
+          <div class="term-foot"><span>Tab: 補完 / ↑↓: 履歴 / ?: その位置で入力できる語</span><span style="margin-left:auto"></span>
           ${lab.capture ? '<button id="capOpen" title="Wireshark 風のパケットキャプチャを開く">📡 キャプチャ</button>' : ''}<button id="termReset">機器状態を初期化</button></div></div>
           <div class="cmdlist card" id="cmdlist"></div></div>` : ''}
       </div>`;
@@ -361,10 +361,10 @@
     const cl = document.getElementById('cmdlist');
     if (lab.cli.hint !== false && lab.type === 'trouble' && RK(lab) !== 'ops1') {
       // Lv2 以上のトラブル課題は、どこを見るかも自分で決める。候補コマンドは畳んでおく
-      cl.innerHTML = `<details><summary class="section-title">よく使うコマンド（行き詰まったら開く）</summary><div id="cmdItems"></div></details><p class="small" style="margin:6px 0 0">機器ごとの全コマンドはターミナルで <code>help</code>。設定変更は <code>conf t</code> から実機と同様に投入します。</p>`;
+      cl.innerHTML = `<details><summary class="section-title">よく使うコマンド（行き詰まったら開く）</summary><div id="cmdItems"></div></details><p class="small" style="margin:6px 0 0">ターミナルで <code>?</code> を打つと、その位置で入力できる語が出ます。設定変更は <code>conf t</code> から実機と同様に投入します。</p>`;
       drawCmdList();
     } else if (lab.cli.hint !== false) {
-      cl.innerHTML = `<div class="section-title">よく使うコマンド（クリックで入力欄へ）</div><div id="cmdItems"></div><p class="small" style="margin:6px 0 0">機器ごとの全コマンドはターミナルで <code>help</code>。設定変更は <code>conf t</code> から実機と同様に投入します。</p>`;
+      cl.innerHTML = `<div class="section-title">よく使うコマンド（クリックで入力欄へ）</div><div id="cmdItems"></div><p class="small" style="margin:6px 0 0">ターミナルで <code>?</code> を打つと、その位置で入力できる語が出ます。設定変更は <code>conf t</code> から実機と同様に投入します。</p>`;
       drawCmdList();
     } else cl.style.display = 'none';
     drawTerm();
@@ -385,7 +385,7 @@
     body.innerHTML = D.buf.map(x => `<div class="${x.cls}">${esc(x.text)}</div>`).join('') +
       `<div class="term-line"><span class="pr">${esc(sim.prompt(name))}</span><input spellcheck="false" autocomplete="off" autocapitalize="off"></div>`;
     const inp = body.querySelector('input');
-    inp.value = keepVal;
+    inp.value = keepVal || D.pending || ''; D.pending = '';
     let hi = D.hist.length;
     inp.addEventListener('keydown', e => {
       if (e.key === 'Enter') { const v = inp.value; inp.value = ''; sim.exec(name, v); focusTerm(); }
@@ -560,7 +560,7 @@
       <li>進捗はこのブラウザの localStorage に保存されます。</li></ul>
       <h3>CLI シミュレータ</h3>
       <ul><li>Cisco IOS 風のコマンドで操作します。<code>sh ip int br</code> のような省略形、<span class="kbd">Tab</span> 補完、<span class="kbd">↑</span><span class="kbd">↓</span> 履歴、<code>| include</code> / <code>| section</code> / <code>| begin</code> フィルタが使えます。</li>
-      <li>show / ping などの確認コマンドは、課題ごとに用意された出力を返します。<code>help</code> でその機器で使えるコマンド一覧が出ます。</li>
+      <li>show / ping などの確認コマンドは、課題ごとに用意された出力を返します。<code>?</code> で、その位置で入力できる語が出ます（<code>show ?</code> なら show の次に打てる語）。</li>
       <li>設定は <code>conf t</code> → <code>interface ...</code> → 設定 → <code>end</code> と実機同様に投入します。正しい修正が入ると、show や ping の結果が変化します。</li>
       <li>トラブルシュート課題は「修正」だけでなく「修正後の確認」（ping や show での確認）と、指示がある場合は「設定保存」までで完了です。実務の作業と同じ流れです。</li>
       <li>危険な操作（本番なら通信断を招くもの）を投入すると ⚠ で警告します。</li></ul>
@@ -757,7 +757,7 @@
             <div class="term-body" id="tpBody"></div>
             <div class="tp-chips" id="tpChips"></div>
           </div>
-          <div class="tp-demo-foot small">これは課題「<a href="#/lab/${demo.id}">${esc(demo.title)}</a>」の CLI そのものです。<code>conf t</code> で設定も入ります。修正の判定と解説は課題ページで。</div>
+          <div class="tp-demo-foot small">これは課題「<a href="#/lab/${demo.id}">${esc(demo.title)}</a>」の CLI そのものです。下のコマンドを押すか、入力して Enter で実行できます。<code>conf t</code> で設定も入ります。修正の判定と解説は課題ページで。</div>
         </div>
       </section>
 
@@ -769,15 +769,15 @@
             ${topo ? `<div class="tp-thumb tp-topo">${topo.views[0].svg}</div>` : ''}</li>
           <li><div class="tp-n">2</div><h3>機器に入って調べる</h3>
             <p>show コマンドの出力から、正常な席との差を探します。原因は選択肢から選ぶのではなく、機器と箇所を自分で書いて答えます。</p>
-            <pre class="tp-mini">SW03#show int status
+            <pre class="tp-mini">ACCESS-SW03#show int status
 Gi0/11  3F-11  connected  20
 <b>Gi0/12  3F-12  connected  1</b></pre></li>
           <li><div class="tp-n">3</div><h3>直して、確かめる</h3>
             <p>設定を入れ、端末側で疎通を確かめ、保存するまでが 1 課題です。業務中の通信を止める操作をすると、その場で警告が出る課題もあります。</p>
-            <pre class="tp-mini">(config)#int Gi0/12
-(config-if)#sw access vlan 20
-PC&gt; ipconfig /renew
-#write memory</pre></li>
+            <pre class="tp-mini">ACCESS-SW03(config)#int Gi0/12
+ACCESS-SW03(config-if)#sw access vlan 20
+C:\\Users\\user&gt;ipconfig /renew
+ACCESS-SW03#write memory</pre></li>
           <li><div class="tp-n">4</div><h3>解説を読む</h3>
             <p>全課題で同じ 5 つの見出しにそろえています。</p>
             <ul class="tp-db"><li>なぜそうなるか</li><li>設問の解説</li><li>現場での進め方と判断基準</li><li>よくある誤り・見落とし</li><li>関連コマンド・規格</li></ul></li>
@@ -827,9 +827,10 @@ PC&gt; ipconfig /renew
       if (!document.body.contains(body)) return;
       const D = sim.dev[active];
       tabs.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.d === active));
-      body.innerHTML = (D.buf.length ? '' : `<div class="sys">! 下のコマンドを押すか、ここに入力して Enter</div>`) + D.buf.map(x => `<div class="${x.cls}">${esc(x.text)}</div>`).join('') +
+      body.innerHTML = D.buf.map(x => `<div class="${x.cls}">${esc(x.text)}</div>`).join('') +
         `<div class="term-line"><span class="pr">${esc(sim.prompt(active))}</span><input spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="コマンド入力"></div>`;
       const inp = body.querySelector('input'); let hi = D.hist.length;
+      if (D.pending) { inp.value = D.pending; D.pending = ''; }
       inp.addEventListener('keydown', e => {
         if (e.key === 'Enter') { const v = inp.value; inp.value = ''; run(v); body.querySelector('input')?.focus({ preventScroll: true }); }
         else if (e.key === 'ArrowUp') { if (hi > 0) { hi--; inp.value = D.hist[hi]; } e.preventDefault(); }
