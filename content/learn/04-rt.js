@@ -1,6 +1,6 @@
 // 教材: ルーティング
 (function () {
-  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
+  const { svg, flowV, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
   // 横に並ぶ状態遷移。states = [[名前, 色], ...]
   const states = (x, y, list, w = 92, gap = 8) => list.map(([n, c], i) => box(x + i * (w + gap), y, w, 34, n, { c: c || 'k', bold: true, size: 11 }) + (i < list.length - 1 ? arrow(x + i * (w + gap) + w, y + 17, x + (i + 1) * (w + gap), y + 17, { c: 'k', w: 1.4 }) : '')).join('');
 
@@ -64,17 +64,15 @@
   })();
 
   // ---------------------------------------------------------------- OSPF 隣接
-  const ostate = svg(720, 290, `
-    ${states(10, 20, [['Down'], ['Init'], ['2-Way'], ['ExStart'], ['Exchange'], ['Loading'], ['Full', 'g']], 92, 8)}
-    ${t(10, 80, '止まる場所で原因の見当が付く', { bold: true })}
-    ${table(10, 90, [140, 540], [
-      ['止まる状態', '主な原因'],
-      ['出てこない / Init', 'Hello が届かない・Hello の条件が合わない（エリア・タイマ・サブネット・認証）'],
-      ['2-Way のまま', 'DR / BDR 以外同士なら正常（DROTHER 同士は Full にならない）'],
-      ['ExStart / Exchange', 'MTU の不一致（大きい DBD パケットを相手が受け取れない）'],
-      ['Loading', 'LSA の要求に答えが返らない（まれ。パケットロスなど）'],
-    ], { rh: 32, size: 11 })}
-    ${t(10, 280, '正常は Full（ブロードキャスト型で DROTHER 同士は 2-Way）。show ip ospf neighbor の State 列で確認します。', { size: 12 })}`, '隣接の状態遷移');
+  const ostate = svg(720, 450, `
+    ${flowV([['Down'], ['Init'], ['2-Way'], ['ExStart'], ['Exchange'], ['Loading'], ['Full', 'g']], [
+      [0, 1, ['*ネイバーに出てこない / Init のまま', 'Hello が届かない、または Hello の条件（エリア・タイマ・サブネット・認証）が合わない']],
+      [2, 2, ['*2-Way のまま', 'DR / BDR 以外同士（DROTHER 同士）なら正常。Full にはならない']],
+      [3, 4, ['*ExStart / Exchange のまま', 'MTU の不一致（大きい DBD パケットを相手が受け取れない）']],
+      [5, 5, ['*Loading のまま', 'LSA の要求に答えが返らない（まれ。パケットロスなど）']],
+      [6, 6, ['*正常', 'show ip ospf neighbor の State 列で確認']],
+    ])}
+    ${t(20, 436, '止まった状態から原因の見当を付けます。', { size: 12 })}`, '隣接の状態遷移');
 
   const hellomatch = svg(720, 270, `
     ${dev(100, 50, 'router', 'R1')}${dev(620, 50, 'router', 'R2')}
@@ -126,15 +124,13 @@
     ${wire(128, 104, 240, 156, { c: 'b', w: 2.5, dash: true })}${t(196, 122, 'iBGP', { size: 12, fill: C.blue, bold: true })}
     ${note(20, 234, 680, ['eBGP は他の組織（ISP やクラウド）との経路交換、iBGP は自社の中で外の経路を配るのに使います。'])}`, 'eBGP と iBGP');
 
-  const bstate = svg(720, 270, `
-    ${states(10, 20, [['Idle'], ['Connect'], ['Active', 'a'], ['OpenSent'], ['OpenConfirm'], ['Established', 'g']], 108, 8)}
-    ${table(10, 80, [150, 530], [
-      ['止まる状態', '主な原因'],
-      ['Idle / Active', 'TCP 179 がつながらない（経路がない・ACL・送信元 IP が違う・neighbor の IP 違い）'],
-      ['OpenSent 付近', 'AS 番号の不一致、BGP の ID 重複、認証の鍵違い'],
-      ['Established', '正常。受け取った経路の数（PfxRcd）も確認する'],
-    ], { rh: 32, size: 11 })}
-    ${t(10, 232, ['注意: Active は「動いている」ではなく「相手とつながらず、自分から接続を試みている」状態です。', 'show ip bgp summary の State/PfxRcd 列が数字なら Established です。'], { size: 12 })}`, 'ピアの状態');
+  const bstate = svg(720, 390, `
+    ${flowV([['Idle'], ['Connect'], ['Active', 'a'], ['OpenSent'], ['OpenConfirm'], ['Established', 'g']], [
+      [0, 2, ['*Idle / Active を繰り返す', 'TCP 179 がつながらない（経路がない・ACL・送信元 IP が違う・neighbor の IP 違い）', 'Active は「動いている」ではなく「相手とつながらず、自分から接続を試みている」状態']],
+      [3, 4, ['*OpenSent 付近で戻る', 'AS 番号の不一致、BGP の ID 重複、認証の鍵違い']],
+      [5, 5, ['*正常', '受け取った経路の数（PfxRcd）も確認する']],
+    ])}
+    ${t(20, 376, 'show ip bgp summary の State/PfxRcd 列が数字なら Established です。', { size: 12 })}`, 'ピアの状態');
 
   const upd = svg(720, 290, `
     ${dev(110, 60, 'router', 'R1', { sub: 'lo0 10.255.0.1' })}${dev(610, 60, 'router', 'R2', { sub: 'lo0 10.255.0.2' })}
