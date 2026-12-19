@@ -519,14 +519,14 @@
   // --- 仕組み 2: ESP の形式（ビット配置）と、増えるバイト数
   const espFmt = (() => {
     let s = bits(24, [
-      [['SPI（どの IPsec SA か）', 32, 'b']],
-      [['シーケンス番号（再送攻撃の検出）', 32, 'b']],
+      [['SPI（どの IPsec SA か）', 32]],
+      [['シーケンス番号（再送攻撃の検出）', 32]],
       [['IV（暗号方式で長さが決まる）', 32]],
-      [['元の IP パケット（暗号化）', 32, 'g']],
-      [['パディング', 16, 'g'], ['Pad Length', 8, 'g'], ['Next Header', 8, 'g']],
+      [['元の IP パケット（暗号化）', 32, 'b']],
+      [['パディング', 16, 'b'], ['Pad Length', 8, 'b'], ['Next Header', 8, 'b']],
       [['ICV（完全性チェック値）', 32]],
-    ]);
-    s += t(700, 24 + 6 * 30 + 18, '緑 = 暗号化される部分', { size: 11, fill: C.green, anchor: 'end' });
+    ], { hl: true });
+    s += t(700, 24 + 6 * 30 + 18, '青 = 暗号化される部分', { size: 11, fill: C.blue, anchor: 'end' });
     return svg(720, 24 + 6 * 30 + 28, s, 'ESP のパケット形式（トンネルモード）');
   })();
   const espSize = (() => {
@@ -573,8 +573,8 @@
   const eapWrap = (() => {
     let s = nacTopo(50);
     s += t(190, 30, 'EAPOL', { size: 12, bold: true, fill: C.blue, anchor: 'middle' }) + t(490, 30, 'RADIUS（UDP 1812）', { size: 12, bold: true, fill: C.purple, anchor: 'middle' });
-    s += pkt(40, 120, [['宛先 01-80-C2-00-00-03', 170, 'k'], ['タイプ 0x888E', 100, 'k'], ['EAP', 60, 'g']], { size: 11 });
-    s += pkt(356, 160, [['IP / UDP 1812', 110, 'k'], ['Access-Request', 110, 'p'], ['EAP-Message 属性', 120, 'g']], { size: 11 });
+    s += pkt(40, 120, [['宛先 01-80-C2-00-00-03', 170, 'k'], ['タイプ 0x888E', 100, 'k'], ['EAP', 60, 'b']], { size: 11 });
+    s += pkt(356, 160, [['IP / UDP 1812', 110, 'k'], ['Access-Request', 110, 'p'], ['EAP-Message 属性', 120, 'b']], { size: 11 });
     s += t(40, 168, 'イーサネットのフレームに直接入れる（IP アドレスは不要）', { size: 11, fill: C.sub });
     s += t(356, 208, 'EAP の中身はそのまま属性に入れて中継する', { size: 11, fill: C.sub });
     s += `<line x1="${40 + 300}" y1="152" x2="${356 + 280}" y2="158" stroke="${C.green}" stroke-dasharray="4 3"/>`;
@@ -701,10 +701,10 @@
   const aaaEnc = (() => {
     let s = '';
     s += t(20, 18, 'TACACS+（TCP 49）', { size: 12, bold: true });
-    s += pkt(20, 26, [['ヘッダ 12', 120, 'k'], ['本体（ユーザ名・パスワード・コマンド）全体を暗号化', 560, 'g']], { size: 11 });
+    s += pkt(20, 26, [['ヘッダ 12', 120, 'k'], ['本体（ユーザ名・パスワード・コマンド）全体を暗号化', 560, 'b']], { size: 11 });
     s += t(20, 90, 'RADIUS（UDP 1812 / 1813）', { size: 12, bold: true });
-    s += pkt(20, 98, [['ヘッダ 20', 120, 'k'], ['User-Name', 130, 'w'], ['User-Password', 130, 'g'], ['NAS-IP-Address', 150, 'w'], ['…', 150, 'w']], { size: 11 });
-    s += t(20, 152, '緑 = 隠れる部分。RADIUS で隠すのはパスワードの属性だけで、ユーザ名などは平文で読める', { size: 11, fill: C.sub });
+    s += pkt(20, 98, [['ヘッダ 20', 120, 'k'], ['User-Name', 130, 'w'], ['User-Password', 130, 'b'], ['NAS-IP-Address', 150, 'w'], ['…', 150, 'w']], { size: 11 });
+    s += t(20, 152, '青 = 隠れる部分。RADIUS で隠すのはパスワードの属性だけで、ユーザ名などは平文で読める', { size: 11, fill: C.sub });
     return svg(720, 162, s, '暗号化される範囲');
   })();
   const aaaCmd = (() => {
@@ -722,13 +722,13 @@
   // --- 仕組み 3: SNMPv3
   const snmpLv = (() => {
     let s = '';
-    const R = [['noAuthNoPriv', 'ユーザ名だけ', 'w', 'w', '使わない'], ['authNoPriv', 'HMAC で改ざんを検出', 'g', 'w', '値は平文で読める'], ['authPriv', 'HMAC ＋ AES で暗号化', 'g', 'g', '通常はこれ']];
+    const R = [['noAuthNoPriv', 'ユーザ名だけ', 'w', 'w', '使わない'], ['authNoPriv', 'HMAC で改ざんを検出', 'b', 'w', '値は平文で読める'], ['authPriv', 'HMAC ＋ AES で暗号化', 'b', 'b', '通常はこれ']];
     R.forEach(([n, d, a, p, use], i) => {
       const y = 20 + i * 54;
       s += t(20, y + 22, n, { size: 12, bold: true, mono: true }) + pkt(160, y, [['ヘッダ', 70, 'k'], ['認証パラメータ', 140, a], ['PDU（OID と値）', 200, p]], { size: 11 });
       s += t(580, y + 14, d, { size: 11 }) + t(580, y + 30, use, { size: 11, fill: i === 2 ? C.green : C.sub, bold: i === 2 });
     });
-    s += t(20, 186, '緑 = 守られている部分。v2c のコミュニティ名は平文で流れるので、読み取りでも v3 の authPriv を使う', { size: 11, fill: C.sub });
+    s += t(20, 186, '青 = 守られている部分。v2c のコミュニティ名は平文で流れるので、読み取りでも v3 の authPriv を使う', { size: 11, fill: C.sub });
     return svg(720, 196, s, 'SNMPv3 のセキュリティレベル');
   })();
   const snmpKey = (() => {

@@ -184,7 +184,7 @@
     let s = P.s;
     P.xs.forEach((x, i) => {
       const y = P.ys[i], X = [x + 90, x + 230, x + 370], Y = y + 90, R = y + 150;
-      X.forEach((xx, k) => { s += box(xx - 40, Y - 18, 80, 36, 'SW' + (k + 1), { c: i === 2 && k === 2 ? 'r' : 'g', size: 13, bold: true }); });
+      X.forEach((xx, k) => { s += box(xx - 40, Y - 18, 80, 36, 'SW' + (k + 1), { c: i === 2 && k === 2 ? 'r' : 'k', size: 13, bold: true }); });
       s += wire(X[0] + 40, Y, X[1] - 40, Y, { c: 'p', w: 4 });
       s += i === 2 ? wire(X[1] + 40, Y, X[2] - 40, Y, { c: 'r', dash: true }) + ng((X[1] + X[2]) / 2, Y) : wire(X[1] + 40, Y, X[2] - 40, Y, { c: 'p', w: 4 });
       // 折り返しの線（SW3 から SW1 へ下を回る）
