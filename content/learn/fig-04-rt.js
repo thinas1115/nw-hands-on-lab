@@ -498,4 +498,172 @@
     result: 'OSA-R の経路表はエリア 1 の経路とデフォルトルートだけになります。CORE1 には大阪・福岡が 1 本ずつ入ります。OSA-ABR は CORE1 との 10G（コスト 10）を使い、CORE2 との 1G（コスト 100）は迂回路になります。',
     check: 'OSA-R と CORE1 で <code>show ip route ospf</code>、OSA-ABR で <code>show ip ospf interface brief</code> の Cost 列を見ます。',
   }, cfg: [['設定例: OSA-ABR', ['router ospf 1', ' auto-cost reference-bandwidth 100000', ' area 1 stub no-summary', ' area 1 range 10.2.0.0 255.255.0.0']], ['設定例: OSA-R', ['router ospf 1', ' auto-cost reference-bandwidth 100000', ' area 1 stub']]] });
+  // ================================================================ rt-bgp-peer
+  const upd = (x, y, w, lines, c) => box(x, y, w, lines.length * 16 + 12, lines, { c: c || 'w', size: 11 });
+  // BGP とは: OSPF を組織の間で使ったとき / BGP
+  const bgpWhat = (() => {
+    const H = 290, P = panels(2, { dir: 'v', arrow: false, h: H, heads: ['① 自社と ISP を 1 つの OSPF でつないだとき', '② BGP: AS の間では、宛先と通ってきた AS の並びだけを渡す'] });
+    let s = P.s;
+    { const Y = P.ys[0];
+      s += zone(30, Y + 40, 660, 170, 'LSA が届き、SPF を計算し直す範囲（自社の R1・R2 と ISP の P1〜P4）', 'a');
+      s += wire(150, Y + 103, 150, Y + 147) + wire(180, Y + 86, 330, Y + 86) + wire(390, Y + 86, 540, Y + 86) + wire(570, Y + 103, 570, Y + 147);
+      s += wire(390, Y + 164, 540, Y + 164, { c: 'r', dash: true }) + ng(465, Y + 170) + wire(360, Y + 103, 360, Y + 147);
+      s += rtr(150, Y + 86, 'R1') + rtr(150, Y + 164, 'R2') + rtr(360, Y + 86, 'P1') + rtr(360, Y + 164, 'P2') + rtr(570, Y + 86, 'P3') + rtr(570, Y + 164, 'P4');
+      s += t(40, Y + 236, ['ISP の社内のリンク（P2–P4）が切れても、自社の R1・R2 が SPF を計算し直す。', '受け取る経路・出す経路を選ぶこともできない（同じエリアの LSDB は全ルータで同じ）。'], { size: 12, lh: 19, fill: C.red }); }
+    { const Y = P.ys[1], y = Y + 105, X = [115, 360, 605];
+      s += zone(20, Y + 40, 190, 120, 'AS 64496', 'k') + zone(265, Y + 40, 190, 120, 'AS 64500（ISP）', 'k') + zone(510, Y + 40, 190, 120, 'AS 65001（自社）', 'k');
+      s += wire(X[0] + 30, y, X[1] - 30, y) + wire(X[1] + 30, y, X[2] - 30, y);
+      s += side(X[0] + 30, y, X[1] - 30, y, { off: -14, c: 'b' }) + side(X[1] + 30, y, X[2] - 30, y, { off: -14, c: 'b' });
+      s += rtr(X[0], y, 'R', '192.0.2.0/24') + rtr(X[1], y, 'ISP-R') + rtr(X[2], y, 'R1');
+      s += upd(140, Y + 172, 200, ['UPDATE: 192.0.2.0/24', 'AS_PATH 64496'], 'b') + upd(385, Y + 172, 200, ['UPDATE: 192.0.2.0/24', 'AS_PATH 64500 64496'], 'b');
+      s += t(40, Y + 244, ['相手の AS の中のリンクは見えず、中の変化で計算し直さない。TCP 179 で 1 対 1 につなぎ、', '受け取る経路・出す経路を AS ごとに選べる。AS_PATH に自分の AS があれば受け取らない（ループ防止）。'], { size: 12, lh: 19 }); }
+    return svg(720, P.ys[1] + H + 8, s, '組織の間で経路を交換するとき');
+  })();
+
+  // 状態遷移: 正常と Active
+  const bgpSeq = (() => {
+    const A = 'R1（10.0.0.1）', B = 'ISP-R（10.0.0.2）', H1 = 10 * 30 + 92, H2 = 5 * 30 + 92;
+    const P1 = panels(1, { y: 0, h: H1, heads: ['① 正常: TCP の接続 → OPEN → KEEPALIVE → Established'] }), P2 = panels(1, { y: H1 + 20, h: H2, heads: ['② TCP 179 が ACL で廃棄されるとき: Active で止まる'] });
+    let s = P1.s + P2.s;
+    s += seq([[A, 150], [B, 470]], [
+      [A, B, 'SYN（宛先ポート 179）', 'b'], [B, A, 'SYN-ACK', 'b'], [A, B, 'ACK', 'b'],
+      [A, A, 'TCP が確立 → OpenSent', 'k'],
+      [A, B, 'OPEN（AS 65001・保持時間 180・ルータ ID）', 'b'], [B, A, 'OPEN（AS 64500・保持時間 180・ルータ ID）', 'b'],
+      [A, A, 'AS 番号を照合 → OpenConfirm', 'k'], [A, B, 'KEEPALIVE', 'b'], [B, A, 'KEEPALIVE', 'b'],
+      [A, A, 'Established（UPDATE で経路を交換）', 'g', { bold: true }],
+    ], { y: 40, gap: 30 });
+    s += seq([[A, 150], [B, 470]], [
+      [A, B, 'SYN（宛先ポート 179）', 'b', { x: true }],
+      [A, A, '応答がない → Active（相手からの接続を待つ）', 'r', { bold: true }],
+      [B, A, 'SYN（宛先ポート 179）', 'b', { x: true }],
+      [A, A, 'ConnectRetry（既定 120 秒）ごとに Connect と Active を繰り返す', 'k'],
+      [A, A, 'show ip bgp summary の State/PfxRcd 列: Active', 'r'],
+    ], { y: H1 + 60, gap: 30 });
+    return svg(720, H1 + 20 + H2 + 8, s, 'ピアが Established になるまで');
+  })();
+
+  // eBGP と iBGP で変わる値
+  const ebgpIbgp = (() => {
+    const y = 110, X = [70, 270, 470, 650];
+    let s = zone(195, 40, 350, 120, 'AS 65001（自社）', 'k');
+    s += wire(X[0] + 30, y, X[1] - 30, y) + wire(X[1] + 30, y, X[2] - 30, y, { dash: true }) + wire(X[2] + 30, y, X[3] - 30, y);
+    s += side(X[0] + 30, y, X[1] - 30, y, { off: -14, c: 'b' }) + side(X[1] + 30, y, X[2] - 30, y, { off: -14, c: 'b' }) + side(X[2] + 30, y, X[3] - 30, y, { off: -14, c: 'b' });
+    s += t(170, 84, 'eBGP', { size: 12, anchor: 'middle', bold: true }) + t(370, 84, 'iBGP', { size: 12, anchor: 'middle', bold: true }) + t(560, 84, 'eBGP', { size: 12, anchor: 'middle', bold: true });
+    s += rtr(X[0], y, 'ISP-A', 'AS 64500') + rtr(X[1], y, 'R1') + rtr(X[2], y, 'R2') + rtr(X[3], y, 'ISP-B', 'AS 64510');
+    s += upd(75, 180, 190, ['192.0.2.0/24', 'AS_PATH 64500', 'NEXT_HOP 203.0.113.1', 'IP の TTL 1（直結）']);
+    s += upd(275, 180, 190, ['192.0.2.0/24', 'AS_PATH 64500（そのまま）', 'NEXT_HOP 203.0.113.1', '（そのまま）', 'IP の TTL 255'], 'b');
+    s += upd(475, 180, 215, ['192.0.2.0/24', 'AS_PATH 65001 64500', '（自分の AS を先頭に足す）', 'NEXT_HOP 198.51.100.2', '（R2 の IF に変える）', 'IP の TTL 1（直結）']);
+    s += t(20, 310, ['eBGP: AS をまたぐ。AS_PATH に自分の AS を足し、NEXT_HOP を自分の IF に変える。既定の TTL は 1。', 'iBGP: 同じ AS の中。AS_PATH も NEXT_HOP も変えない（NEXT_HOP は next-hop-self で変える）。'], { size: 12, lh: 19 });
+    return svg(720, 346, s, 'UPDATE の値が変わる所');
+  })();
+
+  // next-hop-self の有無
+  const nhsCmp = (() => {
+    const H = 230, P = panels(2, { dir: 'v', arrow: false, h: H, heads: ['① next-hop-self なし', '② R1 で neighbor 10.255.0.2 next-hop-self'] });
+    let s = P.s;
+    P.ys.forEach((Y, i) => {
+      const y = Y + 66;
+      s += wire(130, y, 330, y, { label: 'eBGP 203.0.113.0/30', ly: -8 }) + wire(390, y, 590, y, { dash: true, label: 'iBGP', ly: -8 });
+      s += rtr(100, y, 'ISP-R', '203.0.113.1') + rtr(360, y, 'R1', 'lo0 10.255.0.1') + rtr(620, y, 'R2', 'lo0 10.255.0.2');
+      s += term(40, Y + 130, 640, i ? ['R2# show ip bgp', '     Network          Next Hop            Metric LocPrf Weight Path', '!*>i  192.0.2.0        10.255.0.1               0    100      0 64500 i', 'R2# show ip route 192.0.2.0', 'B     192.0.2.0/24 [200/0] via 10.255.0.1']
+        : ['R2# show ip bgp', '     Network          Next Hop            Metric LocPrf Weight Path', '!* i  192.0.2.0        203.0.113.1              0    100      0 64500 i', 'R2# show ip route 192.0.2.0', '% Network not in table'], { size: 11 });
+    });
+    return svg(720, P.ys[1] + H + 8, s, 'R2 の BGP テーブルと経路表');
+  })();
+
+  // iBGP のスプリットホライズン
+  const splitH = (() => {
+    const H = 226, P = panels(3, { dir: 'v', arrow: false, h: H, heads: ['① iBGP を R1–R2、R2–R3 だけで張ったとき', '② フルメッシュ: R1–R3 も張る', '③ ルートリフレクタ: R2 を RR、R1・R3 をクライアントにする'] });
+    let s = P.s;
+    P.ys.forEach((Y, i) => {
+      const y = Y + 90, X = [200, 390, 580];
+      s += dev(70, y, 'cloud', 'ISP') + wire(108, y, X[0] - 30, y);
+      s += wire(X[0] + 30, y, X[1] - 30, y, { dash: true }) + wire(X[1] + 30, y, X[2] - 30, y, { dash: true });
+      s += side(X[0] + 30, y, X[1] - 30, y, { off: -14, c: 'b' });
+      if (i === 0) s += side(X[1] + 30, y, X[2] - 30, y, { off: -14, c: 'r', ng: true, trim: [10, 34] });
+      if (i === 1) s += wire(X[0], y + 38, X[2], y + 38, { dash: true, via: [[X[0], y + 66], [X[2], y + 66]] }) + side(X[0] + 40, y + 66, X[2] - 40, y + 66, { off: 14, c: 'b' });
+      if (i === 2) s += side(X[1] + 30, y, X[2] - 30, y, { off: -14, c: 'b' });
+      s += rtr(X[0], y, 'R1') + rtr(X[1], y, i === 2 ? 'R2（RR）' : 'R2') + rtr(X[2], y, 'R3');
+      s += (i === 1 ? t(390, y + 96, '192.0.2.0/24', { size: 11, anchor: 'middle', fill: C.sub }) : t(470, Y + 50, '192.0.2.0/24', { size: 11, anchor: 'middle', fill: C.sub })) + t(295, Y + 50, '192.0.2.0/24', { size: 11, anchor: 'middle', fill: C.sub });
+      const msg = [['R2 は iBGP で受けた経路を、ほかの iBGP の相手に送らない（ループ防止）。', 'R3 は 192.0.2.0/24 を知らない。'], ['R1 が R3 にも直接送る。ルータが n 台なら、セッションは n(n-1)/2 本。'], ['RR の R2 は、クライアントから受けた経路をほかのクライアントへ送る（反射）。', 'セッションは RR とクライアントの間だけで済む。']][i];
+      s += t(40, Y + (i === 1 ? 212 : 176), msg, { size: 12, lh: 19, fill: i ? C.ink : C.red });
+    });
+    return svg(720, P.ys[2] + H + 8, s, 'iBGP で受けた経路を、ほかの iBGP の相手に送るか');
+  })();
+
+  // update-source: リンク障害のとき
+  const updFail = (() => {
+    const H = 236, P = panels(2, { dir: 'v', arrow: false, h: H, heads: ['① 相手のリンク A の IP（10.0.12.2）で張ったとき', '② ループバック（10.255.0.2）どうしで張ったとき'] });
+    let s = P.s;
+    P.ys.forEach((Y, i) => {
+      const y = Y + 110, top = Y + 66, bot = Y + 154;
+      s += wire(127, y - 8, 593, y - 8, { via: [[200, top], [520, top]], c: 'r', dash: true }) + wire(127, y + 8, 593, y + 8, { via: [[200, bot], [520, bot]] });
+      s += ng(360, top + 6) + t(360, top - 10, 'リンク A（10.0.12.0/30）', { size: 11.5, anchor: 'middle' }) + t(360, bot + 22, 'リンク B（10.0.21.0/30）', { size: 11.5, anchor: 'middle' });
+      if (i) s += side(230, bot, 490, bot, { off: -14, c: 'b' }) + t(360, bot - 26, 'BGP（TCP 179）は OSPF がリンク B に切り替えて届く', { size: 11.5, anchor: 'middle', fill: C.blue });
+      else s += t(360, y + 4, '10.0.12.2 への経路がなくなり、BGP の相手に届かない', { size: 11.5, anchor: 'middle', fill: C.red });
+      s += rtr(100, y, 'R1', 'lo0 10.255.0.1') + rtr(620, y, 'R2', 'lo0 10.255.0.2');
+      s += t(40, Y + 210, i ? 'セッションは切れず、受けた経路もそのまま。両方のループバックに OSPF で届くことが前提。' : 'リンク B が使えるのに、保持時間（既定 180 秒）が過ぎるとセッションが切れ、受けた経路が消える。', { size: 12, fill: i ? C.ink : C.red });
+    });
+    return svg(720, P.ys[1] + H + 8, s, 'リンク A が切れたとき');
+  })();
+
+  // 使用例: 2 つの ISP とつなぐ境界ルータ
+  const useBgp = (() => {
+    const B1 = [200, 180], B2 = [520, 180];
+    let s = zone(60, 130, 560, 110, 'AS 65001（自社）', 'k');
+    s += dev(200, 50, 'cloud', 'ISP-A（AS 64500）') + dev(520, 50, 'cloud', 'ISP-B（AS 64510）');
+    s += wire(200, 90, 200, B1[1] - 17) + wire(520, 90, 520, B2[1] - 17) + wire(B1[0] + 30, B1[1], B2[0] - 30, B2[1], { dash: true });
+    s += t(208, 118, 'eBGP 203.0.113.1', { size: 11 }) + t(528, 118, 'eBGP 192.0.2.1', { size: 11 }) + t(360, 172, 'iBGP（Loopback0 どうし）', { size: 11, anchor: 'middle' });
+    s += rtr(B1[0], B1[1], 'BR1', 'lo0 10.255.255.11') + rtr(B2[0], B2[1], 'BR2', 'lo0 10.255.255.12');
+    s += term(20, 262, 680, ['BR1# show ip bgp summary', 'Neighbor        V    AS MsgRcvd MsgSent  Up/Down  State/PfxRcd', '10.255.255.12   4 65001     812     815  12:03:41             1', '203.0.113.1     4 64500     820     811  12:04:02             1',
+      'BR1# show ip bgp neighbors 203.0.113.1 advertised-routes', '     Network          Next Hop            Metric LocPrf Weight Path', ' *>  198.51.100.0     0.0.0.0                  0         32768 i'], { size: 11 });
+    s += t(20, 424, ['State/PfxRcd が数字なら Established で、その数が受け取った経路の数（ISP-A からはデフォルトルートだけ）。', 'ISP-A に出しているのは自社の 198.51.100.0/24 だけ。'], { size: 12, lh: 19 });
+    return svg(720, 462, s, 'BR1・BR2 と 2 つの ISP');
+  })();
+
+  { const S = L('rt-bgp-peer');
+    S.lead = 'BGP は、AS（組織ごとのネットワーク）の間で経路を交換するルーティングプロトコルです（RFC 4271）。TCP 179 で相手と 1 対 1 につなぎ、宛先のプレフィックスと、通ってきた AS の並び（AS_PATH）などの属性を UPDATE で渡します。'
+      + '<ul class="lead-pts"><li>ISP やクラウドとの接続、複数の ISP を使うマルチホームで使います。相手の AS の中のリンクは見えません。</li><li>受け取る経路・出す経路を相手ごとにフィルタや属性で決められます。</li><li>AS をまたぐ eBGP と、AS の中で外部の経路を配る iBGP があります。iBGP はループバックどうしで張り、NEXT_HOP に届くことが必要です。</li><li>iBGP で受けた経路はほかの iBGP の相手に送らないので、フルメッシュかルートリフレクタにします。</li><li>状態が Active なら、相手と TCP でつながっていません。</li></ul>'; }
+  NW.addLearnIntro({ 'rt-bgp-peer': [{ h: 'BGP とは', fig: bgpWhat, body: {
+    need: 'OSPF で他の組織とつなぐと、相手の社内のリンクの変化でも自社のルータが計算し直し、受け取る経路を選ぶこともできません。',
+    what: 'BGP は AS の間で、宛先のプレフィックスと AS_PATH などの属性だけを、TCP 179 の 1 対 1 のセッションで渡します。各 AS は受け取る経路・出す経路をフィルタと属性で決めます。',
+    result: '相手の AS の中の変化は、経路の追加・削除としてだけ届きます。AS_PATH に自分の AS が入っている経路は受け取らないので、AS の間でループしません。',
+    check: '<code>show ip bgp summary</code> で相手ごとの状態と受け取った経路の数、<code>show ip bgp</code> で受け取った経路と AS_PATH（Path 列）を見ます。',
+  } }] });
+  append('rt-bgp-peer', 'eBGP と iBGP', [{ fig: ebgpIbgp, memo: 'rt-bgp-peer:2', body: {
+    need: 'eBGP と iBGP では、経路を渡すときに書き換える属性と、セッションの張り方が違います。',
+    what: 'eBGP は AS_PATH の先頭に自分の AS を足し、NEXT_HOP を自分の IF のアドレスに変えます。既定の TTL は 1 なので直結の相手と張ります。iBGP は AS_PATH も NEXT_HOP も変えず、TTL 255 で直結でない相手とも張れます。',
+    result: 'iBGP で受けた経路の NEXT_HOP は ISP 側の IP のままなので、AS の中のルータがそこに届かないと経路を使えません（next-hop-self の節）。',
+    check: '<code>show ip bgp 192.0.2.0</code> の AS_PATH の行と「from」「Next Hop」、<code>show ip bgp neighbors</code> の「External link」/「Internal link」の行を見ます。',
+  } }]);
+  append('rt-bgp-peer', 'ピアの状態', [{ fig: bgpSeq, memo: 'rt-bgp-peer:1', body: {
+    need: '状態の名前だけでは、Active で止まっているときに何が届いていないのかが分かりません。',
+    what: 'BGP は先に TCP 179 の接続を作り、OPEN で AS 番号・保持時間・ルータ ID を交換し、KEEPALIVE を受けると Established になります。TCP がつながらないと Connect と Active を繰り返します。',
+    result: 'Active は TCP の接続ができていない状態です（相手の IP に届かない、ACL で 179 が廃棄、送信元 IP が相手の neighbor の設定と違う）。OPEN の値が違うと NOTIFICATION を送って Idle に戻ります。',
+    check: '<code>show ip bgp summary</code> の State/PfxRcd 列、<code>show ip bgp neighbors 10.0.0.2</code> の「BGP state =」と「Last reset」の行を見ます。',
+  } }]);
+  append('rt-bgp-peer', 'update-source', [{ fig: updFail, memo: 'rt-bgp-peer:5', body: {
+    need: '2 台の間にリンクが 2 本あるとき、相手の物理 IF の IP で iBGP を張ると、そのリンクが切れただけでセッションが切れます。',
+    what: 'ループバックはリンクが切れても down しません。ループバックどうしで張り、送信元も update-source Loopback0 でループバックにすると、OSPF が残ったリンクに経路を切り替えます。',
+    result: 'リンクが 1 本切れても BGP のセッションと受けた経路はそのままです。物理 IF の IP で張ると、保持時間が過ぎた時点で経路がすべて消えます。',
+    check: '<code>show ip bgp neighbors 10.255.0.2</code> の「Local host:」（送信元の IP）と「Up for」、<code>show ip bgp summary</code> の Up/Down 列を見ます。',
+  } }]);
+  append('rt-bgp-peer', 'next-hop-self', [{ fig: nhsCmp, memo: 'rt-bgp-peer:3', body: {
+    need: 'R2 が iBGP で受けた経路の NEXT_HOP は ISP-R の 203.0.113.1 のままです。ISP とのリンクを OSPF に入れていないと、R2 はそこに届きません。',
+    what: 'R1 で R2 に対して next-hop-self を設定すると、R1 は NEXT_HOP を自分のループバック（10.255.0.1）に書き換えて渡します。',
+    result: 'NEXT_HOP に届かない経路はベストにならず（&gt; が付かない）、経路表に入りません。next-hop-self を付けると *&gt;i になり、経路表に B の行が入ります。',
+    check: 'R2 で <code>show ip bgp</code> の行頭の記号（*&gt;i か * i）と Next Hop 列、<code>show ip route 192.0.2.0</code> を見ます。',
+  } }]);
+  after('rt-bgp-peer', 'next-hop-self', { h: 'iBGP のスプリットホライズン', fig: splitH, memo: 'rt-bgp-peer:4', body: {
+    need: 'iBGP は AS_PATH を変えないので、AS の中でループしても AS_PATH で検出できません。',
+    what: 'そのため iBGP で受けた経路は、ほかの iBGP の相手に送りません。全ルータに配るには、全ルータどうしで iBGP を張る（フルメッシュ）か、ルートリフレクタ（RR）を置いて RR が経路を反射します。',
+    result: 'iBGP を一部だけで張ると、経路が届かないルータが出ます。RR にすると、ルータが増えてもセッションは RR とクライアントの間だけで済みます。',
+    check: 'R3 で <code>show ip bgp</code> に経路があるか、RR で <code>show ip bgp neighbors 10.255.0.3</code> の「Route-Reflector Client」の行を見ます。',
+  }, cfg: [['設定例: R2 を RR にする', ['router bgp 65001', ' neighbor 10.255.0.1 route-reflector-client', ' neighbor 10.255.0.3 route-reflector-client']]] });
+  after('rt-bgp-peer', 'iBGP のスプリットホライズン', { h: '使用例: 2 つの ISP とつなぐ境界ルータ', fig: useBgp, memo: 'rt-bgp-peer:6', body: {
+    need: '本社のインターネットの出口を 2 台のルータと 2 つの ISP にして、どちらかが止まっても通信できるようにします。',
+    what: 'BR1 は ISP-A、BR2 は ISP-B と eBGP を張り、BR1 と BR2 はループバックどうしで iBGP を張ります。ISP にはプレフィックスリストで自社のアドレスだけを出し、ISP からはデフォルトルートだけを受けます。',
+    result: 'BR1 が受けたデフォルトルートは、NEXT_HOP を BR1 にして BR2 に渡ります。自社の 198.51.100.0/24 は両方の ISP から広告されます。',
+    check: 'BR1 で <code>show ip bgp summary</code> の State/PfxRcd 列、<code>show ip bgp neighbors 203.0.113.1 advertised-routes</code> を見ます。',
+  }, cfg: [['設定例: BR1', ['router bgp 65001', ' neighbor 203.0.113.1 remote-as 64500', ' neighbor 10.255.255.12 remote-as 65001', ' neighbor 10.255.255.12 update-source Loopback0', ' neighbor 10.255.255.12 next-hop-self', ' address-family ipv4', '  network 198.51.100.0 mask 255.255.255.0', '  neighbor 203.0.113.1 prefix-list OWN-ONLY out', '  neighbor 203.0.113.1 prefix-list DEFAULT-ONLY in']]] });
 })();
