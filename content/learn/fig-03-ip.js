@@ -4,14 +4,7 @@
   const { svg, t, box, wire, arrow, side, dev, pkt, table, term, panels, zone, ok, ng, num, C } = NW.K;
   const L = id => NW.learn[id];
   const sec = (id, h) => L(id).secs.find(x => x.h === h);
-  // 既存の節に、メモの項目番号を付ける
-  const tag = (id, h, m) => { const s = sec(id, h); if (s) s.memo = m; else console.warn('節が見つかりません:', id, h); };
-  // 既存の節の後ろに図の組を足す
-  const append = (id, h, parts) => { const s = sec(id, h); if (!s) return console.warn('節が見つかりません:', id, h);
-    const own = s.fig || s.body || s.cfg ? [{ fig: s.fig, body: s.body, cfg: s.cfg, memo: s.memo }] : [];
-    parts.forEach((q, i) => { q.body = NW.body4(q.body, `${id} ${h} / 追加 ${i + 1}`); });
-    s.parts = own.concat(s.parts || [], parts); delete s.fig; delete s.body; delete s.cfg; delete s.memo; };
-  const after = (id, h, s) => { const a = L(id).secs, i = a.findIndex(x => x.h === h); if (s.body !== undefined || s.fig) s.body = NW.body4(s.body, `${id} ${s.h}`); (s.parts || []).forEach((q, k) => { q.body = NW.body4(q.body, `${id} ${s.h} / 図 ${k + 1}`); }); a.splice(i < 0 ? a.length : i + 1, 0, s); };
+  const tag = NW.memoTag, append = NW.addPartsAfter, after = NW.addSecAfter;
   // 8 ビットの箱。hl = 色を付ける桁の数（先頭から）、c = 色
   const bits8 = (x, y, b, hl, c = 'b') => b.split('').map((d, i) => box(x + i * 26, y, 24, 26, d, { c: i < hl ? c : 'w', size: 13, bold: true, r: 3 })).join('');
 
