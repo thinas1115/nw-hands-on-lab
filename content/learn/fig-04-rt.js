@@ -1,7 +1,7 @@
 // ルーティングの図: docs/research/rt/*.md の「図にする動作」を 1 項目 1 枚で図にする
 // 図の組や節の memo: '<スキルID>:<番号>' は、メモのどの項目の図かを示す（tools/memo_figs.js で突き合わせる）
 (function () {
-  const { svg, t, box, wire, arrow, side, dev, table, term, panels, flowV, ok, ng, num, seq, C } = NW.K;
+  const { svg, t, box, wire, arrow, side, dev, table, term, panels, flowV, ok, ng, num, seq, zone, note, C } = NW.K;
   const L = id => NW.learn[id];
   const tag = NW.memoTag, append = NW.addPartsAfter, after = NW.addSecAfter;
   const rtr = (x, y, name, sub) => dev(x, y, 'router', name, { sub });
@@ -295,4 +295,207 @@
     result: 'WAN ルータは DR・BDR と Full、WAN ルータどうしは 2-Way になります。端末の VLAN のサブネットは広告されますが、その VLAN に OSPF の Hello は出ません。',
     check: 'WAN1 で <code>show ip ospf neighbor</code> を実行し、FULL/DR・FULL/BDR・2WAY/DROTHER を見ます。',
   }, cfg: [['設定例: CORE1', ['router ospf 1', ' router-id 10.255.255.1', ' passive-interface default', ' no passive-interface Vlan100', ' network 10.0.0.0 0.255.255.255 area 0', 'interface Vlan100', ' ip ospf priority 200']]] });
+  // ================================================================ rt-ospf-design
+  // エリアとは: 分けないとき・分けたときの SPF の範囲
+  const areaWhy = (() => {
+    const H = 300, P = panels(2, { dir: 'v', arrow: false, h: H, heads: ['① 全部エリア 0: 拠点 1 の回線が切れたとき', '② エリアを 3 つに分けたとき: 同じ回線が切れたとき'] });
+    let s = P.s;
+    P.ys.forEach((Y, i) => {
+      const c1 = 230, c2 = 490, cy = Y + 86, by = Y + 196, B = [110, 270, 450, 610];
+      if (i === 0) s += zone(40, Y + 40, 640, 196, 'LSA が届き、SPF を計算し直す範囲（全ルータ）', 'a');
+      else s += zone(150, Y + 40, 420, 91, 'エリア 0', 'k') + zone(40, Y + 150, 300, 86, 'エリア 1', 'a') + zone(380, Y + 150, 300, 86, 'エリア 2', 'k');
+      s += wire(c1 + 30, cy, c2 - 30, cy);
+      s += wire(c1 - 15, cy + 38, B[0] + 15, by - 16, { c: 'r', dash: true }) + ng(c1 - 15 - 0.3 * (c1 - B[0] - 30), cy + 38 + 0.3 * (by - 16 - cy - 38) + 6);
+      s += wire(c1 + 15, cy + 38, B[1] - 8, by - 17) + wire(c2 - 15, cy + 38, B[2] + 8, by - 17) + wire(c2 + 15, cy + 38, B[3] - 15, by - 16);
+      s += rtr(c1, cy, i ? 'CORE1（ABR）' : 'CORE1') + rtr(c2, cy, i ? 'CORE2（ABR）' : 'CORE2');
+      B.forEach((x, k) => { s += rtr(x, by, '拠点' + (k + 1)); });
+      s += t(40, Y + 258, i ? ['SPF を計算し直すのはエリア 1（黄色の範囲）のルータだけ。エリア 0・2 には、ABR が作る', 'Type 3（エリア間の経路）の変化だけが届く。ABR で集約していれば、エリア 0・2 の経路表は変わらない。'] : ['拠点 1 の回線の LSA（Type 1）が全ルータに届き、全ルータが SPF を計算し直す。', 'ルータが 100 台なら 100 台とも計算し、LSDB も全ルータが全リンク分を持つ。'], { size: 12, lh: 19 });
+    });
+    return svg(720, P.ys[1] + H + 8, s, 'エリアに分けたときの SPF の範囲');
+  })();
+
+  // ABR と ASBR の位置
+  const abrAsbr = (() => {
+    let s = zone(20, 80, 200, 120, 'エリア 1', 'k') + zone(285, 80, 150, 120, 'エリア 0', 'k') + zone(500, 80, 200, 120, 'エリア 2', 'k');
+    const y = 150;
+    s += dev(360, 36, 'cloud', 'ISP（BGP）');
+    s += wire(110, y, 220, y) + wire(280, y, 330, y) + wire(390, y, 440, y) + wire(500, y, 610, y) + wire(360, y - 17, 360, 62);
+    s += rtr(110, y, 'R1') + rtr(250, y, '') + rtr(360, y, '') + rtr(470, y, '') + rtr(610, y, 'R2');
+    s += t(250, 222, 'ABR1', { size: 12, anchor: 'middle', bold: true }) + t(470, 222, 'ABR2', { size: 12, anchor: 'middle', bold: true }) + t(392, 127, 'ASBR', { size: 12, bold: true });
+    s += note(20, 240, 680, ['ABR: 2 つ以上のエリアに IF を持つルータ。エリアの経路を Type 3 にして隣のエリアへ出す。', 'ASBR: OSPF の外の経路（BGP・スタティック・接続先の別プロトコル）を再配布するルータ。', '　　　Type 5 で全エリアへ出す（stub・NSSA のエリアには入らない）。', 'エリア 1・2 どうしの通信も、必ずエリア 0 を通る。']);
+    return svg(720, 340, s, 'ABR と ASBR の位置');
+  })();
+
+  // LSA の種類と届く範囲
+  const lsaScope = (() => {
+    let s = zone(20, 80, 195, 100, 'エリア 1（標準）', 'k') + zone(285, 80, 150, 100, 'エリア 0', 'k') + zone(505, 80, 195, 100, 'エリア 2（stub）', 'k');
+    const y = 135;
+    s += dev(360, 36, 'cloud', 'ISP');
+    s += wire(110, y, 220, y) + wire(280, y, 330, y) + wire(390, y, 440, y) + wire(500, y, 610, y);
+    s += rtr(110, y, 'R1') + rtr(250, y, '') + rtr(360, y, '') + rtr(470, y, '') + rtr(610, y, 'R2') + wire(360, y - 17, 360, 62);
+    s += t(250, 205, 'ABR1', { size: 12, anchor: 'middle', bold: true }) + t(470, 205, 'ABR2', { size: 12, anchor: 'middle', bold: true }) + t(392, 112, 'ASBR', { size: 12, bold: true });
+    const row = (ry, head, bars) => t(20, ry - 8, head, { size: 12, bold: true }) + bars.map(([x1, x2, l, c]) => box(x1, ry, x2 - x1, 28, l, { c: c || 'b', size: 11.5 })).join('');
+    s += row(250, 'エリア 1 のルータとリンクの情報', [[20, 215, 'Type 1・2（エリア 1 の中だけ）']]);
+    s += row(312, 'エリア 1 の経路を、ほかのエリアへ', [[250, 435, 'Type 3（ABR1 が作る）'], [470, 700, 'Type 3（ABR2 が作り直す）']]);
+    s += row(374, 'ASBR がどこにあるか', [[20, 250, 'Type 4（ABR1 が作る）']]);
+    s += row(436, 'ISP の経路（ASBR が再配布）', [[20, 435, 'Type 5（ASBR が作り、エリア 0・1 へ）']]) + ng(476, 456) + t(495, 455, 'stub のエリア 2 には入らない', { size: 11.5, fill: C.red });
+    s += t(20, 500, ['エリア 2 には Type 5 の代わりに、ABR2 が作る Type 3 のデフォルトルート（0.0.0.0/0）が入る。', 'ASBR はエリア 0 にあるので、エリア 0 のルータは Type 1 から位置が分かる。エリア 1 には ABR1 が Type 4 で知らせる。'], { size: 12, lh: 19 });
+    return svg(720, 530, s, 'LSA を作るルータと届く範囲');
+  })();
+
+  // エリアの種類ごとに入る LSA
+  const areaTypes = (() => {
+    const list = [
+      ['① 標準エリア（設定なし）', [1, 1, 1], '自動では入らない', null],
+      ['② stub（area 1 stub）', [1, 0, 0], 'ABR が Type 3 で入れる', null],
+      ['③ totally stubby（ABR で area 1 stub no-summary）', [0, 0, 0], 'ABR が Type 3 で入れる', null],
+      ['④ NSSA（area 1 nssa）', [1, 0, 0], '自動では入らない', 'Type 7'],
+      ['⑤ totally NSSA（ABR で area 1 nssa no-summary）', [0, 0, 0], 'ABR が Type 3 で入れる', 'Type 7'],
+    ];
+    const names = ['Type 3（他エリアの経路）', 'Type 4（ASBR の位置）', 'Type 5（外部の経路）'];
+    let s = '', Y = 0;
+    list.forEach(([head, pass, def, t7]) => {
+      const H = t7 ? 208 : 174, P = panels(1, { y: Y, h: H, heads: [head] });
+      s += P.s + t(40, Y + 48, 'エリア 0 にある LSA', { size: 11.5, fill: C.sub }) + t(380, Y + 48, 'エリア 1 に入る LSA', { size: 11.5, fill: C.sub });
+      s += `<rect x="282" y="${Y + 40}" width="22" height="${H - 52}" rx="4" fill="${C.grayL}" stroke="${C.line}"/>` + t(293, Y + H - 2, 'ABR', { size: 11, anchor: 'middle', bold: true, fill: C.sub });
+      names.forEach((n, k) => {
+        const ry = Y + 58 + k * 30;
+        s += box(40, ry, 200, 24, n, { c: 'w', size: 11.5 });
+        s += pass[k] ? arrow(244, ry + 12, 376, ry + 12, { c: 'b' }) + box(380, ry, 200, 24, n, { c: 'b', size: 11.5 })
+          : arrow(244, ry + 12, 270, ry + 12, { c: 'r' }) + ng(318, ry + 18) + t(380, ry + 17, '入らない', { size: 11.5, fill: C.sub });
+      });
+      const dy = Y + 162;
+      s += t(40, dy, 'デフォルトルート', { size: 11.5, bold: true }) + t(380, dy, def, { size: 11.5, fill: def.startsWith('ABR') ? C.blue : C.sub });
+      if (t7) {
+        const ry = Y + 174;
+        s += box(380, ry, 200, 24, 'Type 7（エリア 1 の ASBR）', { c: 'b', size: 11.5 }) + arrow(376, ry + 12, 244, ry + 12, { c: 'b' }) + box(40, ry, 200, 24, 'Type 5（ABR が変換）', { c: 'w', size: 11.5 });
+      }
+      Y += H + 20;
+    });
+    return svg(720, Y, s, 'エリアの種類ごとに、エリアに入る LSA');
+  })();
+
+  // E1 と E2
+  const e1e2 = (() => {
+    const H = 330, P = panels(2, { dir: 'v', arrow: false, h: H, heads: ['① E2（既定）: 外部のメトリックだけで比べる', '② E1（metric-type 1）: 社内のコストを足して比べる'] });
+    let s = P.s;
+    P.ys.forEach((Y, i) => {
+      const r = [90, Y + 125], A = [300, Y + 75], Bp = [300, Y + 180];
+      s += wire(r[0] + 30, r[1] - 8, A[0] - 30, A[1] + 6, { c: i ? 'k' : 'b', w: i ? 1.8 : 3 }) + wire(r[0] + 30, r[1] + 8, Bp[0] - 30, Bp[1] - 6, { c: i ? 'b' : 'k', w: i ? 3 : 1.8 });
+      s += t(185, Y + 86, 'コスト 100', { size: 11.5, anchor: 'middle' }) + t(185, Y + 180, 'コスト 10', { size: 11.5, anchor: 'middle' });
+      s += wire(A[0] + 30, A[1], 396, A[1]) + wire(Bp[0] + 30, Bp[1], 396, Bp[1]);
+      s += rtr(r[0], r[1], 'R1') + rtr(A[0], A[1], 'ASBR-A') + rtr(Bp[0], Bp[1], 'ASBR-B');
+      s += dev(440, A[1], 'cloud', 'ISP-A') + dev(440, Bp[1], 'cloud', 'ISP-B');
+      s += t(500, A[1] + 4, '0.0.0.0/0 をメトリック 20 で再配布', { size: 11.5 }) + t(500, Bp[1] + 4, '0.0.0.0/0 をメトリック 30 で再配布', { size: 11.5 });
+      const L = i ? ['ASBR-A 経由: 100 + 20 = 120', 'ASBR-B 経由: 10 + 30 = 40', '40 が小さいので、ASBR-B を使う'] : ['ASBR-A 経由: 20', 'ASBR-B 経由: 30', '20 が小さいので、ASBR-A を使う'];
+      s += t(40, Y + 240, L.slice(0, 2), { size: 12, lh: 19 }) + t(40, Y + 280, L[2], { size: 12, bold: true, fill: C.blue }) + (i ? '' : t(40, Y + 300, '社内のコスト 100 と 10 は比べない', { size: 12, fill: C.sub }));
+      s += term(380, Y + 232, 300, ['R1# show ip route 0.0.0.0', i ? 'O*E1  0.0.0.0/0 [110/40]' : 'O*E2  0.0.0.0/0 [110/20]', i ? '      via 10.0.2.2, Gi0/2' : '      via 10.0.1.2, Gi0/1'], { size: 11 });
+    });
+    return svg(720, P.ys[1] + H + 8, s, 'E1 と E2 で選ぶ出口が変わる例');
+  })();
+
+  // 参照帯域 100M のままと、上げたとき
+  const costCmp = (() => {
+    const H = 290, P = panels(2, { dir: 'v', arrow: false, h: H, heads: ['① 参照帯域 100M（既定）: 10G も 1G もコスト 1', '② 参照帯域 100G（auto-cost reference-bandwidth 100000）'] });
+    let s = P.s;
+    P.ys.forEach((Y, i) => {
+      const y = Y + 110, top = Y + 66, bot = Y + 154;
+      s += wire(127, y - 8, 593, y - 8, { via: [[200, top], [520, top]] }) + wire(127, y + 8, 593, y + 8, { via: [[200, bot], [520, bot]] });
+      s += t(360, top - 8, i ? '10G　コスト 10' : '10G　コスト 1', { size: 12, anchor: 'middle', bold: true }) + t(360, bot + 20, i ? '1G　コスト 100' : '1G　コスト 1', { size: 12, anchor: 'middle', bold: true, fill: i ? C.ink : C.red });
+      s += side(230, top, 490, top, { off: 14, c: 'b' }) + (i ? '' : side(230, bot, 490, bot, { off: -14, c: 'r' }));
+      s += t(360, y + 4, i ? 'すべてのフローが 10G。1G は 10G が切れたときだけ使う' : 'フローごとに 10G と 1G に振り分けられる（ECMP）', { size: 12, anchor: 'middle', fill: i ? C.blue : C.red });
+      s += rtr(100, y, 'R1') + rtr(620, y, 'R2');
+      s += term(40, Y + 196, 640, i ? ['R1# show ip route ospf', 'O     10.2.0.0/16 [110/20] via 10.0.1.2, 00:01:10, TenGigabitEthernet0/1']
+        : ['R1# show ip route ospf', 'O     10.2.0.0/16 [110/2] via 10.0.1.2, 00:01:10, TenGigabitEthernet0/1', '                  [110/2] via 10.0.2.2, 00:01:10, GigabitEthernet0/2'], { size: 11 });
+    });
+    return svg(720, P.ys[1] + H + 8, s, '10G と 1G が並んでいるとき');
+  })();
+
+  // 集約の前後で、ほかのエリアの経路表
+  const sumRt = (() => {
+    const H = 290, P = panels(2, { dir: 'v', arrow: false, h: H, heads: ['① 集約なし: 拠点の /24 が 1 本ずつ届く', '② ABR で area 1 range 10.2.0.0 255.255.252.0'] });
+    let s = P.s;
+    P.ys.forEach((Y, i) => {
+      const y = Y + 72;
+      s += wire(130, y, 300, y) + wire(360, y, 530, y);
+      s += rtr(100, y, '拠点', '10.2.0.0/24〜10.2.3.0/24') + rtr(330, y, 'ABR') + rtr(560, y, 'CORE', 'エリア 0');
+      s += t(215, y - 10, 'エリア 1', { size: 11.5, anchor: 'middle', fill: C.sub }) + t(445, y - 10, i ? 'Type 3 × 1' : 'Type 3 × 4', { size: 11.5, anchor: 'middle', fill: C.blue });
+      if (!i) {
+        s += term(330, Y + 140, 350, ['CORE# show ip route ospf', 'O IA  10.2.0.0/24 [110/20] via 10.0.0.2', 'O IA  10.2.1.0/24 [110/20] via 10.0.0.2', 'O IA  10.2.2.0/24 [110/20] via 10.0.0.2', '!O IA  10.2.3.0/24 [110/20] via 10.0.0.2'], { size: 11 });
+        s += t(40, Y + 160, ['拠点の 10.2.3.0/24 が切れると、', 'CORE の黄色の行が消える。', 'エリア 0・2 の全ルータで', '経路表が変わる。'], { size: 12, lh: 19 });
+      } else {
+        s += term(330, Y + 140, 350, ['CORE# show ip route ospf', '!O IA  10.2.0.0/22 [110/20] via 10.0.0.2'], { size: 11 });
+        s += term(330, Y + 200, 350, ['ABR# show ip route 10.2.0.0 255.255.252.0', 'O  10.2.0.0/22 is a summary, Null0'], { size: 11 });
+        s += t(40, Y + 160, ['10.2.3.0/24 が切れても、', '範囲の中の経路が 1 本でも残っていれば', 'ABR は /22 を出し続けるので、', 'CORE の経路表は変わらない。', 'ABR には Null0 の経路が入る', '（範囲内の存在しない宛先は廃棄）。'], { size: 12, lh: 19 });
+      }
+    });
+    return svg(720, P.ys[1] + H + 8, s, '集約の前後の CORE の経路表');
+  })();
+
+  // 使用例: 本社と拠点のエリア
+  const useDes = (() => {
+    let s = zone(170, 30, 380, 104, 'エリア 0（本社）', 'k') + zone(20, 232, 280, 116, 'エリア 1（大阪: totally stubby）', 'k') + zone(420, 232, 280, 116, 'エリア 2（福岡）', 'k');
+    const C1 = [270, 90], C2 = [450, 90], OA = [150, 190], FA = [570, 190], OR = [150, 290], FR = [570, 290];
+    s += wire(C1[0] + 30, C1[1], C2[0] - 30, C2[1], { label: '10G　コスト 10', ly: -8 });
+    s += wire(C1[0] - 16, C1[1] + 38, OA[0] + 16, OA[1] - 15) + wire(C2[0] - 20, C2[1] + 38, OA[0] + 30, OA[1] - 6);
+    s += wire(C2[0] + 16, C2[1] + 38, FA[0] - 16, FA[1] - 15);
+    s += t(196, 156, '10G　コスト 10', { size: 11, anchor: 'end' }) + t(330, 190, '1G　コスト 100', { size: 11, anchor: 'middle' }) + t(528, 150, '10G　コスト 10', { size: 11 });
+    s += wire(OA[0], OA[1] + 38, OR[0], OR[1] - 17) + wire(FA[0], FA[1] + 38, FR[0], FR[1] - 17);
+    s += rtr(C1[0], C1[1], 'CORE1') + rtr(C2[0], C2[1], 'CORE2') + rtr(OA[0], OA[1], 'OSA-ABR') + rtr(FA[0], FA[1], 'FUK-ABR') + rtr(OR[0], OR[1], 'OSA-R', '10.2.1.0/24') + rtr(FR[0], FR[1], 'FUK-R', '10.4.1.0/24');
+    s += term(20, 360, 330, ['OSA-R# show ip route ospf', 'O*IA  0.0.0.0/0 [110/11] via 10.2.255.1', 'O     10.2.2.0/24 [110/20] via 10.2.255.1'], { size: 11 });
+    s += term(370, 360, 330, ['CORE1# show ip route ospf', 'O IA  10.2.0.0/16 [110/20] via 10.0.10.2', 'O IA  10.4.0.0/16 [110/30] via 10.0.0.2'], { size: 11 });
+    return svg(720, 432, s, '本社・大阪・福岡のエリア');
+  })();
+
+  { const S = L('rt-ospf-design');
+    S.lead = 'OSPF のエリアは、LSA を交換し SPF を計算する範囲を区切る単位です。エリア 0（バックボーン）を中心に、ほかのエリアは ABR でエリア 0 につなぎます。'
+      + '<ul class="lead-pts"><li>リンクの変化で SPF を計算し直すのは、そのエリアのルータだけになります。エリアの外には ABR が作る Type 3 だけが出ます。</li><li>ABR で集約すると、エリアの中の変化はエリアの外の経路表に出ません。集約できるかはアドレス計画で決まります。</li><li>stub・NSSA にすると外部経路（Type 5）を入れず、デフォルトルートで済ませられます。エリアの種類はエリア内の全ルータでそろえます。</li><li>コストは参照帯域 ÷ IF の帯域です。既定の 100M のままだと 100M 以上は全部コスト 1 なので、参照帯域を全ルータで同じ値に上げます。</li></ul>'; }
+  NW.addLearnIntro({ 'rt-ospf-design': [{ h: 'OSPF のエリアとは', fig: areaWhy, body: {
+    need: 'エリアが 1 つだと、どこかのリンクが切れたり戻ったりするたびに、LSA が全ルータに届き、全ルータが SPF を計算し直します。LSDB も全ルータが全リンク分を持ちます。',
+    what: 'エリアは LSA（Type 1・2）を交換して SPF を計算する範囲です。エリアの境界のルータ（ABR）が、エリアの経路を Type 3 にまとめて隣のエリアへ出します。',
+    result: 'リンクの変化で SPF を計算し直すのはそのエリアのルータだけになり、エリアの外には経路の変化だけが届きます。ABR で集約していれば、それも届きません。',
+    check: '<code>show ip ospf</code> の Area の欄にある「SPF algorithm executed N times」を、エリアごと・ルータごとに比べます。',
+  } }] });
+  append('rt-ospf-design', 'エリア', [{ fig: abrAsbr, memo: 'rt-ospf-design:1', body: {
+    need: 'エリアを分けると、エリアの境界のルータと、OSPF の外の経路を入れるルータで、作る LSA と役割が変わります。',
+    what: 'ABR は 2 つ以上のエリアに IF を持つルータ、ASBR は BGP やスタティックの経路を OSPF に再配布するルータです。エリア 0 以外のエリアは、必ず ABR でエリア 0 につなぎます。',
+    result: 'エリア 1 からエリア 2 への通信は、ABR1 → エリア 0 → ABR2 を通ります。ISP の経路は ASBR から Type 5 で全エリアに広がります。',
+    check: '<code>show ip ospf border-routers</code> で、ルータ ID ごとに ABR / ASBR と、どのエリアで見えているかを確認します。',
+  } }]);
+  after('rt-ospf-design', 'エリア', { h: 'LSA の種類と届く範囲', fig: lsaScope, memo: 'rt-ospf-design:2', body: {
+    need: 'どの LSA がどこまで届くかが分からないと、エリアや stub にしたときに、どのルータの LSDB と経路表が変わるのかが分かりません。',
+    what: 'Type 1（ルータ）・2（ネットワーク）はエリアの中だけ。Type 3 は ABR がエリアの経路を隣のエリアへ出すもので、次の ABR が作り直します。Type 4 は ASBR の位置、Type 5 は外部の経路で、stub 以外の全エリアに届きます。',
+    result: 'エリア 1 の中のリンクの変化は、エリア 0・2 には Type 3 の変化としてだけ届きます。stub のエリア 2 には外部経路が入らず、デフォルトルートだけが入ります。',
+    check: '<code>show ip ospf database</code> の Router Link States（Area 1）、Summary Net Link States、Type-5 AS External Link States の見出しごとに、どのエリアに何があるかを見ます。',
+  } });
+  after('rt-ospf-design', 'LSA の種類と届く範囲', { h: 'エリアの種類', fig: areaTypes, memo: 'rt-ospf-design:3', body: {
+    need: '拠点のエリアのルータは出口がエリア 0 の方向にしかないので、外部経路や他エリアの経路を 1 本ずつ持っても、使う出口は同じです。',
+    what: 'stub は Type 4・5 を入れず、ABR がデフォルトルートを入れます。totally stubby は Type 3 も入れません。NSSA は stub と同じですが、エリアの中の ASBR が Type 7 で外部経路を出せて、ABR が Type 5 に変換します。',
+    result: 'エリアの中のルータの LSDB と経路表が小さくなり、外部経路の変化でも計算し直しません。エリアの種類は Hello で確かめられるので、エリア内の全ルータで同じ設定にしないと隣接しません。',
+    check: '<code>show ip ospf</code> の Area の欄（It is a stub area / It is a NSSA area）と、<code>show ip route ospf</code> の O*IA 0.0.0.0/0 の行を見ます。',
+  }, cfg: [['設定例: totally stubby（エリア 1 の全ルータ）', ['router ospf 1', ' area 1 stub', '! ABR だけ: area 1 stub no-summary']]] });
+  after('rt-ospf-design', 'エリアの種類', { h: 'E1 と E2（外部経路のメトリック）', fig: e1e2, memo: 'rt-ospf-design:6', body: {
+    need: '同じ外部経路（デフォルトルートなど）を 2 台の ASBR が再配布すると、各ルータはどちらの ASBR を使うかを外部経路のメトリックで決めます。',
+    what: 'E2（既定）は再配布したときのメトリックだけで比べ、ASBR までの社内のコストは足しません。E1 は ASBR までのコストを足して比べます。E2 で値が同じなら、ASBR までのコストが小さい方を使います。',
+    result: 'E2 では、社内で遠回りになる ASBR を全ルータが使うことがあります。近い出口を使わせたいときは E1 にするか、再配布のメトリックを拠点ごとに変えます。',
+    check: '<code>show ip route 0.0.0.0</code> の O*E1 / O*E2 と [110/メトリック]、<code>show ip ospf database external</code> の Metric Type と Metric の行を見ます。',
+  }, cfg: [['設定例: ASBR-B で E1 として再配布', ['router ospf 1', ' default-information originate metric 30 metric-type 1']]] });
+  append('rt-ospf-design', 'コストと参照帯域', [{ fig: costCmp, memo: 'rt-ospf-design:5', body: {
+    need: '10G と 1G のリンクが同じ宛先に並んでいるとき、参照帯域が 100M のままだと、どちらもコスト 1 になります。',
+    what: 'コスト = 参照帯域 ÷ IF の帯域（1 未満は 1）です。参照帯域を 100G（100000 Mbps）にすると、10G は 10、1G は 100 になります。',
+    result: '既定のままだと ECMP で 1G にもフローが振り分けられ、1G の帯域を超えると廃棄されます。参照帯域を上げると 10G だけを使い、1G は 10G が切れたときの迂回路になります。',
+    check: '<code>show ip ospf interface brief</code> の Cost 列と、<code>show ip route ospf</code> の via の行数（2 行なら ECMP）を見ます。',
+  } }]);
+  append('rt-ospf-design', 'ABR での集約', [{ fig: sumRt, memo: 'rt-ospf-design:4', body: {
+    need: '集約しないと、拠点の /24 が 1 本切れるたびに、エリア 0・2 の全ルータの経路表から 1 行消えます。',
+    what: 'ABR に area 1 range を書くと、範囲の中のエリア 1 の経路を 1 本の Type 3 にまとめて出します。範囲の中の経路が 1 本でも残っていれば、集約経路を出し続けます。',
+    result: 'CORE の経路表は 10.2.0.0/22 の 1 行になり、拠点の /24 が切れても変わりません。ABR には Null0 への集約経路が入り、範囲の中の存在しない宛先はループせずに廃棄されます。',
+    check: 'CORE で <code>show ip route ospf</code> の O IA の行、ABR で <code>show ip route 10.2.0.0 255.255.252.0</code> の「is a summary, Null0」を見ます。',
+  } }]);
+  after('rt-ospf-design', 'ABR での集約', { h: '使用例: 本社と拠点のエリア', fig: useDes, memo: 'rt-ospf-design:7', body: {
+    need: '本社（エリア 0）に大阪・福岡の拠点をつなぎます。大阪のルータには ISP の経路や福岡の経路を持たせず、10G と 1G の 2 本では 10G を使わせます。',
+    what: '大阪をエリア 1（totally stubby）にして ABR で 10.2.0.0/16 に集約します。福岡も 10.4.0.0/16 に集約します。参照帯域は全ルータで 100G にそろえます。',
+    result: 'OSA-R の経路表はエリア 1 の経路とデフォルトルートだけになります。CORE1 には大阪・福岡が 1 本ずつ入ります。OSA-ABR は CORE1 との 10G（コスト 10）を使い、CORE2 との 1G（コスト 100）は迂回路になります。',
+    check: 'OSA-R と CORE1 で <code>show ip route ospf</code>、OSA-ABR で <code>show ip ospf interface brief</code> の Cost 列を見ます。',
+  }, cfg: [['設定例: OSA-ABR', ['router ospf 1', ' auto-cost reference-bandwidth 100000', ' area 1 stub no-summary', ' area 1 range 10.2.0.0 255.255.0.0']], ['設定例: OSA-R', ['router ospf 1', ' auto-cost reference-bandwidth 100000', ' area 1 stub']]] });
 })();
