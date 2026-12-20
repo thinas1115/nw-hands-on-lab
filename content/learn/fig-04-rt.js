@@ -1,0 +1,298 @@
+// ルーティングの図: docs/research/rt/*.md の「図にする動作」を 1 項目 1 枚で図にする
+// 図の組や節の memo: '<スキルID>:<番号>' は、メモのどの項目の図かを示す（tools/memo_figs.js で突き合わせる）
+(function () {
+  const { svg, t, box, wire, arrow, side, dev, table, term, panels, flowV, ok, ng, num, seq, C } = NW.K;
+  const L = id => NW.learn[id];
+  const tag = NW.memoTag, append = NW.addPartsAfter, after = NW.addSecAfter;
+  const rtr = (x, y, name, sub) => dev(x, y, 'router', name, { sub });
+
+  // ================================================================ rt-principle
+  // 3 段階: プロトコルの中 → AD → 最長一致
+  const stages = (() => {
+    const P = panels(3, { dir: 'v', h: 150, heads: ['① 各プロトコルの中で選ぶ（メトリック）', '② RIB に入れる経路を選ぶ（AD）', '③ 転送するときに選ぶ（最長一致）'] });
+    let s = P.s;
+    let y = P.ys[0] + 44;
+    s += box(40, y, 270, 30, 'OSPF: 10.1.1.0/24 via R2 コスト 20', { c: 'b', size: 11.5, bold: true }) + box(40, y + 40, 270, 30, 'OSPF: 10.1.1.0/24 via R3 コスト 30', { c: 'w', size: 11.5 });
+    s += box(420, y, 270, 30, 'スタティック: 10.1.1.0/24 via R4', { c: 'w', size: 11.5 }) + box(420, y + 40, 270, 30, 'BGP: 10.0.0.0/8 via R5', { c: 'w', size: 11.5 });
+    s += t(175, y + 92, 'OSPF の中では、コストの小さい R2 経由を選ぶ', { size: 11.5, anchor: 'middle' }) + t(555, y + 92, 'スタティック・BGP も、それぞれ 1 つ', { size: 11.5, anchor: 'middle' });
+    y = P.ys[1] + 44;
+    s += box(40, y, 270, 30, 'OSPF: 10.1.1.0/24 [110/20]', { c: 'w', size: 11.5 }) + box(40, y + 40, 270, 30, 'スタティック: 10.1.1.0/24 [1/0]', { c: 'b', size: 11.5, bold: true });
+    s += arrow(320, y + 35, 410, y + 35, { c: 'k' }) + term(420, y, 270, ['RIB（show ip route）', 'S  10.1.1.0/24 [1/0] via R4', 'B  10.0.0.0/8 [20/0] via R5'], { size: 11 });
+    s += t(175, y + 92, '同じ 10.1.1.0/24 なので、AD の小さいスタティックが入る', { size: 11.5, anchor: 'middle' });
+    y = P.ys[2] + 44;
+    s += box(40, y + 18, 200, 34, '宛先 10.1.1.5', { c: 'b', size: 12, bold: true }) + arrow(240, y + 35, 300, y + 35, { c: 'k' });
+    s += box(310, y, 380, 30, '10.1.1.0/24 に一致（24 bit）→ これを使う', { c: 'b', size: 11.5, bold: true }) + box(310, y + 40, 380, 30, '10.0.0.0/8 にも一致（8 bit）→ 使わない', { c: 'w', size: 11.5 });
+    s += t(360, y + 92, 'この段階では AD もメトリックも見ない。一致する中で最も長いプレフィックスを使う', { size: 11.5, anchor: 'middle' });
+    return svg(720, P.ys[2] + P.h + 8, s, '1 つの宛先で追う 3 つの段階');
+  })();
+
+  // AD: 同じプレフィックスを 2 つの情報源から知ったとき
+  const adPick = (() => {
+    const P = panels(2, { dir: 'v', arrow: false, h: 160, heads: ['① 10.2.0.0/16 を OSPF（AD 110）とスタティック（AD 1）の両方で知っている', '② スタティックを消すと、OSPF の経路が RIB に入る'] });
+    let s = P.s;
+    [0, 1].forEach(i => {
+      const y = P.ys[i] + 46;
+      s += box(40, y, 250, 30, 'OSPF 10.2.0.0/16 [110/20]', { c: i ? 'b' : 'w', size: 11.5, bold: !!i }) + box(40, y + 42, 250, 30, i ? '（スタティックは削除済み）' : 'スタティック 10.2.0.0/16 [1/0]', { c: i ? 'w' : 'b', size: 11.5, bold: !i });
+      s += arrow(300, y + 36, 380, y + 36, { c: 'k' }) + term(390, y + 4, 300, ['R1# show ip route 10.2.0.0', i ? 'O  10.2.0.0/16 [110/20] via 10.0.12.2' : 'S  10.2.0.0/16 [1/0] via 10.0.13.3'], { size: 11 });
+      s += t(40, P.ys[i] + P.h - 12, i ? 'OSPF の経路は LSDB に残っていたので、すぐ RIB に入る' : 'OSPF の経路は show ip route に出ない（show ip ospf database には残る）', { size: 11.5, fill: C.sub });
+    });
+    return svg(720, P.ys[1] + P.h + 8, s, '同じプレフィックスを 2 つの方法で知ったとき');
+  })();
+
+  // 再帰検索: BGP のネクストホップ → IGP の経路 → 出力 IF
+  const recur = (() => {
+    let s = '';
+    s += rtr(90, 70, 'R1', '') + rtr(330, 70, 'R2', '') + rtr(570, 70, 'R3', 'Lo0: 10.255.255.3') + dev(680, 70, 'cloud', '');
+    s += wire(120, 70, 300, 70, { w: 2 }) + wire(360, 70, 540, 70, { w: 2 }) + wire(600, 70, 636, 70, { w: 2 });
+    s += t(210, 60, 'Gi0/1', { size: 11, anchor: 'middle', fill: C.sub }) + t(680, 112, 'ISP', { size: 11, anchor: 'middle', fill: C.sub });
+    s += flowV([['宛先 198.51.100.7', 'b'], ['BGP の経路', 'k'], ['ネクストホップを引き直す', 'k'], ['出力 IF が決まる', 'b']], [
+      [0, 0, 'R1 が転送するパケット'],
+      [1, 1, 'B 198.51.100.0/24 via 10.255.255.3（iBGP。R3 のループバック）。出力 IF は書かれていない'],
+      [2, 2, '10.255.255.3 を RIB で引く → O 10.255.255.3/32 via 10.0.12.2, Gi0/1（OSPF）'],
+      [3, 3, 'Gi0/1 から 10.0.12.2（R2）の MAC 宛に送る（CEF はこの結果を FIB に入れておく）'],
+    ], { y: 150, bw: 180, gap: 64, nw: 460 });
+    return svg(720, 150 + 4 * 64 + 10, s, 'ネクストホップの再帰検索');
+  })();
+
+  // 往路と復路が別の経路
+  const asym = (() => {
+    let s = '';
+    s += dev(70, 150, 'pc', 'PC-A', { sub: '10.1.1.10' }) + rtr(210, 150, 'R1', '') + rtr(400, 60, 'R2', '') + dev(400, 240, 'fw', 'FW') + rtr(590, 150, 'R4', '') + dev(680, 150, 'server', 'SV', { sub: '10.2.2.20' });
+    s += wire(94, 150, 180, 150) + wire(236, 138, 374, 72) + wire(236, 162, 372, 228) + wire(426, 72, 564, 138) + wire(428, 228, 564, 162) + wire(620, 150, 662, 150);
+    s += side(236, 138, 374, 72, { off: -14, c: 'b' }) + side(426, 72, 564, 138, { off: -14, c: 'b' }) + t(400, 22, '往路: R1 の経路表で R2 経由', { size: 11.5, anchor: 'middle', fill: C.blue });
+    s += side(564, 162, 428, 228, { off: -14, c: 'r', ng: true, trim: [10, 30] }) + t(560, 236, '復路: R4 の経路表で FW 経由', { size: 11.5, fill: C.red });
+    s += t(400, 300, 'FW は往路のセッションを見ていないので、戻りのパケットを廃棄する', { size: 11.5, anchor: 'middle', fill: C.red });
+    return svg(720, 316, s, '往路と復路が別の経路を通るとき');
+  })();
+
+  // 使用例: 拠点ルータの経路表と、宛先ごとの出口
+  const usePrin = (() => {
+    let s = '';
+    s += term(20, 10, 680, ['R1# show ip route', 'S*    0.0.0.0/0 [1/0] via 203.0.113.1', 'O     10.0.0.0/16 [110/20] via 10.255.1.1, GigabitEthernet0/1', 'O     10.0.5.0/24 [110/30] via 10.255.1.1, GigabitEthernet0/1'], { size: 11.5 });
+    s += rtr(330, 210, 'R1', '拠点ルータ') + dev(610, 150, 'cloud', '') + t(610, 196, '閉域網（本社）', { size: 11.5, anchor: 'middle' }) + dev(610, 290, 'cloud', '') + t(610, 336, 'インターネット', { size: 11.5, anchor: 'middle' });
+    s += wire(360, 200, 566, 156, { w: 2 }) + wire(360, 222, 566, 286, { w: 2 }) + t(470, 164, 'Gi0/1', { size: 11, fill: C.sub }) + t(470, 280, 'Gi0/0', { size: 11, fill: C.sub });
+    [[130, '10.0.5.10', ['10.0.5.0/24（最長一致）', '→ Gi0/1 閉域網']], [200, '10.0.8.10', ['10.0.0.0/16', '→ Gi0/1 閉域網']], [270, '8.8.8.8', ['0.0.0.0/0', '→ Gi0/0 インターネット']]].forEach(([y, d, r]) => { s += box(20, y - 16, 120, 30, d, { c: 'b', size: 11.5, bold: true }) + t(150, y - 3, r, { size: 11 }); });
+    return svg(720, 350, s, '拠点ルータの経路表と宛先ごとの出口');
+  })();
+
+  { const S = L('rt-principle');
+    S.lead = 'ルーティングは、ルータが受け取ったパケットの宛先 IP アドレスを経路表と照合し、次に渡す相手（ネクストホップ）と出力 IF を決める処理です。'
+      + '<ul class="lead-pts"><li>宛先に一致する経路のうち、最も細かい（プレフィックス長が長い）経路を使います（最長一致）。宛先しか見ないので、送信元で出口を変えるには PBR が必要です。</li><li>同じプレフィックスを複数の方法で知ったときは、AD の小さいものだけを経路表に入れます。AD はそのルータの中だけの値です。</li><li>同じ情報源・同じメトリックの経路が複数あれば、ECMP で同時に使います（1 つのフローは 1 本）。</li><li>往路と復路は、それぞれのルータの経路表で別々に決まります。</li></ul>'; }
+  NW.addLearnIntro({ 'rt-principle': [{ h: 'ルーティングとは', fig: stages, memo: 'rt-principle:1', body: {
+    need: '同じ宛先への経路を、OSPF・スタティック・BGP など複数の方法で知っていることがあります。どの経路で転送されるかが分からないと、「スタティックを入れたのに効かない」「OSPF の経路が表に出ない」の原因が分かりません。',
+    what: '経路の選択は 3 段階で、それぞれ別の場面で行われます。① 各プロトコルの中でメトリックで選ぶ、② RIB に入れるときに AD で選ぶ、③ 転送するときに最長一致で選ぶ。',
+    result: '③ では AD もメトリックも見ないので、AD の大きい経路でもプレフィックスが長ければ使われます（10.1.1.0/24 の OSPF は、10.0.0.0/8 のスタティックより優先）。',
+    check: '<code>show ip route 10.1.1.5</code> で、その宛先に使う経路（Routing entry for、Known via、distance、metric）を見ます。<code>show ip cef 10.1.1.5</code> で実際の転送先を見ます。',
+  } }] });
+  tag('rt-principle', '最長一致', 'rt-principle:2');
+  append('rt-principle', 'AD（アドミニストレーティブディスタンス）', [{ fig: adPick, memo: 'rt-principle:3', body: {
+    need: '移行作業などで、同じプレフィックスを OSPF とスタティックの両方で知る状態が起きます。',
+    what: 'RIB に入れるときに、同じプレフィックス・同じ長さの経路が複数あれば、AD の小さいもの 1 つだけを入れます。',
+    result: 'スタティック（AD 1）が入っている間、OSPF の経路は show ip route に出ません。スタティックを消すと、LSDB に残っていた OSPF の経路がすぐに RIB に入ります。',
+    check: '<code>show ip route 10.2.0.0</code> の Known via で、どの情報源の経路が入っているかを見ます。OSPF 側にあるかは <code>show ip ospf database</code> で見ます。',
+  } }]);
+  after('rt-principle', '経路表の読み方', { h: 'ネクストホップの再帰検索', fig: recur, memo: 'rt-principle:4', body: {
+    need: 'BGP の経路や、ネクストホップだけを指定したスタティックには、出力 IF が書かれていません。そのままでは、どの IF から出すかが決まりません。',
+    what: 'ルータは、ネクストホップのアドレスをもう一度 RIB で引き、そのアドレスへの経路の出力 IF を使います（再帰検索）。CEF はこの結果を事前に FIB に入れておきます。',
+    result: 'ネクストホップへの経路（IGP の経路）がなくなると、BGP の経路も使えなくなります。iBGP でネクストホップが外部のアドレスのままだと、内部のルータには経路がなく使えません（next-hop-self）。',
+    check: '<code>show ip route 198.51.100.7</code> で via のアドレスを、<code>show ip route 10.255.255.3</code> でネクストホップへの経路を、<code>show ip cef 198.51.100.7</code> で最終的な出力 IF を見ます。',
+  } });
+  after('rt-principle', 'ネクストホップの再帰検索', { h: '往路と復路', fig: asym, memo: 'rt-principle:5', body: {
+    need: '行きの経路だけを確かめて、通信できると判断してしまうことがあります。',
+    what: '往路は送信側から順に各ルータの経路表で、復路は受信側から順に各ルータの経路表で、別々に決まります。',
+    result: '往路と復路が別の経路を通ると（非対称）、途中のステートフルな FW はセッションの片側しか見ないので、戻りのパケットを廃棄します。復路の経路がないと、往路が届いても通信は成立しません。',
+    check: '両方向から <code>traceroute</code> を実行し、通過するルータを比べます。FW のログで、セッションのない戻りのパケットを廃棄した記録を見ます。',
+  } });
+  after('rt-principle', '往路と復路', { h: '使用例: 拠点ルータの経路表', fig: usePrin, memo: 'rt-principle:6', body: {
+    need: '拠点ルータは、本社への閉域網（OSPF）と、インターネット回線（デフォルトルート）の 2 つの出口を持ちます。',
+    what: '閉域網の経路は OSPF で受け取り、インターネットへはスタティックのデフォルトルート（0.0.0.0/0）を入れます。',
+    result: '10.0.5.10 宛は /24、10.0.8.10 宛は /16 に一致して閉域網へ、8.8.8.8 宛はどちらにも一致しないのでデフォルトルートでインターネットへ出ます。',
+    check: '<code>show ip route 10.0.8.10</code> のように、宛先ごとに一致する経路を確かめます。',
+  } });
+
+  // ================================================================ rt-static
+  // 対向の先で障害が起きても、スタティックは消えない
+  const remote = (() => {
+    const P = panels(2, { dir: 'v', arrow: false, h: 176, heads: ['① 平常時: R1 の Gi0/1 は事業者の L2 装置につながり、その先に本社の R2', '② R2 が止まった: R1 の Gi0/1 は up のまま。スタティックは消えず、通信は止まる'], tones: ['k', 'r'] });
+    let s = P.s;
+    [0, 1].forEach(i => {
+      const y = P.ys[i] + 84;
+      s += rtr(90, y, 'R1', 'Gi0/1 up') + dev(330, y, 'switch', '事業者の L2 装置') + rtr(560, y, 'R2', '10.255.1.1');
+      s += wire(120, y, 298, y, { w: 2 }) + wire(362, y, 530, y, { w: 2, c: i ? 'r' : 'k', dash: !!i });
+      s += side(120, y, 298, y, { off: -16, c: 'b', trim: [6, 6] }) + side(362, y, 530, y, i ? { off: -16, c: 'r', trim: [6, 70], ng: true } : { off: -16, c: 'b', trim: [6, 6] });
+      s += t(40, P.ys[i] + P.h - 14, i ? 'R1 の経路表: S 10.0.0.0/16 via 10.255.1.1 は残る（IF が up で、ネクストホップも直結のサブネット）' : 'R1 の経路表: S 10.0.0.0/16 via 10.255.1.1', { size: 11.5, fill: i ? C.red : C.ink });
+    });
+    return svg(720, P.ys[1] + P.h + 8, s, '対向の先の障害とスタティック');
+  })();
+
+  // IP SLA + track で主経路を消す流れ
+  const sla = flowV([['IP SLA', 'k'], ['track 1', 'k'], ['主経路', 'r'], ['予備経路', 'g'], ['復旧', 'k']], [
+    [0, 0, 'R1 が主回線経由で本社の 10.0.0.1 に 5 秒ごとに ping。応答がないと Timeout'],
+    [1, 1, 'track 1 ip sla 1 reachability が Down に変わる（ログ %TRACK-6-STATE: 1 ip sla 1 reachability Up -> Down）'],
+    [2, 2, 'ip route 10.0.0.0 255.255.0.0 10.255.1.1 track 1 が RIB から消える'],
+    [3, 3, 'AD 250 の予備のスタティック（172.16.0.1 経由）が RIB に入る'],
+    [4, 4, 'ping が応答すると track 1 が Up に戻り、主経路が RIB に戻る'],
+  ], { bw: 130, gap: 62, nw: 520 });
+  const slaFig = svg(720, 5 * 62 + 4, sla, 'IP SLA と track で切り替わる流れ');
+
+  // 出力 IF だけを指定したスタティック
+  const ifOnly = (() => {
+    const P = panels(2, { dir: 'v', arrow: false, h: 196, heads: ['① ip route 10.2.0.0 255.255.0.0 GigabitEthernet0/1（IF だけ）', '② ip route 10.2.0.0 255.255.0.0 GigabitEthernet0/1 10.255.1.1（IF とネクストホップ）'], tones: ['r', 'g'] });
+    let s = P.s;
+    [0, 1].forEach(i => {
+      const y = P.ys[i] + 74;
+      s += rtr(90, y, 'R1', '') + rtr(400, y, 'R2', '10.255.1.1');
+      s += wire(120, y, 370, y, { w: 2 }) + side(120, y, 370, y, { off: -16, c: 'b', trim: [6, 6] });
+      s += t(245, y - 26, i ? 'ARP: 10.255.1.1 の MAC は？（1 回だけ）' : 'ARP: 10.2.0.5 の MAC は？ 10.2.0.6 は？ …', { size: 11, anchor: 'middle', fill: C.blue });
+      if (!i) s += t(245, y + 40, 'R2 は proxy ARP で自分の MAC を返す', { size: 11, anchor: 'middle', fill: C.sub });
+      s += term(470, y - 40, 220, i ? ['R1# show arp', '10.255.1.1  R2 の MAC'] : ['R1# show arp', '10.2.0.5   R2 の MAC', '10.2.0.6   R2 の MAC', '10.2.0.7   R2 の MAC …'], { size: 10.5 });
+      s += t(40, P.ys[i] + P.h - 14, i ? 'ARP はネクストホップの 1 件だけ' : '宛先ごとに ARP の項目が増える。R2 が proxy ARP を返さないと届かない', { size: 11.5, fill: i ? C.green : C.red });
+    });
+    return svg(720, P.ys[1] + P.h + 8, s, '出力 IF だけを指定したとき');
+  })();
+
+  // 使用例: 主回線と予備回線
+  const useStatic = (() => {
+    let s = '';
+    s += rtr(100, 160, 'R1（拠点）', '') + dev(360, 70, 'cloud', '') + t(360, 116, '閉域網（主）', { size: 11.5, anchor: 'middle' }) + dev(360, 250, 'cloud', '') + t(360, 296, 'インターネット VPN（予備）', { size: 11.5, anchor: 'middle' }) + dev(620, 160, 'l3', '本社コア', { sub: '10.0.0.1' });
+    s += wire(128, 150, 316, 76, { w: 2, c: 'g' }) + wire(398, 76, 590, 150, { w: 2, c: 'g' }) + wire(128, 172, 316, 256, { w: 2, dash: true }) + wire(398, 256, 590, 172, { w: 2, dash: true });
+    s += t(30, 50, ['主: AD 1、track 1', '（ネクストホップ 10.255.1.1）'], { size: 11, fill: C.green }) + t(30, 290, ['予備: AD 250', '（トンネルの対向 172.16.0.1）'], { size: 11 });
+    s += t(470, 40, 'IP SLA: 10.0.0.1 へ 5 秒ごとに ping', { size: 11, fill: C.blue });
+    return svg(720, 316, s, '主回線と予備回線のスタティック');
+  })();
+
+  { const S = L('rt-static');
+    S.lead = 'スタティックルートは、管理者が手で入れる経路です。宛先とネクストホップ（または出力 IF）を指定します。フローティングスタティックは、AD を大きくした予備の経路で、主経路が経路表から消えたときだけ使われます。'
+      + '<ul class="lead-pts"><li>ルーティングプロトコルなしで経路を決められます。経路の追加・変更は手作業です。</li><li>経路表から消えるのは、出力 IF がダウンしたときか、ネクストホップに届く経路がなくなったときだけです。対向の先の障害では消えません。</li><li>IP SLA と track、または BFD と組み合わせると、対向の先の障害でも主経路を消して予備に切り替えられます。</li><li>往路と復路の両方に経路が必要です。</li></ul>'; }
+  tag('rt-static', '戻りの経路', 'rt-static:1');
+  tag('rt-static', 'フローティングスタティック', 'rt-static:2');
+  append('rt-static', '切り替わる流れ', [{ fig: remote, memo: 'rt-static:3', body: {
+    need: '主回線と R1 の間に事業者の L2 装置がある回線では、本社側のルータや回線の先が止まっても、R1 の IF はリンクアップのままです。',
+    what: 'スタティックは、出力 IF がダウンするか、ネクストホップに届く経路がなくなったときだけ経路表から消えます。ネクストホップ 10.255.1.1 は直結のサブネットの中なので、IF が up の間は有効と判定されます。',
+    result: '主経路が残ったままなので、フローティングの予備経路は経路表に入らず、通信は止まったままになります。',
+    check: '<code>show ip route static</code> で主経路が残っているか、<code>show ip arp 10.255.1.1</code> でネクストホップの ARP が Incomplete になっていないかを見ます。',
+  } }, { fig: slaFig, memo: 'rt-static:4', body: {
+    need: '対向の先の障害でも予備に切り替えるには、主回線を通って本社まで届くかを、ルータ自身が定期的に確かめる必要があります。',
+    what: 'IP SLA で本社の機器に定期的に ping を送り、track で結果を追います。主経路に track を付けておくと、track が Down の間はその経路を RIB から消します。',
+    result: 'ping の応答がなくなると、主経路が消えて AD 250 の予備経路が RIB に入ります。応答が戻ると主経路も戻ります。',
+    check: '<code>show ip sla statistics 1</code>（Latest operation return code: OK / Timeout）、<code>show track 1</code>（Reachability is Up / Down、変化の回数）、<code>show ip route static</code> を見ます。',
+  } }]);
+  after('rt-static', '切り替わる流れ', { h: '出力 IF だけを指定したとき', fig: ifOnly, memo: 'rt-static:5', body: {
+    need: 'スタティックは、ネクストホップの代わりに出力 IF だけを指定しても設定できます。Ethernet で使うと、思わぬ動作になります。',
+    what: '出力 IF だけの経路では、範囲内の宛先がすべてその IF に直結していると扱われ、ルータは宛先ごとに ARP を出します。',
+    result: '対向ルータが proxy ARP で自分の MAC を返せば届きますが、ARP の項目が宛先の数だけ増えます。proxy ARP を返さない対向では届きません。Ethernet では IF とネクストホップの両方を書きます（Cisco 118263）。',
+    check: '<code>show ip route static</code> で経路に via（ネクストホップ）があるか、<code>show arp</code> で宛先ごとの項目が増えていないかを見ます。',
+  } });
+  after('rt-static', '出力 IF だけを指定したとき', { h: '使用例: 主回線と予備回線', fig: useStatic, memo: 'rt-static:6', body: {
+    need: '拠点ルータに主回線（閉域網）と予備回線（インターネット VPN）があり、主回線の先の障害でも予備に切り替えたい構成です。',
+    what: '主経路に track 1 を付け、IP SLA で本社コア 10.0.0.1 への ping を主回線から送ります。予備経路は AD 250 のフローティングスタティックにします。',
+    result: '平常時は主経路（AD 1）だけが RIB に入ります。ping が失敗すると track 1 が Down になり、主経路が消えて予備経路が入ります。本社側にも同じ構成で戻りの経路を入れます。',
+    check: '<code>show track 1</code> と <code>show ip route 10.0.0.0</code> で、今使っている経路を見ます。',
+  }, cfg: [['設定例: R1（拠点）', ['ip sla 1', ' icmp-echo 10.0.0.1 source-interface GigabitEthernet0/1', ' frequency 5', 'ip sla schedule 1 life forever start-time now', 'track 1 ip sla 1 reachability', 'ip route 10.0.0.0 255.255.0.0 10.255.1.1 track 1', 'ip route 10.0.0.0 255.255.0.0 172.16.0.1 250']]] });
+
+  // ================================================================ rt-ospf-adj
+  // Hello の中身が変わりながら Full まで進む
+  const adjSeq = svg(720, 34 + 13 * 34 + 14, seq([['R1（1.1.1.1）', 110], ['R2（2.2.2.2）', 470]], [
+    ['R2（2.2.2.2）', 'R1（1.1.1.1）', 'Hello（近隣リスト: なし）', 'b'],
+    ['R1（1.1.1.1）', 'R1（1.1.1.1）', 'R1 から見た R2: Init（自分の ID がまだ載っていない）', 'k'],
+    ['R1（1.1.1.1）', 'R2（2.2.2.2）', 'Hello（近隣リスト: 2.2.2.2）', 'b'],
+    ['R2（2.2.2.2）', 'R2（2.2.2.2）', 'R2: 2-Way', 'k'],
+    ['R2（2.2.2.2）', 'R1（1.1.1.1）', 'Hello（近隣リスト: 1.1.1.1）', 'b'],
+    ['R1（1.1.1.1）', 'R1（1.1.1.1）', 'R1: 2-Way（ブロードキャスト網ならここで DR/BDR を選ぶ）', 'k'],
+    ['R2（2.2.2.2）', 'R1（1.1.1.1）', 'DBD（ExStart: ID の大きい R2 が primary）', 'b'],
+    ['R1（1.1.1.1）', 'R2（2.2.2.2）', 'DBD（Exchange: 持っている LSA のヘッダ）', 'b'],
+    ['R2（2.2.2.2）', 'R1（1.1.1.1）', 'DBD（Exchange: 持っている LSA のヘッダ）', 'b'],
+    ['R1（1.1.1.1）', 'R2（2.2.2.2）', 'LSR（Loading: 足りない LSA を要求）', 'b'],
+    ['R2（2.2.2.2）', 'R1（1.1.1.1）', 'LSU（LSA の本体）', 'b'],
+    ['R1（1.1.1.1）', 'R2（2.2.2.2）', 'LSAck', 'b'],
+    ['R1（1.1.1.1）', 'R1（1.1.1.1）', 'Full（LSDB が一致）', 'g', { bold: true }],
+  ], { y: 6, gap: 34 }), 'Hello と DBD のやり取り');
+
+  // DR / BDR の選出と、LSA の流れ
+  const drFig = (() => {
+    const P = panels(2, { dir: 'v', arrow: false, h: 250, heads: ['① priority が大きい順に DR・BDR。DROTHER どうしは 2-Way のまま', '② WAN2 のリンクが変化: DR・BDR（224.0.0.6）に送り、DR が全ルータ（224.0.0.5）に送る'] });
+    let s = P.s;
+    const y0 = P.ys[0] + 20, sw = [360, y0 + 105];
+    s += dev(sw[0], sw[1], 'switch', 'VLAN 100');
+    [[120, 60, 'CORE1', 'priority 200 → DR'], [600, 60, 'CORE2', 'priority 100 → BDR'], [120, 190, 'WAN1', 'priority 1 → DROTHER'], [600, 190, 'WAN2', 'priority 1 → DROTHER']].forEach(([x, y, n, sub]) => { s += rtr(x, y0 + y - 20, n, sub) + wire(x + (x < 360 ? 30 : -30), y0 + y - 20, sw[0] + (x < 360 ? -32 : 32), sw[1]); });
+    s += t(360, y0 + 160, 'WAN1 と WAN2 は 2-Way', { size: 11, anchor: 'middle', fill: C.sub }) + t(360, y0 + 176, '（Full になるのは DR・BDR とだけ）', { size: 11, anchor: 'middle', fill: C.sub });
+    s += seq([['WAN2', 80], ['CORE1（DR）', 270], ['CORE2（BDR）', 460], ['WAN1', 640]], [
+      ['WAN2', 'CORE1（DR）', 'LSU → 224.0.0.6', 'b'],
+      ['WAN2', 'CORE2（BDR）', 'BDR も同じ LSU を受け取る', 'b'],
+      ['CORE1（DR）', 'WAN1', 'LSU → 224.0.0.5（全ルータ）', 'b'],
+      ['WAN1', 'CORE1（DR）', 'LSAck', 'b'],
+    ], { y: P.ys[1] + 44, gap: 40 });
+    return svg(720, P.ys[1] + P.h + 8, s, 'DR と BDR');
+  })();
+
+  // MTU が違うとき
+  const mtuFig = (() => {
+    let s = '';
+    s += rtr(110, 70, 'R1', 'MTU 1500') + rtr(610, 70, 'R2', 'MTU 1400') + wire(140, 70, 580, 70, { w: 2 });
+    s += side(140, 70, 580, 70, { off: -16, c: 'r', trim: [6, 80], ng: true }) + t(330, 40, 'DBD（MTU 1500）: R2 は自分の MTU より大きいので受け取らない', { size: 11, anchor: 'middle', fill: C.red });
+    s += side(580, 70, 140, 70, { off: -16, c: 'b', trim: [6, 6] }) + t(360, 110, 'DBD（MTU 1400）: R1 は受け取る', { size: 11, anchor: 'middle', fill: C.blue });
+    s += term(20, 150, 330, ['R1# show ip ospf neighbor', 'Neighbor ID  Pri  State', '2.2.2.2        1  EXCHANGE/DR'], { size: 11 }) + term(370, 150, 330, ['R2# show ip ospf neighbor', 'Neighbor ID  Pri  State', '1.1.1.1        1  EXSTART/BDR'], { size: 11 });
+    s += t(20, 250, 'MTU の大きい R1 は EXCHANGE、小さい R2 は EXSTART で止まる（Cisco 13684）。数分ごとに DOWN からやり直す', { size: 11.5, fill: C.red });
+    return svg(720, 262, s, 'MTU が違うとき');
+  })();
+
+  // Hello の値が違う / 片方向だけ届く
+  const helloMis = (() => {
+    const P = panels(2, { dir: 'v', arrow: false, h: 200, heads: ['① Hello の値が違う（例 Dead 40 と Dead 20）: どちらも Hello を破棄。ネイバーの一覧に出ない', '② R1 → R2 の Hello だけ ACL で止まる: R1 には R2 が Init で見え、R2 には何も見えない'], tones: ['r', 'r'] });
+    let s = P.s;
+    let y = P.ys[0] + 70;
+    s += rtr(110, y, 'R1', 'Hello 10 / Dead 40') + rtr(610, y, 'R2', 'Hello 5 / Dead 20') + wire(140, y, 580, y, { w: 2 });
+    s += side(140, y, 580, y, { off: -14, c: 'r', trim: [6, 50], ng: true }) + side(580, y, 140, y, { off: -14, c: 'r', trim: [6, 50], ng: true });
+    s += term(130, y + 52, 460, ['R1# debug ip ospf hello', 'OSPF-1 HELLO Gi0/1: Mismatched hello parameters from 10.0.12.2', 'OSPF-1 HELLO Gi0/1: Dead R 20 C 40, Hello R 5 C 10'], { size: 10.5 });
+    y = P.ys[1] + 70;
+    s += rtr(110, y, 'R1', '') + rtr(610, y, 'R2', '') + wire(140, y, 580, y, { w: 2 });
+    s += side(140, y, 580, y, { off: -14, c: 'r', trim: [6, 80], ng: true }) + t(330, y - 24, 'R1 の Hello（ACL で破棄）', { size: 11, anchor: 'middle', fill: C.red });
+    s += side(580, y, 140, y, { off: -14, c: 'b', trim: [6, 6] }) + t(360, y + 34, 'R2 の Hello は届く', { size: 11, anchor: 'middle', fill: C.blue });
+    s += term(130, y + 54, 460, ['R1# show ip ospf neighbor', '2.2.2.2   1   INIT/DROTHER   00:00:35   10.0.12.2   Gi0/1'], { size: 10.5 });
+    return svg(720, P.ys[1] + P.h + 8, s, 'Hello が合わないとき');
+  })();
+
+  // 使用例: 本社のコアと WAN ルータ
+  const useAdj = (() => {
+    let s = '';
+    s += dev(360, 150, 'switch', 'VLAN 100', { sub: '10.255.100.0/24' });
+    [[120, 60, 'CORE1', 'priority 200（DR）'], [600, 60, 'CORE2', 'priority 100（BDR）'], [120, 240, 'WAN1', 'priority 1'], [600, 240, 'WAN2', 'priority 1']].forEach(([x, y, n, sub]) => { s += rtr(x, y, n, sub) + wire(x + (x < 360 ? 30 : -30), y, 360 + (x < 360 ? -32 : 32), 150); });
+    s += t(360, 30, '端末の VLAN（passive）は図から省略', { size: 11, anchor: 'middle', fill: C.sub });
+    s += term(20, 310, 680, ['WAN1# show ip ospf neighbor', 'Neighbor ID     Pri   State           Dead Time   Address         Interface', '10.255.255.1    200   FULL/DR         00:00:36    10.255.100.1    Vlan100', '10.255.255.2    100   FULL/BDR        00:00:33    10.255.100.2    Vlan100', '10.255.255.4      1   2WAY/DROTHER    00:00:38    10.255.100.4    Vlan100'], { size: 11 });
+    return svg(720, 420, s, '本社のコアと WAN ルータ');
+  })();
+
+  { const S = L('rt-ospf-adj');
+    S.lead = 'OSPF は、同じエリアのルータどうしがリンクの状態（LSA）を交換して同じデータベース（LSDB）を持ち、各ルータが最短経路を計算するルーティングプロトコルです。LSDB を同期する相手との関係を隣接（Full）と呼びます。'
+      + '<ul class="lead-pts"><li>リンクの障害を LSA で全ルータに知らせ、各ルータが経路を計算し直します。検知は Hello / Dead（既定 10 / 40 秒）か IF のダウンです。</li><li>エリア・タイマ・マスク・認証・エリアの種類が両端で合わないと、Hello が破棄されて隣接しません。</li><li>Ethernet では DR・BDR を選び、DR 以外どうし（DROTHER）は 2-Way のまま（正常）です。</li><li>MTU が違うと ExStart / Exchange で止まります。</li></ul>'; }
+  append('rt-ospf-adj', '状態遷移', [{ fig: adjSeq, memo: 'rt-ospf-adj:1', body: {
+    need: '状態の名前だけでは、2 台の間で何が起きて次の状態に進むのかが分かりません。',
+    what: 'Hello の近隣リストに自分のルータ ID が載ると 2-Way、DBD で送る側を決めると ExStart、LSA のヘッダを交換すると Exchange、足りない LSA を LSR / LSU で取ると Loading、LSDB が一致すると Full です。',
+    result: '止まっている状態から、どのパケットが届いていないかが分かります（Init なら相手に自分の Hello が届いていない、ExStart / Exchange なら DBD が受け取られていない）。',
+    check: '<code>show ip ospf neighbor</code> の State 列と、<code>debug ip ospf adj</code> のログ（%OSPF-5-ADJCHG ... from LOADING to FULL）を見ます。',
+  } }]);
+  NW.addSecAfter('rt-ospf-adj', '状態遷移', { h: 'DR と BDR', fig: drFig, memo: 'rt-ospf-adj:2', body: {
+    need: 'Ethernet のように多数のルータが同じセグメントにつながると、全部のルータどうしで LSDB を同期すると LSA の交換が台数の 2 乗で増えます。',
+    what: 'セグメントごとに DR（Designated Router）と BDR を選び、各ルータは DR・BDR とだけ Full になります。選出は OSPF priority が大きい順、同じならルータ ID が大きい順です。priority 0 は DR にならず、後から priority の大きいルータが来ても DR は変わりません。',
+    result: 'リンクの変化は DR・BDR 宛（224.0.0.6）に送られ、DR がセグメントの全ルータ（224.0.0.5）に送ります。DROTHER どうしの 2-Way は正常です。',
+    check: '<code>show ip ospf interface Vlan100</code> の State（DR / BDR / DROTHER）と Designated Router の行、<code>show ip ospf neighbor</code> の FULL/DR、2WAY/DROTHER を見ます。',
+  }, cfg: [['設定例: DR にしたいルータ', ['interface Vlan100', ' ip ospf priority 200']]] });
+  append('rt-ospf-adj', 'Hello で確かめ合う項目', [{ fig: helloMis, memo: 'rt-ospf-adj:4', body: {
+    need: 'Hello の値が合わないときと、Hello が片方向しか届かないときでは、止まる状態が違います。',
+    what: 'Hello で一致が必要な値（エリア・Hello / Dead・マスク・認証・エリアの種類）が違うと、受信側はその Hello を破棄します。片方向だけ届くと、受けた側は相手を Init として記録します。',
+    result: '値が違う場合は、どちらのルータのネイバーの一覧にも出ません。片方向の場合は、受けた側にだけ INIT で出ます。',
+    check: '<code>debug ip ospf hello</code> の Mismatched hello parameters の行（R = 受け取った値、C = 自分の値）、<code>show ip ospf neighbor</code> の State を見ます。',
+  } }, { fig: mtuFig, memo: 'rt-ospf-adj:3', body: {
+    need: 'Hello の値がすべて合っていても、IF の MTU が違うと隣接が Full になりません。',
+    what: 'DBD には送信側の IF の MTU が入っていて、受信側は自分の MTU より大きい値の DBD を受け取りません（RFC 2328 10.6）。',
+    result: 'MTU の小さい側は ExStart、大きい側は Exchange で止まり、数分ごとに Down からやり直します。<code>ip ospf mtu-ignore</code> はこの確認を止めるだけで、大きいパケットが廃棄される状態は変わらないので、MTU をそろえます。',
+    check: '両方で <code>show ip ospf neighbor</code>（EXSTART / EXCHANGE）と <code>show interfaces Gi0/1</code> の MTU の行を見ます。',
+  } }]);
+  tag('rt-ospf-adj', 'passive-interface', 'rt-ospf-adj:5');
+  NW.addSecAfter('rt-ospf-adj', 'passive-interface', { h: '使用例: 本社のコアと WAN ルータ', fig: useAdj, memo: 'rt-ospf-adj:6', body: {
+    need: '本社のコアスイッチ 2 台と WAN ルータ 2 台が、同じ VLAN 100 で OSPF エリア 0 を動かします。端末の VLAN では Hello を出しません。',
+    what: 'CORE1 を priority 200、CORE2 を priority 100 にして DR・BDR を決めます。passive-interface default で全 IF を passive にし、VLAN 100 だけ no passive-interface にします。',
+    result: 'WAN ルータは DR・BDR と Full、WAN ルータどうしは 2-Way になります。端末の VLAN のサブネットは広告されますが、その VLAN に OSPF の Hello は出ません。',
+    check: 'WAN1 で <code>show ip ospf neighbor</code> を実行し、FULL/DR・FULL/BDR・2WAY/DROTHER を見ます。',
+  }, cfg: [['設定例: CORE1', ['router ospf 1', ' router-id 10.255.255.1', ' passive-interface default', ' no passive-interface Vlan100', ' network 10.0.0.0 0.255.255.255 area 0', 'interface Vlan100', ' ip ospf priority 200']]] });
+})();
