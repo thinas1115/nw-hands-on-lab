@@ -471,8 +471,7 @@
       html += `<div class="learn-area"><h2>${esc(a.name)}</h2><div class="learn-cards">${a.skills.map(sk => {
         const L = NW.learn[sk.id];
         if (!L) return `<div class="learn-card none"><div class="lc-body"><div class="lc-name">${esc(sk.name)}</div><div class="small">準備中</div></div></div>`;
-        const first = L.secs.find(x => x.fig);
-        return `<a class="learn-card" href="#/learn/${sk.id}"><div class="lc-thumb">${first ? first.fig : ''}</div><div class="lc-body"><div class="lc-name">${esc(sk.name)}</div><div class="small">${esc(L.lead.replace(/<[^>]+>/g, ''))}</div><div class="lc-n">図 ${L.secs.filter(x => x.fig).length} 枚${(() => { const T = (NW.learnTab || {})[sk.id] || {}, ks = LEARN_TABS.filter(([k]) => T[k]).map(x => x[1]); return ks.length ? ' · ' + ks.join('・') : ''; })()}</div></div></a>`;
+        return `<a class="learn-card" href="#/learn/${sk.id}"><div class="lc-body"><div class="lc-name">${esc(sk.name)}</div><div class="small">${esc(L.lead.replace(/<[^>]+>/g, '').split('。')[0])}。</div><div class="lc-n">図 ${L.secs.filter(x => x.fig).length} 枚${(() => { const T = (NW.learnTab || {})[sk.id] || {}, ks = LEARN_TABS.filter(([k]) => T[k]).map(x => x[1]); return ks.length ? ' · ' + ks.join('・') : ''; })()}</div></div></a>`;
       }).join('')}</div></div>`;
     }
     $app.innerHTML = html;
@@ -725,68 +724,37 @@
   function renderTop() {
     const total = NW.labs.length, done = NW.labs.filter(l => P.labs[l.id]?.done).length;
     const nx = nextLab(), demo = NW.labs.find(l => l.id === DEMO_LAB) || NW.labs[0];
-    const skills = learnSkills(), figN = Object.values(NW.learn || {}).reduce((n, L) => n + L.secs.filter(x => x.fig).length, 0);
+    const skills = learnSkills();
     // 役割 × レベルの課題数
     const roleKeys = Object.keys(NW.roles), rls = [1, 2, 3];
     const cnt = (r, n) => NW.labs.filter(l => l.role === r && l.rlv === n).length;
-    const learnFig = (() => { const L = NW.learn && NW.learn['l2-vlan']; const f = L && L.secs.find(x => x.fig); return f ? f.fig : ''; })();
     const topo = (window.NW_TOPOLOGIES || {})[demo.id];
     const cont = nx && done ? `<a class="tp-cont" href="#/lab/${nx.id}"><span class="tp-cont-l">続きから</span><b>${esc(nx.title)}</b><span class="small">${esc(NW.cellName(RK(nx)))}・${esc(NW.types[nx.type].label)}・完了 ${done} / ${total}</span><span class="tp-arrow">→</span></a>` : '';
     $app.innerHTML = `<div class="tp">
       ${cont}
-      <section class="tp-hero">
-        <div class="tp-copy">
-          <div class="tp-eyebrow">ネットワーク実務ハンズオン</div>
-          <h1>問い合わせを受けて、<br>機器に入って、原因を探す。</h1>
-          <p>VLAN の設定漏れから OSPF・BGP・NAT、切替試験の計画、作業手順書のレビューまで。ネットワークの現場で起きる場面を ${total} の課題にして、ブラウザの中の IOS 風 CLI で手を動かして練習します。</p>
-          <p class="small">インストールも仮想ルータも要りません。<code>index.html</code> を開けば動き、進み具合はこのブラウザに残ります。</p>
-          <div class="tp-cta">
-            <a class="tp-btn primary" href="#/lab/${(nx && done ? nx : NW.labs[0]).id}">${nx && done ? '続きの課題を開く' : '最初の課題から始める'}</a>
-            <a class="tp-btn" href="#/roadmap">課題の一覧を見る</a>
+      <section class="tp-first">
+        <h1>ネットワーク実務ハンズオン</h1>
+        <p>ネットワークの現場で起きる場面を ${total} の課題にして、ブラウザの中の IOS 風 CLI で練習します。インストールは要らず、進み具合はこのブラウザに残ります。下は最初の課題です。そのまま機器に入って調べられます。</p>
+        <h2 class="tp-lab-h">最初の課題: ${esc(demo.title)} <span class="small">${esc(NW.cellName(RK(demo)))}</span></h2>
+        <div class="tp-lab">
+          <div class="tp-lab-l">
+            <div class="tp-ticket">
+              <div class="tp-ticket-h"><span>問い合わせ</span><span class="mono">月曜 09:05 ・ 総務</span></div>
+              <div class="tp-ticket-t">今日入社した社員の PC だけネットワークにつながらない</div>
+              <div class="small">3F-12 席。パッチパネルは ACCESS-SW03 の <code>Gi0/12</code>。同じフロアの営業部（VLAN 20）は問題なし。</div>
+            </div>
+            ${topo ? `<div class="tp-topo">${topo.views[0].svg}</div>` : ''}
           </div>
-          <dl class="tp-facts">
-            <div><dt>課題</dt><dd>${total}</dd></div>
-            <div><dt>スキル</dt><dd>${skills.length}</dd></div>
-            <div><dt>教材の図</dt><dd>${figN}</dd></div>
-            <div><dt>計算ドリル</dt><dd>${(NW.drills || []).length}</dd></div>
-          </dl>
+          <div class="tp-lab-r">
+            <div class="term tp-term">
+              <div class="term-tabs" id="tpTabs"></div>
+              <div class="term-body" id="tpBody"></div>
+              <div class="tp-chips" id="tpChips"></div>
+            </div>
+            <p class="small tp-demo-foot">下のコマンドを押すか、入力して Enter で実行できます。<code>conf t</code> で設定も入ります。原因の回答・修正の判定・解説は課題ページにあります。</p>
+            <div class="tp-cta"><a class="tp-btn primary" href="#/lab/${demo.id}">課題ページで解く</a><a class="tp-btn" href="#/roadmap">課題の一覧</a></div>
+          </div>
         </div>
-        <div class="tp-demo">
-          <div class="tp-ticket">
-            <div class="tp-ticket-h"><span>問い合わせ</span><span class="mono">月曜 09:05 ・ 総務</span></div>
-            <div class="tp-ticket-t">今日入社した社員の PC だけネットワークにつながらない</div>
-            <div class="small">3F-12 席。パッチパネルは ACCESS-SW03 の <code>Gi0/12</code>。同じフロアの営業部（VLAN 20）は問題なし。</div>
-          </div>
-          <div class="term tp-term">
-            <div class="term-tabs" id="tpTabs"></div>
-            <div class="term-body" id="tpBody"></div>
-            <div class="tp-chips" id="tpChips"></div>
-          </div>
-          <div class="tp-demo-foot small">これは課題「<a href="#/lab/${demo.id}">${esc(demo.title)}</a>」の CLI そのものです。下のコマンドを押すか、入力して Enter で実行できます。<code>conf t</code> で設定も入ります。修正の判定と解説は課題ページで。</div>
-        </div>
-      </section>
-
-      <section class="tp-sec">
-        <h2>1 つの課題でやること</h2>
-        <ol class="tp-steps">
-          <li><div class="tp-n">1</div><h3>状況と構成図を読む</h3>
-            <p>利用者からの連絡、昨晩の作業内容、ログインできる機器。構成図は物理と論理を分けて描いています。</p>
-            ${topo ? `<div class="tp-thumb tp-topo">${topo.views[0].svg}</div>` : ''}</li>
-          <li><div class="tp-n">2</div><h3>機器に入って調べる</h3>
-            <p>show コマンドの出力から、正常な席との差を探します。原因は選択肢から選ぶのではなく、機器と箇所を自分で書いて答えます。</p>
-            <pre class="tp-mini">ACCESS-SW03#show int status
-Gi0/11  3F-11  connected  20
-<b>Gi0/12  3F-12  connected  1</b></pre></li>
-          <li><div class="tp-n">3</div><h3>直して、確かめる</h3>
-            <p>設定を入れ、端末側で疎通を確かめ、保存するまでが 1 課題です。業務中の通信を止める操作をすると、その場で警告が出る課題もあります。</p>
-            <pre class="tp-mini">ACCESS-SW03(config)#int Gi0/12
-ACCESS-SW03(config-if)#sw access vlan 20
-C:\\Users\\user&gt;ipconfig /renew
-ACCESS-SW03#write memory</pre></li>
-          <li><div class="tp-n">4</div><h3>解説を読む</h3>
-            <p>全課題で同じ 5 つの見出しにそろえています。</p>
-            <ul class="tp-db"><li>なぜそうなるか</li><li>設問の解説</li><li>現場での進め方と判断基準</li><li>よくある誤り・見落とし</li><li>関連コマンド・規格</li></ul></li>
-        </ol>
       </section>
 
       <section class="tp-sec">
@@ -801,12 +769,12 @@ ACCESS-SW03#write memory</pre></li>
 
       <section class="tp-sec">
         <h2>課題のほかに</h2>
-        <div class="tp-tools">
-          <a class="tp-tool" href="#/learn"><div class="tp-thumb">${learnFig}</div><h3>教材</h3><p>${skills.length} スキルそれぞれを図で説明しています。課題で 2 回間違えると、答えの前に該当する教材へ案内します。</p></a>
-          <a class="tp-tool" href="#/parts"><div class="tp-thumb tp-photo"><img src="img/parts/sfp-front.jpg" alt="SFP モジュール" loading="lazy"></div><h3>部品の図解</h3><p>SFP、光コネクタ、LAN ケーブル、ポートのランプ。触ったことのない部品の見た目と見分け方を、写真と図で。</p></a>
-          <a class="tp-tool" href="#/drills"><div class="tp-thumb tp-drill"><div class="mono">10.20.37.130 /26</div><div class="small">ネットワークアドレスは？</div><div class="mono tp-drill-a">10.20.37.128</div></div><h3>計算ドリル</h3><p>サブネット、ワイルドカード、経路集約、ACL の評価、光の損失。毎回数値が変わり、解答には計算の手順が付きます。</p></a>
-          <a class="tp-tool" href="#/skills"><div class="tp-thumb tp-skill">${NW.skillmap.map(a => { const ids = a.skills.map(x => x.id), labs = NW.labs.filter(l => (l.skillIds || []).some(i => ids.includes(i))), d = labs.filter(l => P.labs[l.id]?.done).length; return `<div class="tp-sk-row"><span>${esc(a.name)}</span><i style="--p:${labs.length ? d / labs.length * 100 : 0}%"></i></div>`; }).join('')}</div><h3>スキルマップ</h3><p>${NW.skillmap.length} 分野 ${skills.length} 項目。分野ごとの進み具合、スキルごとに役割別のどのレベルまで終えたかと、次にやる 1 課題を出します。</p></a>
-        </div>
+        <dl class="tp-links">
+          <div><dt><a href="#/learn">教材</a></dt><dd>${skills.length} スキルそれぞれを図で説明しています。課題で 2 回間違えると、答えの前に該当する教材へ案内します。</dd></div>
+          <div><dt><a href="#/parts">部品の図解</a></dt><dd>SFP、光コネクタ、LAN ケーブル、ポートのランプの見た目と見分け方を、写真と図で示します。</dd></div>
+          <div><dt><a href="#/drills">計算ドリル</a></dt><dd>サブネット、ワイルドカード、経路集約、ACL の評価、光の損失。毎回数値が変わり、解答には計算の手順が付きます。</dd></div>
+          <div><dt><a href="#/skills">スキルマップ</a></dt><dd>${NW.skillmap.length} 分野 ${skills.length} 項目。スキルごとに役割別のどのレベルまで終えたかと、次にやる課題を出します。</dd></div>
+        </dl>
       </section>
 
       <footer class="tp-foot small">本人の学習用に作っている静的サイトです。進み具合はこのブラウザの localStorage に保存され、ほかの端末とは共有されません。
