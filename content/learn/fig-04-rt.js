@@ -823,4 +823,109 @@
     result: '平常時は両方向とも ISP-A を通ります。ISP-A の回線が切れると、BR1 の経路が消えて両方向とも ISP-B に切り替わります。',
     check: 'BR2 で <code>show ip bgp</code>（*&gt;i が BR1 経由）と <code>show ip bgp neighbors 192.0.2.1 advertised-routes</code> の Path 列を見ます。',
   } });
+  // ================================================================ rt-redist
+  // 再配布とは: BGP の経路が OSPF の E2 として社内に広がる
+  const rdWhat = (() => {
+    const y = 110, X = [80, 260, 460, 640];
+    let s = zone(195, 34, 505, 136, 'OSPF（社内）', 'k');
+    s += wire(X[0] + 38, y, X[1] - 30, y) + wire(X[1] + 30, y, X[2] - 30, y) + wire(X[2] + 30, y, X[3] - 30, y);
+    s += side(X[0] + 38, y, X[1] - 30, y, { off: -14, c: 'b' }) + side(X[1] + 30, y, X[2] - 30, y, { off: -14, c: 'b' }) + side(X[2] + 30, y, X[3] - 30, y, { off: -14, c: 'b' });
+    s += num(150, 76, 1) + t(163, 80, 'BGP', { size: 11.5, fill: C.blue }) + num(320, 76, 2) + t(333, 80, 'Type 5（E2）', { size: 11.5, fill: C.blue }) + num(520, 76, 3) + t(533, 80, 'Type 5', { size: 11.5, fill: C.blue });
+    s += dev(X[0], y, 'cloud', 'クラウド', { sub: 'AS 64512' }) + rtr(X[1], y, 'BR', 'ASBR') + rtr(X[2], y, 'CORE') + rtr(X[3], y, 'R2');
+    s += t(20, 200, '① BR が BGP で 172.16.0.0/16 を受け、経路表に B の経路として入る', { size: 12 }) + term(40, 210, 640, ['BR# show ip route 172.16.0.0', 'B     172.16.0.0/16 [20/0] via 169.254.0.1, 00:12:40'], { size: 11 });
+    s += t(20, 278, '② BR の redistribute bgp 65001 subnets で、Type 5 の LSA（メトリック 20、E2）にして OSPF に出す', { size: 12 }) + term(40, 288, 640, ['BR# show ip ospf database external 172.16.0.0', '  Link State ID: 172.16.0.0 (External Network Number )', '  Metric Type: 2 (Larger than any link state path)   Metric: 20'], { size: 11 });
+    s += t(20, 374, '③ 社内のルータには O E2 として入る（E2 は社内のコストを足さないので、どこでも 20）', { size: 12 }) + term(40, 384, 640, ['R2# show ip route ospf', 'O E2  172.16.0.0/16 [110/20] via 10.0.23.1, 00:12:38, GigabitEthernet0/1'], { size: 11 });
+    return svg(720, 438, s, 'BGP の経路を OSPF に再配布する流れ');
+  })();
+
+  // RIB に入っていない経路は再配布されない
+  const rdRib = (() => {
+    let s = box(20, 60, 230, 34, 'BGP: 172.16.0.0/16（AD 20）', { c: 'w', size: 11.5 }) + box(20, 110, 230, 34, 'スタティック: 172.16.0.0/16（AD 1）', { c: 'b', size: 11.5, bold: true });
+    s += t(20, 46, 'BR が知っている経路', { size: 11.5, fill: C.sub });
+    s += arrow(254, 102, 300, 102, { c: 'k' }) + term(306, 60, 394, ['BR# show ip route 172.16.0.0', 'S     172.16.0.0/16 [1/0] via 169.254.0.1', '（BGP の経路は AD が大きいので入らない）'], { size: 11 });
+    s += t(20, 186, 'redistribute bgp 65001 subnets が取り込むのは、経路表にある B の経路だけ', { size: 12, bold: true });
+    s += box(20, 200, 230, 34, 'redistribute bgp', { c: 'w', size: 11.5 }) + arrow(254, 217, 290, 217, { c: 'r' }) + ng(304, 223) + t(330, 222, '172.16.0.0/16 は OSPF に入らない', { size: 12, fill: C.red });
+    s += box(20, 250, 230, 34, 'redistribute static', { c: 'w', size: 11.5 }) + arrow(254, 267, 320, 267, { c: 'b' }) + t(330, 272, '172.16.0.0/16 が OSPF に入る（スタティックとして）', { size: 12, fill: C.blue });
+    s += t(20, 316, ['show ip bgp には 172.16.0.0/16 があり、> も付いているのに、OSPF には出ない。', '経路表で、どのプロトコルの経路として入っているかを先に確かめる。'], { size: 12, lh: 19 });
+    return svg(720, 350, s, '経路表を通して再配布される');
+  })();
+
+  // 相互再配布で経路が戻る
+  const rdLoop = (() => {
+    const H = 270, heads = ['① BR1: RIP の 10.9.0.0/16 を OSPF に再配布する', '② BR2: RIP（AD 120）と OSPF E2（AD 110）の両方で知り、OSPF の経路を使う', '③ BR2: OSPF → RIP の再配布で、10.9.0.0/16 を RIP 側に出し直す'];
+    const P = panels(3, { dir: 'v', h: H, heads });
+    let s = P.s;
+    P.ys.forEach((Y, i) => {
+      const R9 = [110, Y + 120], B1 = [360, Y + 72], B2 = [360, Y + 172], CO = [600, Y + 120];
+      s += zone(30, Y + 40, 280, 176, 'RIP（古い拠点網）', 'k') + zone(410, Y + 40, 280, 176, 'OSPF（本社）', 'k');
+      s += wire(R9[0] + 28, R9[1] - 10, B1[0] - 30, B1[1] + 6) + wire(R9[0] + 28, R9[1] + 10, B2[0] - 30, B2[1] - 6) + wire(B1[0] + 28, B1[1] + 8, CO[0] - 28, CO[1] - 10) + wire(B2[0] + 28, B2[1] - 8, CO[0] - 28, CO[1] + 10);
+      if (i === 0) s += side(B1[0] + 28, B1[1] + 8, CO[0] - 28, CO[1] - 10, { off: -14, c: 'b' }) + t(640, Y + 84, 'Type 5（E2）', { size: 11.5, anchor: 'middle', fill: C.blue });
+      if (i === 1) { s += side(CO[0] - 28, CO[1] + 10, B2[0] + 28, B2[1] - 8, { off: -14, c: 'b' }) + t(470, Y + 192, 'Type 5（E2）', { size: 11.5, fill: C.blue });
+        s += side(B2[0] + 28, B2[1] - 8, CO[0] - 28, CO[1] + 10, { off: -14, c: 'r' }) + side(CO[0] - 28, CO[1] - 10, B1[0] + 28, B1[1] + 8, { off: 14, c: 'r' }); }
+      if (i === 2) s += side(B2[0] - 30, B2[1] - 6, R9[0] + 28, R9[1] + 10, { off: -14, c: 'r' }) + t(140, Y + 196, 'RIP: 10.9.0.0/16（BR2 から）', { size: 11.5, fill: C.red });
+      s += rtr(R9[0], R9[1], 'R9', '10.9.0.0/16') + rtr(B1[0], B1[1], 'BR1') + rtr(B2[0], B2[1], 'BR2') + rtr(CO[0], CO[1], 'CORE');
+      s += t(40, Y + 244, ['RIP の経路が OSPF の全ルータに届く。BR2 にも Type 5 が届く。', 'BR2 は 10.9.0.0/16 宛を R9 に直接送らず、CORE → BR1 経由で送る（遠回り）。', 'RIP のルータに BR2 経由の 10.9.0.0/16 が届く。経路が消えるときに BR1・BR2 の間でループする。'][i], { size: 12, fill: i ? C.red : C.ink });
+    });
+    return svg(720, P.ys[2] + H + 8, s, '2 台で相互に再配布したとき');
+  })();
+
+  // タグで戻りを止める
+  const rdTag = (() => {
+    const R9 = [110, 130], B1 = [360, 82], B2 = [360, 182], CO = [600, 130];
+    let s = zone(30, 50, 280, 176, 'RIP', 'k') + zone(410, 50, 280, 176, 'OSPF', 'k');
+    s += wire(R9[0] + 28, R9[1] - 10, B1[0] - 30, B1[1] + 6) + wire(R9[0] + 28, R9[1] + 10, B2[0] - 30, B2[1] - 6) + wire(B1[0] + 28, B1[1] + 8, CO[0] - 28, CO[1] - 10) + wire(B2[0] + 28, B2[1] - 8, CO[0] - 28, CO[1] + 10);
+    s += side(B1[0] + 28, B1[1] + 8, CO[0] - 28, CO[1] - 10, { off: -14, c: 'b' }) + side(CO[0] - 28, CO[1] + 10, B2[0] + 28, B2[1] - 8, { off: -14, c: 'b' });
+    s += side(B2[0] - 30, B2[1] - 6, R9[0] + 28, R9[1] + 10, { off: -14, c: 'r', ng: true, trim: [10, 120] });
+    s += rtr(R9[0], R9[1], 'R9', '10.9.0.0/16') + rtr(B1[0], B1[1], 'BR1') + rtr(B2[0], B2[1], 'BR2') + rtr(CO[0], CO[1], 'CORE');
+    s += t(420, 34, '① BR1: RIP → OSPF で tag 120 を付ける', { size: 11.5, fill: C.blue }) + t(20, 254, '② BR2: OSPF → RIP で tag 120 の経路を deny するので、RIP に戻らない', { size: 12, fill: C.red });
+    s += term(20, 270, 680, ['BR2# show ip route 10.9.0.0', 'Routing entry for 10.9.0.0/16', '  Known via "ospf 1", distance 110, metric 20', '!  Tag 120, type extern 2, forward metric 10'], { size: 11 });
+    s += t(20, 380, ['BR2 が 10.9.0.0/16 を R9 に直接送るには、さらに BR2 で OSPF の外部経路の AD を', 'RIP より大きくする（distance ospf external 130）。'], { size: 12, lh: 19 });
+    return svg(720, 416, s, 'tag 120 の経路を戻さない');
+  })();
+
+  // 使用例
+  const useRd = (() => {
+    const BR = [200, 110], CO = [400, 110], R2 = [600, 110], BS = [400, 230];
+    let s = zone(150, 40, 550, 128, 'OSPF（社内）', 'k');
+    s += dev(70, 110, 'cloud', 'ISP', { sub: 'BGP: 0.0.0.0/0' }) + wire(108, 110, BR[0] - 30, 110) + wire(BR[0] + 30, 110, CO[0] - 30, 110) + wire(CO[0] + 30, 110, R2[0] - 30, 110) + wire(CO[0], CO[1] + 54, BS[0], BS[1] - 17);
+    s += rtr(BR[0], BR[1], 'BR', 'default-information') + rtr(CO[0], CO[1], 'CORE', 'redistribute static') + rtr(R2[0], R2[1], 'R2') + rtr(BS[0], BS[1], '拠点（スタティック）', '10.9.0.0/16');
+    s += t(410, 186, 'CORE: ip route 10.9.0.0 255.255.0.0 10.0.9.2', { size: 11, fill: C.sub });
+    s += term(20, 290, 680, ['R2# show ip route ospf', 'O*E2  0.0.0.0/0 [110/1] via 10.0.23.1, 00:20:11, GigabitEthernet0/1', 'O E2  10.9.0.0/16 [110/20] via 10.0.23.1, 00:20:11, GigabitEthernet0/1', 'R2# show ip route 10.9.0.0 | include Tag', '  Tag 100, type extern 2, forward metric 1'], { size: 11 });
+    s += t(20, 414, ['デフォルトルートは BR が BGP で受けている間だけ OSPF に出る（default-information originate）。', 'route-map STATIC-TO-OSPF の prefix-list に一致しないスタティックは OSPF に入らない。'], { size: 12, lh: 19 });
+    return svg(720, 452, s, 'ISP のデフォルトルートと拠点のスタティックを OSPF に入れる');
+  })();
+
+  { const S = L('rt-redist');
+    S.lead = '再配布は、あるルーティングプロトコル（またはスタティック・直結）で経路表に入った経路を、別のルーティングプロトコルの経路として広告する機能です。'
+      + '<ul class="lead-pts"><li>BGP で受けたクラウドの経路や、拠点へのスタティックを社内の OSPF に入れるときに使います。OSPF では外部経路（Type 5、E2）になります。</li><li>取り込まれるのは、経路表にそのプロトコルの経路として入っているものだけです。</li><li>メトリックの単位がプロトコルごとに違うので、再配布するときに値を決めます（OSPF の既定は 20）。</li><li>2 か所で相互に再配布すると、経路が元のプロトコルに戻って遠回りやループになります。tag と route-map で戻りを止めます。</li></ul>'; }
+  NW.addLearnIntro({ 'rt-redist': [{ h: '再配布とは', fig: rdWhat, memo: 'rt-redist:1', body: {
+    need: 'BGP で受けたクラウドの経路は BR だけが知っています。社内の OSPF のルータは、そのままではクラウド宛の経路を持ちません。',
+    what: 'BR で redistribute bgp を設定すると、BR の経路表にある B の経路を、OSPF の外部経路（Type 5 の LSA）として社内に広告します。network 文は自分の IF のサブネットを広告するもので、他のプロトコルの経路は広告しません。',
+    result: '社内のルータに O E2 172.16.0.0/16 が入り、BR に向けて転送します。E2 は社内のコストを足さないので、メトリックはどのルータでも 20 です。',
+    check: 'BR で <code>show ip ospf database external</code> の Link State ID と Metric Type、社内のルータで <code>show ip route ospf</code> の O E2 の行を見ます。',
+  } }] });
+  after('rt-redist', '再配布', { h: '経路表にない経路は再配布されない', fig: rdRib, memo: 'rt-redist:2', body: {
+    need: 'BGP で受けた経路を redistribute bgp で OSPF に入れたのに、一部の経路が OSPF に出ないことがあります。',
+    what: '再配布は BGP テーブルや LSDB からではなく、経路表から取り込みます。同じプレフィックスを AD の小さいスタティックでも知っていると、経路表には S の経路が入り、B の経路は経路表にありません。',
+    result: 'redistribute bgp ではその経路は OSPF に出ません。スタティックとして出したいなら redistribute static を使い、BGP の経路として出したいならスタティックを消します。',
+    check: 'BR で <code>show ip route 172.16.0.0</code> の先頭のコード（S / B）、<code>show ip ospf database external 172.16.0.0</code> に LSA があるかを見ます。',
+  } });
+  append('rt-redist', '相互再配布のループ', [{ fig: rdLoop, memo: 'rt-redist:3', body: {
+    need: 'RIP と OSPF の境界にルータを 2 台置き、両方で相互に再配布すると、一方が OSPF に入れた経路を、もう一方が RIP に戻します。',
+    what: 'BR2 は 10.9.0.0/16 を RIP（AD 120）と OSPF E2（AD 110）の両方で知り、AD の小さい OSPF の経路を経路表に入れます。経路表にある OSPF の経路は、OSPF → RIP の再配布で RIP に出ます。',
+    result: 'BR2 から R9 への通信が BR1 経由の遠回りになり、RIP 側にも BR2 経由の経路が出ます。元の経路が消えるときに BR1・BR2 の間でループし、TTL が 0 になるまで転送されます。',
+    check: 'BR2 で <code>show ip route 10.9.0.0</code> の Known via の行（ospf か rip か）、<code>traceroute 10.9.0.1</code> で BR1 を通っていないかを見ます。',
+  } }]);
+  append('rt-redist', 'route-map で絞る', [{ fig: rdTag, memo: 'rt-redist:4', body: {
+    need: '相互再配布では、自分の境界ルータが入れた経路を、もう一方の境界ルータが元のプロトコルに戻さないようにする必要があります。',
+    what: 'BR1 で RIP → OSPF の再配布のときに tag 120 を付けます。tag は OSPF の外部経路に入ったまま運ばれ、BR2 の OSPF → RIP の route-map で match tag 120 を deny にします。',
+    result: 'RIP から来た経路は RIP に戻りません。BR2 が R9 へ直接送るようにするには、OSPF の外部経路の AD を RIP より大きくします。',
+    check: 'BR2 で <code>show ip route 10.9.0.0</code> の Tag の行、<code>show ip rip database</code> に 10.9.0.0/16 が BR2 から出ていないかを見ます。',
+  }, cfg: [['設定例: BR1・BR2 の両方', ['route-map RIP-TO-OSPF permit 10', ' set tag 120', 'route-map OSPF-TO-RIP deny 10', ' match tag 120', 'route-map OSPF-TO-RIP permit 20', 'router ospf 1', ' redistribute rip subnets route-map RIP-TO-OSPF', 'router rip', ' redistribute ospf 1 metric 2 route-map OSPF-TO-RIP']]] }]);
+  after('rt-redist', 'route-map で絞る', { h: '使用例: ISP のデフォルトルートと拠点のスタティック', fig: useRd, memo: 'rt-redist:5', body: {
+    need: '社内の OSPF のルータに、インターネットへのデフォルトルートと、スタティックでつないでいる拠点（10.9.0.0/16）の経路を持たせます。',
+    what: 'BR で default-information originate を設定し、BGP で受けたデフォルトルートを OSPF に出します。CORE ではスタティックを route-map で 10.9.0.0/16 だけに絞り、tag 100 を付けて再配布します。',
+    result: '社内のルータに O*E2 0.0.0.0/0 と O E2 10.9.0.0/16（tag 100）が入ります。route-map に一致しないスタティックは OSPF に入りません。',
+    check: 'R2 で <code>show ip route ospf</code> と <code>show ip route 10.9.0.0</code> の Tag の行、CORE で <code>show ip ospf database external</code> を見ます。',
+  }, cfg: [['設定例: BR', ['router ospf 1', ' default-information originate']], ['設定例: CORE', ['ip prefix-list STATIC-SITES permit 10.9.0.0/16', 'route-map STATIC-TO-OSPF permit 10', ' match ip address prefix-list STATIC-SITES', ' set tag 100', 'router ospf 1', ' redistribute static subnets route-map STATIC-TO-OSPF']]] });
 })();
