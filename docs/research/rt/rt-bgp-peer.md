@@ -56,11 +56,12 @@ BGP（Border Gateway Protocol、BGP-4 RFC 4271）は、AS（自律システム�
 - ログ: `%BGP-5-ADJCHANGE: neighbor 203.0.113.1 Up`、`%BGP-3-NOTIFICATION: received from neighbor ... 2/2 (peer in wrong AS)`。
 
 ## 9. 図にする動作
-- 状態遷移（TCP の 3 ウェイハンドシェイク → OPEN → KEEPALIVE → Established）と、Active で止まる場合。
-- eBGP と iBGP の違い（AS をまたぐか、TTL、NEXT_HOP）。
-- next-hop-self の有無で、内部ルータが経路を使えるかどうか。
-- iBGP のスプリットホライズン: 3 台で、1 台目から受けた経路が 3 台目に届かない → フルメッシュ / RR。
-- update-source: 物理 IF で張った場合と、ループバックで張った場合の障害時の比較。
+1. 状態遷移（TCP の 3 ウェイハンドシェイク → OPEN → KEEPALIVE → Established）と、Active で止まる場合。
+2. eBGP と iBGP の違い（AS をまたぐか、TTL、NEXT_HOP）。
+3. next-hop-self の有無で、内部ルータが経路を使えるかどうか。
+4. iBGP のスプリットホライズン: 3 台で、1 台目から受けた経路が 3 台目に届かない → フルメッシュ / RR。
+5. update-source: 物理 IF で張った場合と、ループバックで張った場合の障害時の比較。
+6. 使用例の構成（3 章の機器・アドレス・設定の結果）。
 
 ## 10. よくある誤り
 - 片側だけ update-source を設定し、相手から見た送信元アドレスが違ってセッションが張れない。
