@@ -7,7 +7,7 @@ const NG = [
   '線', '印', 'すき間', '隙間', '一周', '細切れ', '嵐', '捨て', '壊れ', '取りこぼ', '話し合', '覚え', '詰まり', '主側', '従側', 'イメージ', 'あふれ', '混む', '事実上', '確実に', 'しっかり', 'きちんと', 'さまざま', 'カギ', '鍵となる', 'いわば', '魔法',
 ];
 // 技術用語として正しい使い方の例外（「回線」「無線」「専用線」など）
-const OK = ['切り捨て', '回線', '無線', '専用線', '有線', '幹線', '路線', '直線', '曲線', '線形', '配線', '断線', '印加', '印刷'];
+const OK = ['切り捨て', '回線', '無線', '専用線', '有線', '幹線', '路線', '直線', '曲線', '線形', '配線', '断線', '印加', '印刷', '目線', 'OS イメージ', '起動イメージ', 'イメージのハッシュ', 'したイメージ', 'するイメージ'];;
 const files = process.argv.slice(2).length ? process.argv.slice(2) : (function walk(d) { return fs.readdirSync(d).flatMap(f => { const p = path.join(d, f); return fs.statSync(p).isDirectory() ? walk(p) : p.endsWith('.md') && !p.endsWith('README.md') ? [p] : []; }); })('docs/research');
 let n = 0;
 for (const f of files) fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
