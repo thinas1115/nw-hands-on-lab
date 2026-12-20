@@ -291,6 +291,8 @@ details > summary.section-title { cursor: pointer; }
 .learn-text ul,.learn-text ol{margin:0 0 10px;padding-left:20px}
 .learn-text li{margin-bottom:4px}
 .learn-text .pt{background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:8px 10px;font-size:13.5px}
+.learn-text .b4-key{font-weight:700;color:#0f172a}
+.learn-text .b4-check{font-size:13.5px;color:#475569}
 .learn-cmds{border-collapse:collapse;width:100%;font-size:14px}
 .learn-cmds th,.learn-cmds td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
 .learn-cmds th{background:#f1f5f9}
