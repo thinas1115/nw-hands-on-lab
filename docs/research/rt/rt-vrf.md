@@ -60,11 +60,12 @@ VRF（Virtual Routing and Forwarding）は、1 台のルータの中に独立し
 - PE: `show bgp vpnv4 unicast all`（Route Distinguisher ごとの経路）、`show bgp vpnv4 unicast vrf A 10.1.1.0`（RT、ラベル）、`show mpls forwarding-table`、`show mpls ldp neighbor`。
 
 ## 9. 図にする動作
-- 1 台のルータの中に経路表が 2 つあり、同じ 10.0.0.0/8 を別々に持つ。
-- IF ごとに VRF が決まり、受けたパケットはその VRF の経路表だけで転送される。
-- VRF-lite で 2 台のルータをまたぐ（サブインターフェースで VRF ごとのリンク）。
-- L3VPN: CE → PE（VRF）→ P → PE → CE の経路の流れ（MP-BGP、RD・RT）。
-- L3VPN のパケット: 2 段のラベル（外側 = 転送ラベル、内側 = VPN ラベル）が付いて事業者網を通り、PE で外れる流れ。
+1. 1 台のルータの中に経路表が 2 つあり、同じ 10.0.0.0/8 を別々に持つ。
+2. IF ごとに VRF が決まり、受けたパケットはその VRF の経路表だけで転送される。
+3. VRF-lite で 2 台のルータをまたぐ（サブインターフェースで VRF ごとのリンク）。
+4. L3VPN: CE → PE（VRF）→ P → PE → CE の経路の流れ（MP-BGP、RD・RT）。
+5. L3VPN のパケット: 2 段のラベル（外側 = 転送ラベル、内側 = VPN ラベル）が付いて事業者網を通り、PE で外れる流れ。
+6. 使用例の構成（3 章の機器・アドレス・設定の結果）。
 
 ## 10. よくある誤り
 - `vrf forwarding` を後から入れて、IF の IP アドレスが消える。

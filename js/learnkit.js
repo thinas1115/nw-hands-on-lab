@@ -307,6 +307,19 @@
     parts.forEach((q, i) => { q.body = NW.body4(q.body, `${id} ${tab} ${h} / 図 ${i + 1}`); });
     sec.parts = parts.concat(own, sec.parts || []); delete sec.fig; delete sec.body; delete sec.cfg;
   })));
+  // 調査メモ（docs/research）を元に足す図の組。memo: '<スキルID>:<番号>' でメモの「図にする動作」と対応付ける（tools/memo_figs.js）
+  const findSec = (id, h) => { const L = NW.learn[id], s = L && L.secs.find(x => x.h === h); if (!s) console.warn('節が見つかりません:', id, h); return s; };
+  NW.memoTag = (id, h, m) => { const s = findSec(id, h); if (s) s.memo = m; };
+  // 既存の節の後ろに図の組を足す（既存の図と説明は 1 つ目の組になる）
+  NW.addPartsAfter = (id, h, parts) => { const s = findSec(id, h); if (!s) return;
+    const own = s.fig || s.body || s.cfg ? [{ fig: s.fig, body: s.body, cfg: s.cfg, memo: s.memo }] : [];
+    parts.forEach((q, i) => { q.body = NW.body4(q.body, `${id} ${h} / 追加 ${i + 1}`); });
+    s.parts = own.concat(s.parts || [], parts); delete s.fig; delete s.body; delete s.cfg; delete s.memo; };
+  // 既存の節（h）の後ろに新しい節を入れる。h が見つからなければ最後に足す
+  NW.addSecAfter = (id, h, sec) => { const a = NW.learn[id].secs, i = a.findIndex(x => x.h === h);
+    if (sec.body !== undefined || sec.fig) sec.body = NW.body4(sec.body, `${id} ${sec.h}`);
+    (sec.parts || []).forEach((q, k) => { q.body = NW.body4(q.body, `${id} ${sec.h} / 図 ${k + 1}`); });
+    a.splice(i < 0 ? a.length : i + 1, 0, sec); };
   NW.addLearnIntro = obj => Object.entries(obj).forEach(([id, secs]) => { const L = NW.learn[id]; secs.forEach(x => fix4(x, `${id} ${x.h}`)); if (L) L.secs.unshift(...secs); else console.warn('導入の追加先が見つかりません:', id); });
   // 節の「詳しく」欄を節の見出しで登録する: NW.addLearnDeep({ スキルID: { 節の見出し: [{ h, fig, body, cfg }] } })
   NW.addLearnDeep = obj => Object.entries(obj).forEach(([id, bySec]) => Object.entries(bySec).forEach(([h, items]) => {

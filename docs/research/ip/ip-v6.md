@@ -58,16 +58,18 @@
 - Linux: `ip -6 addr`（scope global / link、temporary）、`ip -6 route`（default via fe80::...）、`ip -6 neigh`。
 
 ## 9. 図にする動作
-- 128 bit の構造（グローバルルーティングプレフィックス / サブネット ID / インターフェース ID）と省略表記。
-- SLAAC の流れ（RS → RA → アドレス生成 → DAD → 使用開始）を順に。
-- NS/NA と ARP の比較（ブロードキャストと要請ノードマルチキャストの宛先の違い）。
-- M/O フラグの組み合わせと、端末がどこから何を取るか。
-- デュアルスタックの端末が、DNS の AAAA / A の応答で IPv6 か IPv4 を選ぶ流れ。
+1. 128 bit の構造（グローバルルーティングプレフィックス / サブネット ID / インターフェース ID）と省略表記。
+2. SLAAC の流れ（RS → RA → アドレス生成 → DAD → 使用開始）を順に。
+3. NS/NA と ARP の比較（ブロードキャストと要請ノードマルチキャストの宛先の違い）。
+4. M/O フラグの組み合わせと、端末がどこから何を取るか。
+5. デュアルスタックの端末が、DNS の AAAA / A の応答で IPv6 か IPv4 を選ぶ流れ。
+6. 使用例の構成（3 章の機器・アドレス・設定の結果）。
 
 ## 10. よくある誤り
 - IPv4 の感覚で /64 より長いプレフィックスを LAN に使い、SLAAC が動かない。
 - ICMPv6 を全部 deny して、ND・PMTUD が止まる。
 - IPv4 の FW ポリシーだけ入れて、IPv6 が素通しになる（ホストは IPv6 を優先して使う、RFC 6724）。
+- IPv6 の経路・FW が途中で止まっていると、端末は IPv6 の接続を待ってから IPv4 に切り替える（RFC 8305）ので、「遅い」という症状になる。
 - RA Guard を入れずに、誤った RA（家庭用ルータなど）で端末のゲートウェイが変わる。
 
 ## 11. 出典
@@ -85,6 +87,7 @@
 - RFC 6177 IPv6 Address Assignment to End Sites
 - RFC 4890 Recommendations for Filtering ICMPv6 Messages in Firewalls
 - RFC 6724 Default Address Selection for IPv6
+- RFC 8305 Happy Eyeballs Version 2: Better Connectivity Using Concurrency
 - RFC 6105 IPv6 Router Advertisement Guard
 
 ## 12. 教材の今の節と抜け

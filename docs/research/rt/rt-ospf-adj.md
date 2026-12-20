@@ -58,11 +58,12 @@ OSPF（Open Shortest Path First、IPv4 は OSPFv2 RFC 2328、IPv6 は OSPFv3 RFC
 - ログ: `%OSPF-5-ADJCHG: Process 1, Nbr 2.2.2.2 on Gi0/1 from LOADING to FULL, Loading Done`。
 
 ## 9. 図にする動作
-- 状態遷移を 1 段ずつ（Hello の中身が変わっていく）。
-- DR/BDR: 4 台のマルチアクセス網で、DR・BDR とは Full、DROTHER どうしは 2-Way。
-- MTU 不一致: 小さい側が大きい DBD を受け取らず、ExStart と Exchange で止まる 2 台の状態。
-- Hello の値の不一致: どの値が違うと、どの状態で止まるか（Init で止まる、2-Way に進まない等）。
-- passive-interface: Hello を出さないが、サブネットは広告される。
+1. 状態遷移を 1 段ずつ（Hello の中身が変わっていく）。
+2. DR/BDR: 4 台のマルチアクセス網で、DR・BDR とは Full、DROTHER どうしは 2-Way。
+3. MTU 不一致: 小さい側が大きい DBD を受け取らず、ExStart と Exchange で止まる 2 台の状態。
+4. Hello の値の不一致: どの値が違うと、どの状態で止まるか（Init で止まる、2-Way に進まない等）。
+5. passive-interface: Hello を出さないが、サブネットは広告される。
+6. 使用例の構成（3 章の機器・アドレス・設定の結果）。
 
 ## 10. よくある誤り
 - DROTHER どうしの 2-Way を障害と判断する。
