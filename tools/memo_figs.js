@@ -22,7 +22,8 @@ for (const f of fs.readdirSync(dir)) {
 }
 // 教材にある memo の参照（基本タブと役割タブ、節と図の組）
 const refs = {};
-const visit = (x, where) => [x].concat(x.parts || []).forEach(q => { if (q.memo && q.fig) (refs[q.memo] = refs[q.memo] || []).push(where + ' / ' + x.h); });
+// 1 枚の図が 2 項目を別々のコマで描いているときは memo: 'id:2,id:3' と並べて書ける
+const visit = (x, where) => [x].concat(x.parts || []).forEach(q => { if (q.memo && q.fig) String(q.memo).split(',').forEach(m => (refs[m.trim()] = refs[m.trim()] || []).push(where + ' / ' + x.h)); });
 for (const [id, L] of Object.entries(NW.learn)) (L.secs || []).forEach(x => visit(x, id + ' 基本'));
 for (const [id, T] of Object.entries(NW.learnTab || {})) for (const [k, v] of Object.entries(T)) (v.secs || []).forEach(x => visit(x, id + ' ' + k));
 
