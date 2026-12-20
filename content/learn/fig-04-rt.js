@@ -800,7 +800,7 @@
     check: '<code>show ip bgp</code> の行頭の &gt;（ベスト）と LocPrf・Path 列、外から入る通信は ISP 側の Looking Glass やトラフィックの量で確かめます。',
   } }] });
   append('rt-bgp-policy', 'ベストパスの選び方', [{ fig: bestCmp, memo: 'rt-bgp-policy:2', body: {
-    need: '属性の順番を覚えるだけでは、実際の 2 つの経路でどの項目で決まったのかが分かりません。',
+    need: '属性の順番の一覧だけでは、実際の 2 つの経路でどの項目で決まったのかが分かりません。',
     what: 'ルータは同じプレフィックスの経路を上の項目から比べ、差がついた項目で 1 つに決めます。値が同じなら次の項目に進みます。',
     result: 'ポリシーがないと、BR2 は 7 番目の「eBGP を優先」で自分の ISP-B を選びます。BR1 で LOCAL_PREF 200 を付けると、2 番目で BR1 経由に決まります。',
     check: '<code>show ip bgp 192.0.2.0</code> で経路ごとの localpref・weight・AS_PATH と「best」の表示を見ます。',
