@@ -293,10 +293,16 @@
   // need: 何に困るか（使う理由） / what: 何をする仕組みか / result: 使うとどうなるか / check: どの機器のどのコマンドで確かめるか
   // 各欄は文字列か文字列の配列（1 つが 1 段落）。欄が欠けている・文字列のまま渡したときは console.warn で知らせる
   const BODY4 = ['need', 'what', 'result', 'check'];
+  // 要点の強調: what（何をする仕組みか）と result（使うとどうなるか）の最初の文を太字にする。
+  // 文の途中でタグが閉じていない（<code> の途中で「。」がある等）ときと、本文に <strong> を書いたときは付けない
+  const KEY4 = ['what', 'result'];
+  const keyFirst = x => { if (/<strong/.test(x)) return x; const i = x.indexOf('。'); if (i < 0) return x;
+    const head = x.slice(0, i + 1), open = (head.match(/<[a-z]/g) || []).length, close = (head.match(/<\//g) || []).length;
+    return open === close ? `<strong class="b4-key">${head}</strong>${x.slice(i + 1)}` : x; };
   NW.body4 = (b, where) => {
     if (b == null || typeof b === 'string') { console.warn('本文を 4 欄で書いていません:', where); return b || ''; }
     const miss = BODY4.filter(k => !b[k]); if (miss.length) console.warn('本文の欄が足りません:', where, miss.join(','));
-    return BODY4.filter(k => b[k]).map(k => [].concat(b[k]).map(x => `<p>${x}</p>`).join('')).join('');
+    return BODY4.filter(k => b[k]).map(k => [].concat(b[k]).map((x, i) => `<p class="b4-${k}">${i === 0 && KEY4.includes(k) ? keyFirst(x) : x}</p>`).join('')).join('');
   };
   const fix4 = (x, where) => { if (x.body !== undefined || x.fig) x.body = NW.body4(x.body, where); (x.parts || []).forEach((q, i) => { q.body = NW.body4(q.body, where + ' / 図 ' + (i + 1)); }); return x; };
   // 既存の節の先頭に図の組を足す（表や文章だけの節に図を付ける）: NW.addLearnFigs({ スキルID: { base | タブ: { 節の見出し: [{ h?, fig, body }] } } })
