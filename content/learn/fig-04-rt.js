@@ -1,7 +1,7 @@
 // ルーティングの図: docs/research/rt/*.md の「図にする動作」を 1 項目 1 枚で図にする
 // 図の組や節の memo: '<スキルID>:<番号>' は、メモのどの項目の図かを示す（tools/memo_figs.js で突き合わせる）
 (function () {
-  const { svg, t, box, wire, arrow, side, dev, table, term, panels, flowV, ok, ng, num, seq, zone, note, C } = NW.K;
+  const { svg, t, box, wire, arrow, side, dev, table, term, panels, flowV, ok, ng, num, seq, zone, note, pkt, C } = NW.K;
   const L = id => NW.learn[id];
   const tag = NW.memoTag, append = NW.addPartsAfter, after = NW.addSecAfter;
   const rtr = (x, y, name, sub) => dev(x, y, 'router', name, { sub });
@@ -1063,4 +1063,135 @@
     result: 'ゲストの通信は宛先によらずインターネット回線に出て、インターネット側で NAT されます。業務 VLAN の通信は経路表どおりです。',
     check: '<code>show ip policy</code>、<code>show route-map PBR-GUEST</code> の Policy routing matches、ゲスト PC から <code>tracert</code> で 1 ホップ目の次が回線のアドレスかを見ます。',
   }, cfg: [['設定例: R1', ['ip access-list extended GUEST', ' permit ip 10.1.50.0 0.0.0.255 any', 'route-map PBR-GUEST permit 10', ' match ip address GUEST', ' set ip next-hop verify-availability 203.0.113.1 10 track 2', 'interface Vlan50', ' ip policy route-map PBR-GUEST']]] });
+  // ================================================================ rt-vrf
+  const vrfWhat = (() => {
+    const H = 250, P = panels(2, { dir: 'v', arrow: false, h: H, heads: ['① VRF なし: 経路表が 1 つなので、同じサブネットを 2 つの IF に設定できない', '② VRF あり: VRF ごとに経路表があり、同じ 10.1.1.0/24 を別々に持てる'] });
+    let s = P.s;
+    P.ys.forEach((Y, i) => {
+      const R = [270, Y + 130];
+      s += wire(94, Y + 88, R[0] - 28, R[1] - 9) + wire(94, Y + 172, R[0] - 28, R[1] + 9, i ? {} : { c: 'r', dash: true });
+      s += dev(70, Y + 84, 'pc', '本社 LAN', { sub: '10.1.1.0/24' }) + dev(70, Y + 168, 'pc', '子会社 LAN', { sub: '10.1.1.0/24' }) + rtr(R[0], R[1], 'R1');
+      s += t(200, Y + 84, i ? 'Gi0/1（vrf HQ）' : 'Gi0/1', { size: 11, anchor: 'middle', fill: C.sub }) + t(200, Y + 194, i ? 'Gi0/2（vrf SUB）' : 'Gi0/2', { size: 11, anchor: 'middle', fill: C.sub });
+      if (!i) s += ng(190, Y + 166) + term(340, Y + 70, 350, ['R1(config)# interface Gi0/2', 'R1(config-if)# ip address 10.1.1.1 255.255.255.0', '!% 10.1.1.0 overlaps with GigabitEthernet0/1'], { size: 11 });
+      else s += term(340, Y + 46, 350, ['R1# show ip route vrf HQ | begin Gateway', 'C  10.1.1.0/24 is directly connected, Gi0/1', 'S* 0.0.0.0/0 [1/0] via 192.168.1.2'], { size: 11 }) + term(340, Y + 128, 350, ['R1# show ip route vrf SUB | begin Gateway', 'C  10.1.1.0/24 is directly connected, Gi0/2', 'S* 0.0.0.0/0 [1/0] via 192.168.2.2'], { size: 11 });
+    });
+    return svg(720, P.ys[1] + H + 8, s, '1 台のルータに経路表を 2 つ持つ');
+  })();
+
+  // IF ごとに VRF が決まり、その VRF の経路表だけを引く
+  const vrfIf = (() => {
+    const H = 250, P = panels(2, { dir: 'v', arrow: false, h: H, heads: ['① Gi0/1（vrf HQ）で 10.2.0.5 宛を受けたとき', '② Gi0/2（vrf SUB）で 10.2.0.5 宛を受けたとき'] });
+    let s = P.s;
+    P.ys.forEach((Y, i) => {
+      s += box(200, Y + 44, 320, 186, '', { c: 'w' }) + t(212, Y + 62, 'R1', { size: 12, bold: true });
+      s += box(230, Y + 74, 260, 52, ['vrf HQ の経路表', '10.2.0.0/16 via 192.168.1.2（Gi0/3）'], { c: i ? 'w' : 'b', size: 11.5, bold: !i });
+      s += box(230, Y + 154, 260, 52, ['vrf SUB の経路表', '172.16.0.0/16 via 192.168.2.2（Gi0/4）'], { c: i ? 'b' : 'w', size: 11.5, bold: !!i });
+      s += t(40, Y + 94, 'Gi0/1（vrf HQ）', { size: 11, fill: C.sub }) + t(40, Y + 174, 'Gi0/2（vrf SUB）', { size: 11, fill: C.sub }) + t(560, Y + 94, 'Gi0/3（vrf HQ）', { size: 11, fill: C.sub }) + t(560, Y + 174, 'Gi0/4（vrf SUB）', { size: 11, fill: C.sub });
+      if (!i) s += arrow(40, Y + 100, 226, Y + 100, { c: 'b' }) + arrow(494, Y + 100, 680, Y + 100, { c: 'b' }) + t(40, Y + 122, '宛先 10.2.0.5', { size: 11, fill: C.blue });
+      else s += arrow(40, Y + 180, 226, Y + 180, { c: 'b' }) + t(40, Y + 202, '宛先 10.2.0.5', { size: 11, fill: C.blue }) + ng(510, Y + 186) + t(530, Y + 222, ['vrf SUB に 10.2.0.0/16 がない', '→ 廃棄（vrf HQ は見ない）'], { size: 11, lh: 15, fill: C.red });
+    });
+    return svg(720, P.ys[1] + H + 8, s, '受けた IF の VRF の経路表だけを引く');
+  })();
+
+  // VRF-lite: サブインターフェースで 2 台をまたぐ
+  const vrfLite = (() => {
+    const R1 = [190, 150], R2 = [530, 150];
+    let s = wire(R1[0] + 30, R1[1] - 7, R2[0] - 30, R2[1] - 7, { c: 'b', w: 2.2 }) + wire(R1[0] + 30, R1[1] + 7, R2[0] - 30, R2[1] + 7, { c: 'k', w: 2.2 });
+    s += t(360, 126, 'Gi0/0.10（VLAN 10）vrf HQ　192.168.10.0/30', { size: 11, anchor: 'middle', fill: C.blue }) + t(360, 182, 'Gi0/0.20（VLAN 20）vrf SUB　192.168.20.0/30', { size: 11, anchor: 'middle', fill: C.sub });
+    s += wire(94, 84, R1[0] - 26, R1[1] - 10, { c: 'b' }) + wire(94, 214, R1[0] - 26, R1[1] + 10) + wire(R2[0] + 26, R2[1] - 10, 626, 84, { c: 'b' }) + wire(R2[0] + 26, R2[1] + 10, 626, 214);
+    s += dev(70, 80, 'pc', '本社 LAN', { sub: 'vrf HQ 10.1.1.0/24' }) + dev(70, 210, 'pc', '子会社 LAN', { sub: 'vrf SUB 10.1.1.0/24' }) + dev(650, 80, 'pc', '本社 LAN', { sub: 'vrf HQ 10.1.2.0/24' }) + dev(650, 210, 'pc', '子会社 LAN', { sub: 'vrf SUB 10.1.2.0/24' });
+    s += rtr(R1[0], R1[1], 'R1') + rtr(R2[0], R2[1], 'R2');
+    s += t(360, 214, '物理は Gi0/0 の 1 本（802.1Q トランク）', { size: 11.5, anchor: 'middle' });
+    s += term(20, 280, 680, ['R1# show ip route vrf SUB ospf', 'O     10.1.2.0/24 [110/2] via 192.168.20.2, 00:05:12, GigabitEthernet0/0.20', 'R1# show ip ospf neighbor', 'Neighbor ID  Pri State     Dead Time  Address        Interface', '10.255.0.2     1 FULL/DR   00:00:35   192.168.10.2   GigabitEthernet0/0.10', '10.255.0.2     1 FULL/DR   00:00:33   192.168.20.2   GigabitEthernet0/0.20'], { size: 11 });
+    s += t(20, 422, 'VRF ごとにサブインターフェースと OSPF のプロセスを分ける。経路も隣接も VRF ごとに独立している。', { size: 12 });
+    return svg(720, 440, s, 'VRF ごとにサブインターフェースで 2 台をつなぐ');
+  })();
+
+  // L3VPN の経路の流れ（RD と RT）
+  const l3Route = (() => {
+    const y = 120, X = [60, 220, 360, 500, 660];
+    let s = zone(160, 40, 400, 120, 'キャリアの網（AS 65000）', 'k');
+    s += wire(X[0] + 30, y, X[1] - 30, y) + wire(X[1] + 30, y, X[2] - 30, y) + wire(X[2] + 30, y, X[3] - 30, y) + wire(X[3] + 30, y, X[4] - 30, y);
+    s += wire(X[1] + 24, y - 12, X[3] - 24, y - 12, { dash: true, via: [[X[1] + 24, 78], [X[3] - 24, 78]] }) + t(360, 72, 'MP-BGP（VPNv4）', { size: 11.5, anchor: 'middle', fill: C.blue });
+    s += side(X[1] + 30, 78, X[3] - 30, 78, { off: 12, c: 'b' });
+    s += rtr(X[0], y, 'CE1', 'A 社 本社') + rtr(X[1], y, 'PE1') + rtr(X[2], y, 'P') + rtr(X[3], y, 'PE2') + rtr(X[4], y, 'CE2', 'A 社 拠点');
+    s += num(30, 194, 1) + t(46, 199, 'CE1 → PE1（vrf A）: 10.1.0.0/16 を BGP で渡す', { size: 12 });
+    s += num(30, 224, 2) + t(46, 229, 'PE1: RD 65000:1 を付けて VPNv4 の経路にし、RT 65000:100 と VPN ラベル 30 を付けて PE2 へ', { size: 12 });
+    s += box(60, 244, 300, 46, ['65000:1:10.1.0.0/16', 'RT 65000:100　ラベル 30　NEXT_HOP PE1'], { c: 'b', size: 11 }) + box(380, 244, 300, 46, ['65000:2:10.1.0.0/16（B 社の同じアドレス）', 'RT 65000:200　ラベル 31　NEXT_HOP PE1'], { c: 'w', size: 11 });
+    s += num(30, 318, 3) + t(46, 323, 'PE2（vrf A は import RT 65000:100）: RT が一致する経路だけを vrf A に入れる', { size: 12 });
+    s += ok(210, 344) + t(228, 343, 'A 社の経路 → vrf A に入る', { size: 11.5, fill: C.green }) + ng(530, 344) + t(548, 343, 'B 社の経路 → 入らない', { size: 11.5, fill: C.red });
+    s += num(30, 374, 4) + t(46, 379, 'PE2 → CE2: 10.1.0.0/16 を BGP で渡す', { size: 12 });
+    s += t(20, 412, ['RD は同じアドレスの経路を VPNv4 の中で別の経路として区別する値。RT はどの VRF に入れるかを決める値。'], { size: 12 });
+    return svg(720, 430, s, '経路が CE1 から CE2 に届くまで');
+  })();
+
+  // L3VPN のパケット: 2 段のラベル
+  const l3Pkt = (() => {
+    const y = 70, X = [60, 220, 360, 500, 660];
+    let s = zone(160, 20, 400, 100, 'キャリアの網', 'k');
+    s += wire(X[0] + 30, y, X[1] - 30, y) + wire(X[1] + 30, y, X[2] - 30, y) + wire(X[2] + 30, y, X[3] - 30, y) + wire(X[3] + 30, y, X[4] - 30, y);
+    [[4, 3, 1], [3, 2, 2], [2, 1, 3], [1, 0, 4]].forEach(([a, b, n]) => { s += side(X[a] - 30, y, X[b] + 30, y, { off: 14, c: 'b' }) + num((X[a] + X[b]) / 2, y + 36, n); });
+    s += rtr(X[0], y, 'CE1', '10.1.0.0/16') + rtr(X[1], y, 'PE1') + rtr(X[2], y, 'P') + rtr(X[3], y, 'PE2') + rtr(X[4], y, 'CE2');
+    const rows = [
+      ['① CE2 → PE2', [['IP 宛先 10.1.0.5', 150, 'w'], ['データ', 70, 'w']], 'vrf A の経路表で PE1 の 65000:1:10.1.0.0/16 が見つかる'],
+      ['② PE2 → P', [['ラベル 16', 90, 'b'], ['ラベル 30', 90, 'w'], ['IP 宛先 10.1.0.5', 150, 'w'], ['データ', 70, 'w']], '外側 = PE1 までの転送ラベル、内側 = VPN ラベル'],
+      ['③ P → PE1', [['ラベル 30', 90, 'w'], ['IP 宛先 10.1.0.5', 150, 'w'], ['データ', 70, 'w']], 'PE1 の手前の P が外側のラベルを外す（PHP）'],
+      ['④ PE1 → CE1', [['IP 宛先 10.1.0.5', 150, 'w'], ['データ', 70, 'w']], 'PE1 は VPN ラベル 30 で vrf A と決め、ラベルを外して CE1 へ'],
+    ];
+    rows.forEach(([h, f, n], i) => { const ry = 156 + i * 66; s += t(20, ry + 20, h, { size: 12, bold: true }) + pkt(130, ry, f, { size: 11 }) + t(130, ry + 48, n, { size: 11.5, fill: C.sub }); });
+    s += t(20, 432, 'P は外側のラベルだけを見て転送し、お客さまの IP アドレスは見ない。', { size: 12 });
+    return svg(720, 450, s, 'CE2 から 10.1.0.5 へのパケット');
+  })();
+
+  // 使用例: 管理網を VRF MGMT に分ける
+  const useVrf = (() => {
+    const SW = [360, 140];
+    let s = zone(20, 40, 210, 180, 'global（業務）', 'k') + zone(500, 40, 200, 236, 'vrf MGMT', 'b');
+    s += wire(114, 140, SW[0] - 34, SW[1]) + wire(SW[0] + 34, SW[1] - 8, 580, 92) + wire(SW[0] + 34, SW[1] + 8, 580, 194);
+    s += side(114, 140, SW[0] - 34, SW[1], { off: -14, c: 'b' }) + side(SW[0] + 34, SW[1] - 8, 580, 92, { off: -14, c: 'r', ng: true, trim: [10, 118] });
+    s += dev(90, 140, 'pc', '業務 PC', { sub: 'VLAN 10' }) + dev(SW[0], SW[1], 'l3', 'コア L3 SW') + dev(620, 90, 'server', '監視サーバ', { sub: '10.99.9.10' }) + dev(620, 200, 'switch', '機器の管理 IF');
+    s += t(620, 158, 'VLAN 999', { size: 11, anchor: 'middle', fill: C.sub }) + t(560, 250, 'VLAN 99 10.99.0.0/24', { size: 11, anchor: 'middle', fill: C.sub });
+    s += term(20, 292, 680, ['SW# show ip route 10.99.0.1', '% Network not in table', 'SW# show ip route vrf MGMT | begin Gateway', 'S*    0.0.0.0/0 [1/0] via 10.99.9.254', 'C     10.99.0.0/24 is directly connected, Vlan99', 'C     10.99.9.0/24 is directly connected, Vlan999'], { size: 11 });
+    s += t(20, 434, ['業務の経路表に 10.99.0.0/16 がないので、業務 PC から機器の管理アドレスには届かない。', '監視サーバと機器は vrf MGMT の中で通信し、syslog も vrf MGMT から送る。'], { size: 12, lh: 19 });
+    return svg(720, 474, s, '管理用の VLAN を vrf MGMT に入れる');
+  })();
+
+  { const S = L('rt-vrf');
+    S.lead = 'VRF（Virtual Routing and Forwarding）は、1 台のルータや L3 スイッチの中に、独立した経路表を複数持たせる機能です。IF ごとにどの VRF に属するかを決めます。'
+      + '<ul class="lead-pts"><li>VRF が違う IF の間では、設定しなければ通信できません。同じアドレスを VRF ごとに重ねて使えます。</li><li>受けたパケットは、受けた IF の VRF の経路表だけで転送されます。</li><li>複数台をまたぐときは、VRF ごとにサブインターフェースなどでリンクを分けます（VRF-lite）。キャリアの閉域網（MPLS L3VPN）は、PE が VRF でお客さまを分けます。</li><li>VRF ごとに ping・SNMP・syslog などの送信元を指定する必要があります。</li></ul>'; }
+  NW.addLearnIntro({ 'rt-vrf': [{ h: 'VRF とは', fig: vrfWhat, memo: 'rt-vrf:1', body: {
+    need: '経路表が 1 つだと、同じサブネットを 2 つの IF に設定できず、合併した会社どうしや検証網のようにアドレスが重なる網を 1 台に収容できません。分けたい網どうしも経路表で互いに見えます。',
+    what: 'VRF は 1 台の中に別々の経路表を作ります。IF に vrf forwarding を設定すると、その IF の直結経路・スタティック・ルーティングプロトコルの経路は、その VRF の経路表にだけ入ります。',
+    result: '本社と子会社の 10.1.1.0/24 を 1 台のルータに収容でき、VRF の間では設定しない限り通信できません。',
+    check: '<code>show vrf</code> で VRF と IF の対応、<code>show ip route vrf HQ</code> で VRF ごとの経路表を見ます。',
+  } }] });
+  append('rt-vrf', 'VRF', [{ fig: vrfIf, memo: 'rt-vrf:2', body: {
+    need: 'VRF を使うと、同じ宛先でもどの経路表を引くかで転送先が変わります。',
+    what: 'ルータは受けた IF の VRF を見て、その VRF の経路表だけで宛先を引きます。ほかの VRF の経路表に経路があっても使いません。',
+    result: 'vrf SUB の IF で受けた 10.2.0.5 宛は、vrf SUB に経路がないので廃棄されます。ping も VRF を指定しないと global の経路表で送られます。',
+    check: '<code>show ip route vrf SUB 10.2.0.5</code>、<code>ping vrf HQ 10.2.0.5</code> のように VRF を指定して確かめます。',
+  } }]);
+  after('rt-vrf', 'VRF', { h: 'VRF-lite で 2 台をまたぐ', fig: vrfLite, memo: 'rt-vrf:3', body: {
+    need: 'VRF は 1 台の中の分け方なので、2 台のルータをつなぐリンクが 1 本だと、そのリンクをどの VRF に入れるかで片方の VRF しかつながりません。',
+    what: '物理リンクを 802.1Q のトランクにして、VRF ごとにサブインターフェース（VLAN）を作ります。OSPF も VRF ごとにプロセスを分けて、それぞれの VRF の中で経路を交換します。',
+    result: 'VRF HQ と SUB は、2 台をまたいでも別々の経路表のまま通信できます。VRF を増やすたびに、サブインターフェースとルーティングの設定を全ルータに足します。',
+    check: '<code>show ip ospf neighbor</code> で VRF ごとのサブインターフェースに隣接があるか、<code>show ip route vrf SUB</code> で相手側の経路を見ます。',
+  }, cfg: [['設定例: R1', ['interface Gi0/0.10', ' encapsulation dot1Q 10', ' vrf forwarding HQ', ' ip address 192.168.10.1 255.255.255.252', 'interface Gi0/0.20', ' encapsulation dot1Q 20', ' vrf forwarding SUB', ' ip address 192.168.20.1 255.255.255.252', 'router ospf 10 vrf HQ', ' network 192.168.10.0 0.0.0.3 area 0', 'router ospf 20 vrf SUB', ' network 192.168.20.0 0.0.0.3 area 0']]] });
+  append('rt-vrf', 'MPLS L3VPN', [{ fig: l3Route, memo: 'rt-vrf:4', body: {
+    need: 'キャリアの網には多数のお客さまがいて、同じ 10.1.0.0/16 を使うお客さまもいます。PE どうしで経路を交換するとき、お客さまごとに区別する必要があります。',
+    what: 'PE はお客さまごとに VRF を持ち、MP-BGP で経路に RD を付けて VPNv4 の経路にします。RT は経路をどの VRF に入れるかを決める値で、受けた PE は import の RT と一致する経路だけを VRF に入れます。',
+    result: 'A 社の経路は A 社の VRF にだけ入り、同じアドレスの B 社の経路とは混ざりません。',
+    check: 'PE で <code>show bgp vpnv4 unicast all</code> の Route Distinguisher ごとの経路、<code>show ip route vrf A</code>、<code>show vrf detail A</code> の Import / Export RT を見ます。',
+  } }, { fig: l3Pkt, memo: 'rt-vrf:5', body: {
+    need: 'キャリアの網の中の P ルータはお客さまの VRF を持たないので、お客さまの IP アドレスでは転送できません。',
+    what: 'PE2 は 2 段のラベルを付けます。外側は PE1 まで運ぶ転送ラベル（LDP などで決まる）、内側は PE1 で VRF を決める VPN ラベル（MP-BGP で受けた値）です。P は外側のラベルだけで転送します。',
+    result: 'PE1 の手前で外側が外れ（PHP）、PE1 は VPN ラベルで vrf A と決めて CE1 に送ります。お客さまどうしでアドレスが重なっていても正しい VRF に届きます。',
+    check: 'PE2 で <code>show ip cef vrf A 10.1.0.5 detail</code> の label の行（2 つのラベル）、<code>show mpls forwarding-table</code> を見ます。',
+  } }]);
+  after('rt-vrf', '設定の落とし穴', { h: '使用例: 機器の管理網を VRF に分ける', fig: useVrf, memo: 'rt-vrf:6', body: {
+    need: '業務網の PC から機器の管理アドレス（SSH・SNMP）に届かないようにし、監視サーバからだけ管理できるようにします。',
+    what: 'コアの L3 スイッチで vrf MGMT を作り、管理用の VLAN 99 と監視サーバの VLAN 999 だけを MGMT に入れます。MGMT のデフォルトルートと syslog の送信先も VRF を指定して設定します。',
+    result: '業務網の経路表に 10.99.0.0/16 がないので、業務 PC から管理アドレスには届きません。監視サーバと機器は MGMT の中で通信します。',
+    check: '<code>show ip route 10.99.0.1</code>（global にない）、<code>show ip route vrf MGMT</code>、<code>ping vrf MGMT 10.99.9.10</code> を見ます。',
+  }, cfg: [['設定例: コア L3 SW', ['vrf definition MGMT', ' address-family ipv4', 'interface Vlan99', ' vrf forwarding MGMT', ' ip address 10.99.0.1 255.255.255.0', 'interface Vlan999', ' vrf forwarding MGMT', ' ip address 10.99.9.1 255.255.255.0', 'ip route vrf MGMT 0.0.0.0 0.0.0.0 10.99.9.254', 'logging host 10.99.9.10 vrf MGMT']]] });
 })();
