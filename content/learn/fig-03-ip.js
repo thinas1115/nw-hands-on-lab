@@ -24,13 +24,13 @@
     s += dev(110, y, 'pc', 'PC-A', { sub: '10.1.0.50/25' }) + dev(360, y, 'switch', 'L2 SW') + dev(610, y, 'pc', 'PC-B', { sub: '10.1.0.20/25' });
     s += wire(134, y, 328, y) + wire(392, y, 586, y);
     s += side(134, y, 586, y, { off: -34, c: 'b', trim: [4, 4] }) + t(360, y - 44, '宛先 IP 10.1.0.20、宛先 MAC = PC-B', { size: 11.5, anchor: 'middle', fill: C.blue });
-    s += t(360, y + 62, 'ARP で 10.1.0.20（相手そのもの）の MAC を調べて、フレームを PC-B に直接送る', { size: 11.5, anchor: 'middle' });
+    s += t(360, y + 74, 'ARP で 10.1.0.20（相手そのもの）の MAC を調べて、フレームを PC-B に直接送る', { size: 11.5, anchor: 'middle' });
     y = P.ys[1] + 92;
     s += dev(90, y, 'pc', 'PC-A', { sub: '10.1.0.50/25' }) + dev(270, y, 'switch', 'L2 SW') + dev(450, y, 'l3', 'GW', { sub: 'Vlan10: 10.1.0.1' }) + dev(630, y, 'phone', '電話', { sub: '10.1.0.140/26' });
     s += wire(114, y, 238, y) + wire(302, y, 418, y) + wire(482, y, 608, y);
     s += side(114, y, 418, y, { off: -34, c: 'b', trim: [4, 4] }) + t(266, y - 44, '宛先 IP 10.1.0.140、宛先 MAC = GW', { size: 11.5, anchor: 'middle', fill: C.blue });
     s += side(482, y, 608, y, { off: -34, c: 'b', trim: [4, 4] }) + t(545, y - 44, 'GW がルーティング', { size: 11.5, anchor: 'middle', fill: C.blue });
-    s += t(360, y + 70, 'ARP で調べるのは GW 10.1.0.1 の MAC。宛先 IP は 10.1.0.140 のまま', { size: 11.5, anchor: 'middle' });
+    s += t(360, y + 74, 'ARP で調べるのは GW 10.1.0.1 の MAC。宛先 IP は 10.1.0.140 のまま', { size: 11.5, anchor: 'middle' });
     return svg(720, P.ys[1] + P.h + 8, s, '直接送るか、ゲートウェイに渡すか');
   })();
 
