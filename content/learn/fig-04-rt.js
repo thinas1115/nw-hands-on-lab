@@ -666,4 +666,161 @@
     result: 'BR1 が受けたデフォルトルートは、NEXT_HOP を BR1 にして BR2 に渡ります。自社の 198.51.100.0/24 は両方の ISP から広告されます。',
     check: 'BR1 で <code>show ip bgp summary</code> の State/PfxRcd 列、<code>show ip bgp neighbors 203.0.113.1 advertised-routes</code> を見ます。',
   }, cfg: [['設定例: BR1', ['router bgp 65001', ' neighbor 203.0.113.1 remote-as 64500', ' neighbor 10.255.255.12 remote-as 65001', ' neighbor 10.255.255.12 update-source Loopback0', ' neighbor 10.255.255.12 next-hop-self', ' address-family ipv4', '  network 198.51.100.0 mask 255.255.255.0', '  neighbor 203.0.113.1 prefix-list OWN-ONLY out', '  neighbor 203.0.113.1 prefix-list DEFAULT-ONLY in']]] });
+  // ================================================================ rt-bgp-policy
+  // 2 つの ISP とつないだ自社（左）、ISP の雲（中）、相手の AS のルータ（右）
+  const twoIsp = (Y, o = {}) => {
+    const B1 = [110, Y + 80], B2 = [110, Y + 180], A = [360, Y + 80], B = [360, Y + 180], X = [600, Y + 130];
+    let s = zone(40, Y + 40, 150, 186, '自社 AS 65001', 'k');
+    s += wire(B1[0] + 30, B1[1], A[0] - 44, A[1]) + wire(B2[0] + 30, B2[1], B[0] - 44, B[1]);
+    s += wire(A[0] + 38, A[1], X[0] - 28, X[1] - 9) + wire(B[0] + 38, B[1], X[0] - 28, X[1] + 9);
+    s += rtr(B1[0], B1[1], 'BR1') + rtr(B2[0], B2[1], 'BR2') + dev(A[0], A[1], 'cloud', 'ISP-A（AS 64500）') + dev(B[0], B[1], 'cloud', 'ISP-B（AS 64510）') + rtr(X[0], X[1], o.xName || 'AS 64496 のルータ');
+    return { s, B1, B2, A, B, X };
+  };
+  const inOutFig = (() => {
+    const H = 300, P = panels(2, { dir: 'v', arrow: false, h: H, heads: ['① 出ていく通信（自社 → 192.0.2.0/24）: 自社のルータが出口を選ぶ', '② 入ってくる通信（192.0.2.0/24 → 自社）: 相手の AS のルータが入口を選ぶ'] });
+    let s = P.s;
+    { const g = twoIsp(P.ys[0]); s += g.s;
+      s += side(g.B1[0] + 30, g.B1[1], g.A[0] - 44, g.A[1], { off: -14, c: 'b' }) + side(g.A[0] + 38, g.A[1], g.X[0] - 28, g.X[1] - 9, { off: -14, c: 'b' });
+      s += t(40, P.ys[0] + 254, ['BR1・BR2 は ISP-A 経由・ISP-B 経由の 2 つの経路を受け、ベストパスの順番で 1 つを選ぶ。', 'LOCAL_PREF などの値は自社のルータで設定するので、出口は自社で決められる。'], { size: 12, lh: 19 }); }
+    { const g = twoIsp(P.ys[1]); s += g.s;
+      s += side(g.X[0] - 28, g.X[1] - 9, g.A[0] + 38, g.A[1], { off: 14, c: 'b' }) + side(g.A[0] - 44, g.A[1], g.B1[0] + 30, g.B1[1], { off: 14, c: 'b' });
+      s += t(40, P.ys[1] + 254, ['198.51.100.0/24 への 2 つの経路から、AS 64496 のルータが自分の設定で選ぶ。自社にできるのは、', '出す経路の AS_PATH を長くする（プリペンド）、MED を付ける、細かいプレフィックスを片方だけに出すこと。'], { size: 12, lh: 19 }); }
+    return svg(720, P.ys[1] + H + 8, s, '通信の向きと、経路を選ぶルータ');
+  })();
+
+  // ベストパスの順番を 2 経路で比べる
+  const bestCmp = (() => {
+    const rows = ['Weight（大きい方。Cisco 独自、そのルータだけ）', 'LOCAL_PREF（大きい方）', '自分で出した経路（network・aggregate）', 'AS_PATH の長さ（短い方）', 'ORIGIN（i → e → ? の順）', 'MED（小さい方。同じ AS から受けた経路どうし）', 'eBGP を iBGP より優先', 'NEXT_HOP までの IGP のメトリック（小さい方）', 'ルータ ID の小さい相手'];
+    const cases = [
+      ['① ポリシーなし: 7 番目で決まる', [['0', '0'], ['100', '100'], ['いいえ', 'いいえ'], ['2', '2'], ['i', 'i'], ['（別の AS）', '（別の AS）'], ['iBGP', 'eBGP']], 6, 'B'],
+      ['② BR1 で ISP-A の経路に LOCAL_PREF 200: 2 番目で決まる', [['0', '0'], ['200', '100']], 1, 'A'],
+    ];
+    const H = 30 + 50 + rows.length * 30 + 12;
+    let s = t(20, 18, 'BR2 が持つ 192.0.2.0/24 の 2 つの経路: A = BR1 から iBGP で受けた（ISP-A 経由）、B = ISP-B から eBGP で受けた', { size: 12 }), Y = 34;
+    cases.forEach(([head, vals, win, who]) => {
+      const P = panels(1, { y: Y, h: H, heads: [head] });
+      s += P.s + t(40, Y + 50, '比べる項目（上から順）', { size: 11.5, fill: C.sub }) + t(415, Y + 50, '経路 A', { size: 11.5, anchor: 'middle', fill: C.sub }) + t(535, Y + 50, '経路 B', { size: 11.5, anchor: 'middle', fill: C.sub });
+      rows.forEach((r, k) => {
+        const y = Y + 60 + k * 30, done = k > win, dec = k === win;
+        s += box(40, y, 310, 26, `${k + 1}. ${r}`, { c: dec ? 'b' : 'w', size: 11, align: 'left', ink: done ? C.mute : undefined, bold: dec });
+        if (done) { s += t(475, y + 17, '比べない', { size: 11, anchor: 'middle', fill: C.mute }); return; }
+        const [a, b] = vals[k];
+        s += box(360, y, 110, 26, a, { c: dec && who === 'A' ? 'b' : 'w', size: 11, bold: dec && who === 'A' }) + box(480, y, 110, 26, b, { c: dec && who === 'B' ? 'b' : 'w', size: 11, bold: dec && who === 'B' });
+        s += t(600, y + 17, dec ? `${who} に決まる` : '同じ → 次へ', { size: 11.5, fill: dec ? C.blue : C.sub, bold: dec });
+      });
+      Y += H + 20;
+    });
+    return svg(720, Y, s, 'ベストパスを上から順に比べる');
+  })();
+
+  // LOCAL_PREF が AS の中に伝わる
+  const lpProp = (() => {
+    const B1 = [200, 160], B2 = [520, 160], CO = [360, 270];
+    let s = zone(40, 110, 640, 210, '自社 AS 65001', 'k');
+    s += dev(200, 46, 'cloud', 'ISP-A') + dev(520, 46, 'cloud', 'ISP-B');
+    s += wire(200, 70, 200, B1[1] - 17) + wire(520, 70, 520, B2[1] - 17);
+    s += wire(B1[0] + 30, B1[1], B2[0] - 30, B2[1], { dash: true }) + wire(B1[0] + 16, B1[1] + 38, CO[0] - 20, CO[1] - 14, { dash: true }) + wire(B2[0] - 16, B2[1] + 38, CO[0] + 20, CO[1] - 14, { dash: true });
+    s += side(B1[0] + 30, B1[1], B2[0] - 30, B2[1], { off: -14, c: 'b' }) + t(360, B1[1] - 24, 'iBGP: 0.0.0.0/0 LOCAL_PREF 200', { size: 11.5, anchor: 'middle', fill: C.blue });
+    s += t(214, 104, '① route-map で LOCAL_PREF 200', { size: 11.5, fill: C.blue }) + t(534, 104, 'LOCAL_PREF 100（既定）', { size: 11.5, fill: C.sub });
+    s += rtr(B1[0], B1[1], 'BR1') + rtr(B2[0], B2[1], 'BR2') + rtr(CO[0], CO[1], 'CORE');
+    s += t(480, 236, ['② BR2: BR1 からの 200 と、', '自分の eBGP の 100 を比べて', 'BR1 経由を選ぶ'], { size: 11.5, lh: 17 });
+    s += t(80, 250, ['③ CORE も BR1 経由を選ぶ'], { size: 11.5 });
+    s += term(20, 340, 680, ['BR2# show ip bgp', '     Network          Next Hop            Metric LocPrf Weight Path', '!*>i  0.0.0.0          10.255.255.11            0    200      0 64500 i', ' *    0.0.0.0          192.0.2.1                0             0 64510 i'], { size: 11 });
+    s += t(20, 446, ['LOCAL_PREF は iBGP で AS の中の全ルータに渡るので、全ルータが同じ出口（BR1 → ISP-A）を選ぶ。', 'eBGP の相手（ISP）には渡さない。'], { size: 12, lh: 19 });
+    return svg(720, 482, s, 'LOCAL_PREF 200 が AS の中に伝わる流れ');
+  })();
+
+  // プリペンドで入口が変わる
+  const prepFig = (() => {
+    const H = 344, P = panels(2, { dir: 'v', arrow: false, h: H, heads: ['① プリペンドなし: AS_PATH の長さが同じ', '② BR2 で ISP-B に出す経路に 65001 を 3 回足す'] });
+    let s = P.s;
+    P.ys.forEach((Y, i) => {
+      const g = twoIsp(Y); s += g.s;
+      if (i) s += side(g.X[0] - 28, g.X[1] - 9, g.A[0] + 38, g.A[1], { off: 14, c: 'b' }) + side(g.A[0] - 44, g.A[1], g.B1[0] + 30, g.B1[1], { off: 14, c: 'b' });
+      s += box(40, Y + 262, 310, 28, 'ISP-A 経由: 64500 65001（長さ 2）', { c: i ? 'b' : 'w', size: 11.5, bold: !!i });
+      s += box(370, Y + 262, 310, 28, i ? 'ISP-B 経由: 64510 65001 65001 65001 65001（長さ 5）' : 'ISP-B 経由: 64510 65001（長さ 2）', { c: 'w', size: 11.5 });
+      s += t(40, Y + 318, i ? 'AS 64496 のルータは短い ISP-A 経由を選ぶ。入ってくる通信は ISP-A から入る。' : 'AS 64496 のルータは、ORIGIN・MED・ルータ ID などの後の項目で選ぶ。どちらから入るかは自社で決まらない。', { size: 12, fill: i ? C.blue : C.ink });
+      s += t(40, Y + 254, 'AS 64496 のルータが受け取る 198.51.100.0/24 の AS_PATH', { size: 11.5, fill: C.sub });
+    });
+    return svg(720, P.ys[1] + H + 8, s, 'AS 64496 から見た AS_PATH');
+  })();
+
+  // 経路リーク
+  const leakFig = (() => {
+    const H = 250, P = panels(2, { dir: 'v', arrow: false, h: H, heads: ['① BR2 で ISP-B に出す経路を絞っていないとき', '② BR2 で prefix-list OWN-ONLY out（自社の 198.51.100.0/24 だけ）'] });
+    let s = P.s;
+    P.ys.forEach((Y, i) => {
+      const y = Y + 110, A = [80, y], B1 = [260, y], B2 = [460, y], B = [640, y];
+      s += wire(A[0] + 38, y, B1[0] - 30, y) + wire(B1[0] + 30, y, B2[0] - 30, y, { dash: true }) + wire(B2[0] + 30, y, B[0] - 44, y);
+      s += side(A[0] + 38, y, B1[0] - 30, y, { off: -14, c: 'b' }) + side(B1[0] + 30, y, B2[0] - 30, y, { off: -14, c: 'b' });
+      s += t(170, y - 30, '192.0.2.0/24', { size: 11, anchor: 'middle', fill: C.sub }) + t(360, y - 30, '192.0.2.0/24', { size: 11, anchor: 'middle', fill: C.sub });
+      if (i) {
+        s += side(B2[0] + 30, y, B[0] - 44, y, { off: -14, c: 'r', ng: true, trim: [10, 40] }) + t(550, y - 50, '192.0.2.0/24 は出さない', { size: 11, anchor: 'middle', fill: C.red });
+        s += side(B2[0] + 30, y, B[0] - 44, y, { off: 16, c: 'b' }) + t(550, y + 40, '198.51.100.0/24 だけ', { size: 11, anchor: 'middle', fill: C.blue });
+      } else {
+        s += side(B2[0] + 30, y, B[0] - 44, y, { off: -14, c: 'r' }) + t(550, y - 30, '192.0.2.0/24', { size: 11, anchor: 'middle', fill: C.red });
+        s += side(B[0] - 44, y, B2[0] + 30, y, { off: -16, c: 'r' }) + side(B2[0] - 30, y, B1[0] + 30, y, { off: -16, c: 'r' }) + side(B1[0] - 30, y, A[0] + 38, y, { off: -16, c: 'r' });
+        s += t(360, y + 62, 'ISP-B の利用者から 192.0.2.0/24 への通信が、自社の回線を通る', { size: 11.5, anchor: 'middle', fill: C.red });
+      }
+      s += dev(A[0], y, 'cloud', 'ISP-A') + rtr(B1[0], y, 'BR1') + rtr(B2[0], y, 'BR2') + dev(B[0], y, 'cloud', 'ISP-B');
+      s += t(40, Y + 220, i ? 'ISP から受けた経路は、ほかの ISP に出さない。受ける側もプレフィックスリストで必要な経路だけにする。' : '自社が ISP-A と ISP-B の間を中継する AS（トランジット）になり、自社の回線の帯域を使われる。', { size: 12, fill: i ? C.ink : C.red });
+    });
+    return svg(720, P.ys[1] + H + 8, s, 'ISP-A から受けた経路を ISP-B に出すと');
+  })();
+
+  // 使用例: ISP-A を主、ISP-B を予備
+  const usePol = (() => {
+    const B1 = [200, 180], B2 = [520, 180];
+    let s = zone(60, 130, 600, 110, '自社 AS 65001', 'k');
+    s += dev(200, 50, 'cloud', 'ISP-A（主）') + dev(520, 50, 'cloud', 'ISP-B（予備）');
+    s += wire(200, 76, 200, B1[1] - 17) + wire(520, 76, 520, B2[1] - 17) + wire(B1[0] + 30, B1[1], B2[0] - 30, B2[1], { dash: true, label: 'iBGP', ly: -8 });
+    s += side(200, 76, 200, B1[1] - 17, { off: -16, c: 'b' }) + side(200, B1[1] - 17, 200, 76, { off: -16, c: 'b' });
+    s += t(228, 112, '出る・入る通信とも ISP-A', { size: 11.5, fill: C.blue }) + t(548, 112, 'ISP-A が止まったときだけ', { size: 11.5, fill: C.sub });
+    s += rtr(B1[0], B1[1], 'BR1', 'LOCAL_PREF 200（受信）') + rtr(B2[0], B2[1], 'BR2', 'プリペンド 3 回（送信）');
+    s += term(20, 262, 680, ['BR2# show ip bgp', '     Network          Next Hop            Metric LocPrf Weight Path', '!*>i  0.0.0.0          10.255.255.11            0    200      0 64500 i', ' *    0.0.0.0          192.0.2.1                0             0 64510 i',
+      'BR2# show ip bgp neighbors 192.0.2.1 advertised-routes', '     Network          Next Hop            Metric LocPrf Weight Path', ' *>  198.51.100.0     0.0.0.0                  0         32768 65001 65001 65001 i'], { size: 11 });
+    s += t(20, 424, 'ISP-A の回線が切れると BR1 の経路が消え、BR2 の ISP-B 経由がベストになる。入ってくる通信も ISP-B 経由だけになる。', { size: 12 });
+    return svg(720, 442, s, 'ISP-A を主、ISP-B を予備にした構成');
+  })();
+
+  { const S = L('rt-bgp-policy');
+    S.lead = 'BGP のポリシーは、同じ宛先に複数の経路があるときにどれを使うか（ベストパス）と、どの経路を受け取り・出すかを、属性とフィルタで決める設定です。'
+      + '<ul class="lead-pts"><li>ベストパスは Weight → LOCAL_PREF → AS_PATH の長さ → … の順に比べ、差がついた項目で決まります。</li><li>出ていく通信の出口は、自社のルータで LOCAL_PREF を変えて決めます。LOCAL_PREF は iBGP で AS の中に伝わります。</li><li>入ってくる通信の入口は相手の AS が選ぶので、AS_PATH のプリペンドや MED で働きかけることしかできません。</li><li>ISP から受けた経路を別の ISP に出さないよう、出す経路はプレフィックスリストで自社のアドレスだけにします。</li><li>ポリシーを変えたら <code>clear ip bgp 相手 soft</code> で経路を出し直します。</li></ul>';
+    S.secs = S.secs.filter(x => x.h !== '出ていく通信と入ってくる通信');
+    const f = S.secs.find(x => x.h === 'フィルタ'); f.fig = leakFig; f.memo = 'rt-bgp-policy:5'; f.body = NW.body4({
+      need: '2 つの ISP とつなぐと、BR1 が ISP-A から受けた経路は iBGP で BR2 に届きます。BR2 が出す経路を絞らないと、それを ISP-B にも出します。',
+      what: 'ISP-B は自社を経由して 192.0.2.0/24 に届くと判断し、ISP-B の利用者の通信が自社の回線を通ります（経路リーク）。出す経路をプレフィックスリストで自社のプレフィックスだけにして防ぎます。',
+      result: 'フィルタがあると、ISP-B には 198.51.100.0/24 だけが出ます。受ける側も、受け取る経路をプレフィックスリストと maximum-prefix で決めておきます。',
+      check: 'BR2 で <code>show ip bgp neighbors 192.0.2.1 advertised-routes</code> に自社のプレフィックスだけが出ているかを見ます。',
+    }, 'rt-bgp-policy フィルタ'); }
+  NW.addLearnIntro({ 'rt-bgp-policy': [{ h: 'BGP のポリシーとは', fig: inOutFig, memo: 'rt-bgp-policy:1', body: {
+    need: '2 つの ISP とつなぐと、同じ宛先への経路が 2 つになります。どちらを使うかを決めないと、ベストパスの後ろの方の項目で決まり、出口と入口が意図しない ISP になります。',
+    what: '出ていく通信は自社のルータがベストパスで出口を選ぶので、受け取った経路の LOCAL_PREF を変えて決めます。入ってくる通信は相手の AS のルータが選ぶので、自社が出す経路の AS_PATH や MED を変えて働きかけます。',
+    result: '出口は自社の設定どおりになります。入口は相手の設定次第なので、プリペンドしても全部の通信が切り替わるとは限りません。',
+    check: '<code>show ip bgp</code> の行頭の &gt;（ベスト）と LocPrf・Path 列、外から入る通信は ISP 側の Looking Glass やトラフィックの量で確かめます。',
+  } }] });
+  append('rt-bgp-policy', 'ベストパスの選び方', [{ fig: bestCmp, memo: 'rt-bgp-policy:2', body: {
+    need: '属性の順番を覚えるだけでは、実際の 2 つの経路でどの項目で決まったのかが分かりません。',
+    what: 'ルータは同じプレフィックスの経路を上の項目から比べ、差がついた項目で 1 つに決めます。値が同じなら次の項目に進みます。',
+    result: 'ポリシーがないと、BR2 は 7 番目の「eBGP を優先」で自分の ISP-B を選びます。BR1 で LOCAL_PREF 200 を付けると、2 番目で BR1 経由に決まります。',
+    check: '<code>show ip bgp 192.0.2.0</code> で経路ごとの localpref・weight・AS_PATH と「best」の表示を見ます。',
+  } }]);
+  after('rt-bgp-policy', 'ベストパスの選び方', { h: 'LOCAL_PREF が AS の中に伝わる', fig: lpProp, memo: 'rt-bgp-policy:3', body: {
+    need: '出口を ISP-A にするには、BR1 だけでなく BR2 や CORE も ISP-A 経由を選ぶ必要があります。',
+    what: 'BR1 で ISP-A から受けた経路に LOCAL_PREF 200 を付けると、iBGP で AS の中の全ルータに 200 のまま渡ります。BR2 は BR1 からの 200 と、自分が ISP-B から受けた 100 を比べます。',
+    result: 'AS の中の全ルータが BR1 → ISP-A を選びます。BR2 の ISP-B 経由の経路は、BR1 の経路が消えたときに使われます。',
+    check: 'BR2 で <code>show ip bgp</code> の LocPrf 列と行頭の &gt;、CORE で <code>show ip route 0.0.0.0</code> の via を見ます。',
+  }, cfg: [['設定例: BR1', ['route-map FROM-ISP-A permit 10', ' set local-preference 200', 'router bgp 65001', ' address-family ipv4', '  neighbor 203.0.113.1 route-map FROM-ISP-A in']]] });
+  after('rt-bgp-policy', 'LOCAL_PREF が AS の中に伝わる', { h: 'AS_PATH プリペンドで入口を寄せる', fig: prepFig, memo: 'rt-bgp-policy:4', body: {
+    need: '入ってくる通信は相手の AS のルータが選ぶので、LOCAL_PREF では変えられません。',
+    what: '予備にしたい ISP-B に出す経路の AS_PATH に、自分の AS 番号を余分に足します（プリペンド）。相手の AS のルータから見ると、ISP-B 経由の AS_PATH が長くなります。',
+    result: 'AS_PATH の長さで選ぶ AS は ISP-A 経由を選びます。相手が LOCAL_PREF で ISP-B を優先していると、プリペンドしても変わりません。',
+    check: 'BR2 で <code>show ip bgp neighbors 192.0.2.1 advertised-routes</code> の Path 列（65001 65001 65001 i）を見ます。',
+  }, cfg: [['設定例: BR2', ['route-map TO-ISP-B permit 10', ' match ip address prefix-list OWN-ONLY', ' set as-path prepend 65001 65001 65001', 'router bgp 65001', ' address-family ipv4', '  neighbor 192.0.2.1 route-map TO-ISP-B out']]] });
+  after('rt-bgp-policy', 'フィルタ', { h: '使用例: ISP-A を主、ISP-B を予備にする', fig: usePol, memo: 'rt-bgp-policy:6', body: {
+    need: '2 つの ISP のうち ISP-A を主、ISP-B を予備にして、平常時は出る通信も入る通信も ISP-A を通します。',
+    what: 'BR1 で ISP-A から受けた経路に LOCAL_PREF 200、BR2 で ISP-B に出す経路に 65001 を 3 回プリペンドします。両方の ISP に出す経路は OWN-ONLY で自社のアドレスだけにします。',
+    result: '平常時は両方向とも ISP-A を通ります。ISP-A の回線が切れると、BR1 の経路が消えて両方向とも ISP-B に切り替わります。',
+    check: 'BR2 で <code>show ip bgp</code>（*&gt;i が BR1 経由）と <code>show ip bgp neighbors 192.0.2.1 advertised-routes</code> の Path 列を見ます。',
+  } });
 })();
