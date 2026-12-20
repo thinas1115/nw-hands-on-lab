@@ -928,4 +928,139 @@
     result: '社内のルータに O*E2 0.0.0.0/0 と O E2 10.9.0.0/16（tag 100）が入ります。route-map に一致しないスタティックは OSPF に入りません。',
     check: 'R2 で <code>show ip route ospf</code> と <code>show ip route 10.9.0.0</code> の Tag の行、CORE で <code>show ip ospf database external</code> を見ます。',
   }, cfg: [['設定例: BR', ['router ospf 1', ' default-information originate']], ['設定例: CORE', ['ip prefix-list STATIC-SITES permit 10.9.0.0/16', 'route-map STATIC-TO-OSPF permit 10', ' match ip address prefix-list STATIC-SITES', ' set tag 100', 'router ospf 1', ' redistribute static subnets route-map STATIC-TO-OSPF']]] });
+  // ================================================================ rt-pbr
+  // 拠点ルータ R1、上に閉域網、下にインターネット回線、左に端末（Y はコマの上端）
+  const pbrTopo = (Y, o = {}) => {
+    const R = [300, Y + 125], A = [590, Y + 72], B = [590, Y + 178];
+    let s = '';
+    (o.pcs || [['ゲスト PC', '10.1.50.5', Y + 125]]).forEach(([n, ip, py]) => { s += wire(104, py + (py < R[1] ? 4 : py > R[1] ? -4 : 0), R[0] - 30, R[1] + (py < R[1] ? -8 : py > R[1] ? 8 : 0)) + dev(80, py, 'pc', n, { sub: ip }); });
+    s += wire(R[0] + 28, R[1] - 8, A[0] - 44, A[1] + 4, o.aBad ? { c: 'r', dash: true } : {}) + wire(R[0] + 28, R[1] + 8, B[0] - 44, B[1] - 4, o.bBad ? { c: 'r', dash: true } : {});
+    s += rtr(R[0], R[1], 'R1') + dev(A[0], A[1], 'cloud', '閉域網（本社へ）') + dev(B[0], B[1], 'cloud', 'インターネット回線');
+    return { s, R, A, B };
+  };
+  const toA = (g, c) => side(g.R[0] + 28, g.R[1] - 8, g.A[0] - 44, g.A[1] + 4, { off: -14, c });
+  const toB = (g, c) => side(g.R[0] + 28, g.R[1] + 8, g.B[0] - 44, g.B[1] - 4, { off: 14, c });
+
+  const pbrWhat = (() => {
+    const g = pbrTopo(0, { pcs: [['社員 PC', '10.1.10.5', 60], ['ゲスト PC', '10.1.50.5', 190]] });
+    let s = g.s;
+    s += side(104, 64, g.R[0] - 30, g.R[1] - 8, { off: -14, c: 'k' }) + toA(g, 'k');
+    s += side(104, 186, g.R[0] - 30, g.R[1] + 8, { off: 14, c: 'b' }) + toB(g, 'b');
+    s += t(330, 40, '経路表どおり（0.0.0.0/0 → 閉域網）', { size: 11.5, fill: C.sub }) + t(330, 242, 'PBR: 送信元 10.1.50.0/24 → 203.0.113.1', { size: 11.5, fill: C.blue });
+    s += t(20, 282, ['どちらの PC も宛先は同じ 198.51.100.10。経路表は宛先しか見ないので、両方とも閉域網に出る。', 'R1 の Vlan50 に PBR を付けると、送信元がゲストの VLAN の通信だけをインターネット回線に出す。'], { size: 12, lh: 19 });
+    return svg(720, 322, s, '同じ宛先でも、送信元で出口を変える');
+  })();
+
+  // route-map の評価順
+  const pbrOrder = (() => {
+    const L0 = 40, LW = 300, RX = 410, RW = 280, rows = [
+      [['① Vlan50 でパケットを受信', '（ip policy route-map PBR-GUEST）'], null],
+      ['② seq 10 permit: match ip address GUEST', ['set ip next-hop 203.0.113.1 で転送', '（経路表は見ない）'], 'b'],
+      ['③ seq 20 deny: match ip address OFFICE', '経路表で転送（PBR しない）', 'k'],
+      ['④ どの seq にも一致しない', '経路表で転送（PBR しない）', 'k'],
+    ];
+    let s = '';
+    rows.forEach(([l, r, c], i) => {
+      const y = 20 + i * 80;
+      s += box(L0, y, LW, 40, l, { c: i ? 'w' : 'b', size: 11.5, bold: !i });
+      if (i < rows.length - 1) s += arrow(L0 + LW / 2, y + 40, L0 + LW / 2, y + 80, { c: 'k' }) + (i ? t(L0 + LW / 2 + 8, y + 64, '一致しない', { size: 11, fill: C.sub }) : '');
+      if (r) s += arrow(L0 + LW, y + 20, RX - 4, y + 20, { c: c === 'b' ? 'b' : 'k' }) + (i < 3 ? t((L0 + LW + RX) / 2, y + 12, '一致', { size: 11, anchor: 'middle', fill: C.sub }) : '') + box(RX, y, RW, 40, r, { c: c === 'b' ? 'b' : 'w', size: 11.5, bold: c === 'b' });
+    });
+    s += t(20, 356, ['ACL の deny に当たった通信は「一致しない」になり、次の seq に進む。', 'route-map の deny の seq に一致した通信と、最後まで一致しなかった通信は、通常の経路表で転送される（廃棄されない）。'], { size: 12, lh: 19 });
+    return svg(720, 396, s, 'PBR の route-map を上から評価する');
+  })();
+
+  // next-hop と default next-hop
+  const pbrNh = (() => {
+    const H = 280, P = panels(2, { dir: 'v', arrow: false, h: H, heads: ['① set ip next-hop 203.0.113.1', '② set ip default next-hop 203.0.113.1'] });
+    let s = P.s;
+    P.ys.forEach((Y, i) => {
+      const g = pbrTopo(Y + 10); s += g.s;
+      s += side(104, Y + 135, g.R[0] - 30, Y + 135, { off: -14, c: 'b' });
+      if (i) s += toA(g, 'b') + toB(g, 'k'); else s += toB(g, 'b');
+      s += t(40, Y + 240, i ? ['宛先 10.2.0.5 は経路表に 10.0.0.0/8 があるので、経路表どおり閉域網（青）。', '宛先 198.51.100.10 はデフォルトルートしかないので、PBR でインターネット回線（灰）。']
+        : ['宛先 10.2.0.5 も 198.51.100.10 も、経路表を見ずにインターネット回線に出る。', 'R1 の経路表: O 10.0.0.0/8 via 閉域網、S* 0.0.0.0/0 via 閉域網'], { size: 12, lh: 19 });
+    });
+    return svg(720, P.ys[1] + H + 8, s, 'ゲスト PC から 2 つの宛先へ');
+  })();
+
+  // 往路だけに効く PBR と FW
+  const pbrAsym = (() => {
+    const PC = [60, 150], R1 = [200, 150], R2 = [540, 150], SV = [660, 150], FW = [370, 226];
+    let s = wire(PC[0] + 24, PC[1], R1[0] - 30, R1[1]) + wire(R2[0] + 30, R2[1], SV[0] - 20, SV[1]);
+    s += wire(R1[0] + 26, R1[1] - 9, R2[0] - 26, R2[1] - 9, { via: [[260, 80], [480, 80]] });
+    s += wire(R1[0] + 26, R1[1] + 9, FW[0] - 20, FW[1], { via: [[260, 226]] }) + wire(FW[0] + 20, FW[1], R2[0] - 26, R2[1] + 9, { via: [[480, 226]] });
+    s += t(370, 72, '回線 A', { size: 11.5, anchor: 'middle' }) + side(280, 80, 460, 80, { off: 14, c: 'b' }) + t(370, 112, 'SYN（R1 の PBR で回線 A へ）', { size: 11.5, anchor: 'middle', fill: C.blue });
+    s += side(476, 226, 424, 226, { off: 14, c: 'r', ng: true, trim: [4, 4] }) + t(500, 290, 'SYN-ACK（R2 の経路表で回線 B へ）', { size: 11.5, anchor: 'middle', fill: C.red });
+    s += dev(PC[0], PC[1], 'pc', 'PC', { sub: '10.1.10.5' }) + rtr(R1[0], R1[1], 'R1') + rtr(R2[0], R2[1], 'R2') + dev(SV[0], SV[1], 'server', 'サーバ', { sub: '10.2.0.10' }) + dev(FW[0], FW[1], 'fw', 'FW');
+    s += t(300, 246, '回線 B', { size: 11.5, anchor: 'middle' });
+    s += term(20, 306, 680, ['FW# show logging | include 106015', '%ASA-6-106015: Deny TCP (no connection) from 10.2.0.10/443 to 10.1.10.5/51234', '               flags SYN ACK on interface outside'], { size: 11 });
+    s += t(20, 396, ['PBR は R1 で受けた往路にだけ効く。戻りは R2 の経路表で決まるので回線 B を通り、', 'FW は SYN を見ていないので SYN-ACK を廃棄する。戻りの R2 にも同じ PBR を入れるか、FW を両方の経路に置く。'], { size: 12, lh: 19 });
+    return svg(720, 434, s, '往路と復路で通る回線が違うとき');
+  })();
+
+  // verify-availability と track
+  const pbrTrack = (() => {
+    const H = 330, P = panels(2, { dir: 'v', h: H, heads: ['① track 2 が Up: ゲストの通信はインターネット回線へ', '② インターネット回線の先で障害: track 2 が Down になり、経路表どおりに戻る'] });
+    let s = P.s;
+    P.ys.forEach((Y, i) => {
+      const g = pbrTopo(Y + 10); s += g.s;
+      s += side(104, Y + 135, g.R[0] - 30, Y + 135, { off: -14, c: 'b' }) + (i ? toA(g, 'b') + ng(638, Y + 70 + 108) : toB(g, 'b'));
+      s += t(420, Y + 56, 'IP SLA 2: 203.0.113.1 へ ping', { size: 11, fill: C.sub, anchor: 'end' });
+      s += term(40, Y + 228, 640, i ? ['R1# show route-map PBR-GUEST | include Set|next-hop', '    ip next-hop verify-availability 203.0.113.1 10 track 2  [down]', 'R1# show track 2 | include Reachability', '  Reachability is Down']
+        : ['R1# show route-map PBR-GUEST | include Set|next-hop', '    ip next-hop verify-availability 203.0.113.1 10 track 2  [up]', 'R1# show track 2 | include Reachability', '  Reachability is Up'], { size: 11 });
+    });
+    return svg(720, P.ys[1] + H + 8, s, 'track が Down になると PBR の set を使わない');
+  })();
+
+  // 使用例
+  const useP = (() => {
+    const g = pbrTopo(0, { pcs: [['業務 PC', 'VLAN 10', 60], ['ゲスト PC', 'VLAN 50', 190]] });
+    let s = g.s;
+    s += side(104, 64, g.R[0] - 30, g.R[1] - 8, { off: -14, c: 'k' }) + toA(g, 'k') + side(104, 186, g.R[0] - 30, g.R[1] + 8, { off: 14, c: 'b' }) + toB(g, 'b');
+    s += t(330, 40, '業務: 経路表どおり（社内もインターネットも本社経由）', { size: 11.5, fill: C.sub }) + t(330, 242, 'ゲスト: 宛先によらずインターネット回線', { size: 11.5, fill: C.blue });
+    s += term(20, 262, 680, ['R1# show ip policy', 'Interface      Route map', 'Vlan50         PBR-GUEST', 'R1# show route-map PBR-GUEST | include matches', '  Policy routing matches: 15230 packets, 9876543 bytes'], { size: 11 });
+    s += t(20, 382, ['ゲストの通信は社内宛（10.0.0.0/8）でもインターネット回線に出て、閉域網には入らない。', 'track 2 が Down の間は経路表どおり閉域網に出るので、ゲストから社内への通信は ACL で別に止める。'], { size: 12, lh: 19 });
+    return svg(720, 420, s, 'ゲスト VLAN だけインターネット回線に出す');
+  })();
+
+  { const S = L('rt-pbr');
+    S.lead = 'PBR（ポリシーベースルーティング）は、受信した IF に付けた route-map で、送信元などの条件に一致したパケットだけを経路表とは別の行き先に転送する機能です。'
+      + '<ul class="lead-pts"><li>経路表は宛先しか見ないので、送信元・ポート番号で出口を変えたいときに使います。</li><li>一致しなかったパケットは、通常の経路表で転送されます。</li><li>効くのは受信した IF に付けた方向だけです。戻りの通信は相手側の経路表で決まるので、非対称になることがあります。</li><li>行き先の回線が止まったときの動作を、verify-availability と track で決めておきます。</li></ul>'; }
+  NW.addLearnIntro({ 'rt-pbr': [{ h: 'PBR とは', fig: pbrWhat, memo: 'rt-pbr:1', body: {
+    need: '経路表は宛先だけで出口を決めるので、同じ宛先への通信を送信元ごとに別の回線へ出すことができません。',
+    what: 'PBR は受信した IF に route-map を付け、match（ACL で送信元などを指定）に一致したパケットを、set で指定した next-hop に転送します。',
+    result: 'ゲストの VLAN から来た通信だけがインターネット回線に出て、社員の通信は経路表どおり閉域網に出ます。',
+    check: '<code>show ip policy</code> で IF と route-map の対応、<code>show route-map PBR-GUEST</code> の Policy routing matches の数が増えるかを見ます。',
+  } }] });
+  append('rt-pbr', '設定の形', [{ fig: pbrOrder, memo: 'rt-pbr:2', body: {
+    need: 'route-map に複数の seq や deny があると、どのパケットが PBR の対象になり、どれが経路表で転送されるのかが分かりにくくなります。',
+    what: 'route-map は seq の小さい順に評価し、最初に一致した seq で決まります。permit の seq なら set の行き先へ、deny の seq なら PBR をせずに経路表で転送します。',
+    result: 'どの seq にも一致しないパケットも経路表で転送されます。PBR の route-map の deny は廃棄ではありません。',
+    check: '<code>show route-map PBR-GUEST</code> で seq ごとの Policy routing matches の数を見ます。',
+  } }]);
+  after('rt-pbr', '設定の形', { h: 'next-hop と default next-hop', fig: pbrNh, memo: 'rt-pbr:3', body: {
+    need: '社内宛の通信は閉域網、それ以外はインターネット回線、のように経路表と組み合わせたいときは、set ip next-hop では足りません。',
+    what: 'set ip next-hop は経路表より先に使われます。set ip default next-hop は、経路表に宛先の明示的な経路（デフォルトルート以外）がないときだけ使われます。',
+    result: 'default next-hop にすると、経路表に 10.0.0.0/8 がある社内宛は閉域網、デフォルトルートしかない宛先はインターネット回線に出ます。',
+    check: '<code>show route-map</code> の Set clauses の行（ip next-hop / ip default next-hop）と、<code>show ip route 10.2.0.5</code> を見ます。',
+  } });
+  after('rt-pbr', 'next-hop と default next-hop', { h: '往路と復路が違う回線を通るとき', fig: pbrAsym, memo: 'rt-pbr:4', body: {
+    need: 'PBR で往路の回線を変えても、戻りの通信は相手側のルータの経路表で決まります。',
+    what: 'R1 の PBR で SYN が回線 A を通り、サーバの SYN-ACK は R2 の経路表で回線 B を通ります。回線 B の FW は SYN を見ていないので、セッションのない SYN-ACK として廃棄します。',
+    result: 'TCP の接続ができません。戻りの R2 にも PBR を入れて同じ回線に戻すか、FW を通る経路を往復でそろえます。',
+    check: 'FW のログ（ASA なら %ASA-6-106015 Deny TCP (no connection) ... flags SYN ACK）と、R2 で <code>show ip route 10.1.10.0</code> の出力 IF を見ます。',
+  } });
+  after('rt-pbr', '往路と復路が違う回線を通るとき', { h: 'verify-availability と track', fig: pbrTrack, memo: 'rt-pbr:5', body: {
+    need: 'インターネット回線の先が止まっても R1 の IF は up のままなので、PBR はゲストの通信を止まった回線に送り続けます。',
+    what: 'IP SLA で 203.0.113.1 に ping を送り、track 2 で結果を追います。set ip next-hop verify-availability に track 2 を付けると、track が Down の間はその set を使いません。',
+    result: 'track 2 が Down の間、ゲストの通信は経路表どおり閉域網に出ます。閉域網に出したくない場合は、別に ACL で止めます。',
+    check: '<code>show track 2</code> の Reachability の行、<code>show route-map PBR-GUEST</code> の verify-availability の行の [up] / [down] を見ます。',
+  }, cfg: [['設定例: R1', ['ip sla 2', ' icmp-echo 203.0.113.1 source-interface Gi0/2', ' frequency 5', 'ip sla schedule 2 life forever start-time now', 'track 2 ip sla 2 reachability', 'route-map PBR-GUEST permit 10', ' set ip next-hop verify-availability 203.0.113.1 10 track 2']]] });
+  after('rt-pbr', 'verify-availability と track', { h: '使用例: ゲスト VLAN だけインターネット回線に出す', fig: useP, memo: 'rt-pbr:6', body: {
+    need: '拠点のゲスト VLAN 50（10.1.50.0/24）の通信を、閉域網に入れずにインターネット回線から出します。',
+    what: 'ACL GUEST で送信元 10.1.50.0/24 を指定し、route-map PBR-GUEST でインターネット回線の 203.0.113.1 を next-hop にします。Vlan50 に ip policy route-map で付けます。',
+    result: 'ゲストの通信は宛先によらずインターネット回線に出て、インターネット側で NAT されます。業務 VLAN の通信は経路表どおりです。',
+    check: '<code>show ip policy</code>、<code>show route-map PBR-GUEST</code> の Policy routing matches、ゲスト PC から <code>tracert</code> で 1 ホップ目の次が回線のアドレスかを見ます。',
+  }, cfg: [['設定例: R1', ['ip access-list extended GUEST', ' permit ip 10.1.50.0 0.0.0.255 any', 'route-map PBR-GUEST permit 10', ' match ip address GUEST', ' set ip next-hop verify-availability 203.0.113.1 10 track 2', 'interface Vlan50', ' ip policy route-map PBR-GUEST']]] });
 })();
