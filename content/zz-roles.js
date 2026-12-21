@@ -27,6 +27,12 @@
     'tcp-port-two-servers': ['ops', 1, 'base-l4'],
     'traceroute-loop-report': ['ops', 1, 'base-icmp'],
     'param-sheet-verify': ['ops', 1, 'design-param'],
+    'layer-headers-router': ['ops', 1, 'base-model'],
+    'duplex-status-read': ['ops', 1, 'l1-duplex'],
+    'dot1x-status-read': ['ops', 1, 'sec-nac'],
+    'lag-summary-read': ['ops', 1, 'l2-lag'],
+    'acl-hit-direction-read': ['ops', 1, 'sec-acl'],
+    'wlan-client-triage': ['ops', 1, 'svc-wlan'],
     // 運用 2: 複数機器にまたがる障害を show とログで切り分け、原因の機器と設定を特定
     'acl-guest-dns': ['ops', 2, 'sec-acl'],
     'archive-diff-rollback': ['ops', 2, 'ops-config'],

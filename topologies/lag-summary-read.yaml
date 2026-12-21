@@ -1,0 +1,11 @@
+nwdsl: "0.1"
+network: {name: lag-summary-read}
+sites: [{id: osk, name: 大阪拠点}]
+devices:
+  - {id: DS1, site: osk, role: l3switch, interfaces: [{name: Gi1/0/21}, {name: Gi1/0/22}]}
+  - {id: SW-OSK-02, site: osk, role: l2switch, platform: 3F, interfaces: [{name: Gi1/1/1}, {name: Gi1/1/2}]}
+links:
+  - {type: lan-cable, endpoints: ["DS1:Gi1/0/21", "SW-OSK-02:Gi1/1/1"], lag: Po1, speed: 1G, media: SMF}
+  - {type: lan-cable, endpoints: ["DS1:Gi1/0/22", "SW-OSK-02:Gi1/1/2"], lag: Po1, status: down}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "Po1 は LACP。✕ は監視でダウンを通知した Gi1/1/2"}

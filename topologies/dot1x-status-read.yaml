@@ -1,0 +1,16 @@
+nwdsl: "0.1"
+network: {name: dot1x-status-read}
+sites: [{id: hq, name: 本社}]
+devices:
+  - {id: SW-KR-01, site: hq, role: l2switch, platform: 802.1X, interfaces: [{name: Gi1/0/5}, {name: Gi1/0/7}, {name: Gi1/0/48}]}
+  - {id: PC-KR05, site: hq, role: client, platform: 席 5 番, interfaces: [{name: eth0}]}
+  - {id: PC-KR07, site: hq, role: client, platform: 席 7 番・入れ替え, interfaces: [{name: eth0}]}
+  - {id: CORE, site: hq, role: l3switch, interfaces: [{name: Gi1/0/12}, {name: Gi1/0/20}]}
+  - {id: RAD1, site: hq, role: server, platform: "RADIUS 10.9.0.10", interfaces: [{name: eth0}]}
+links:
+  - {type: lan-cable, endpoints: ["SW-KR-01:Gi1/0/5", "PC-KR05:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SW-KR-01:Gi1/0/7", "PC-KR07:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SW-KR-01:Gi1/0/48", "CORE:Gi1/0/12"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE:Gi1/0/20", "RAD1:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "席の PC は 2 台だけ記載"}

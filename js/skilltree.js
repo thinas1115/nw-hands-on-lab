@@ -321,7 +321,8 @@ NW.skilltree = {
      "nodes": [
       {
        "skill": "base-model",
-       "stage": "層の役割"
+       "stage": "層の役割",
+       "lab": "layer-headers-router"
       }
      ]
     },
@@ -349,7 +350,8 @@ NW.skilltree = {
       },
       {
        "skill": "l1-duplex",
-       "stage": "status を読む"
+       "stage": "status を読む",
+       "lab": "duplex-status-read"
       },
       {
        "skill": "l2-discovery",
@@ -403,7 +405,8 @@ NW.skilltree = {
       },
       {
        "skill": "sec-nac",
-       "stage": "認証の状態を読む"
+       "stage": "認証の状態を読む",
+       "lab": "dot1x-status-read"
       }
      ]
     },
@@ -471,7 +474,8 @@ NW.skilltree = {
       },
       {
        "skill": "l2-lag",
-       "stage": "状態を読む"
+       "stage": "状態を読む",
+       "lab": "lag-summary-read"
       }
      ]
     },
@@ -510,7 +514,8 @@ NW.skilltree = {
      "nodes": [
       {
        "skill": "sec-acl",
-       "stage": "ヒットと方向を読む"
+       "stage": "ヒットと方向を読む",
+       "lab": "acl-hit-direction-read"
       }
      ]
     },
@@ -521,7 +526,8 @@ NW.skilltree = {
      "nodes": [
       {
        "skill": "svc-wlan",
-       "stage": "SSID・AP と一次切り分け"
+       "stage": "SSID・AP と一次切り分け",
+       "lab": "wlan-client-triage"
       }
      ]
     },
