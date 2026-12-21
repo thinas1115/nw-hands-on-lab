@@ -907,6 +907,7 @@
       // 選んだノードまでの前提の道筋を青で示す
       const path = new Set(), walk = x => (x.parents || []).forEach(p => { path.add(p.id + '>' + x.id); walk(p); }); walk(v);
       svg.querySelectorAll('.st-e').forEach(e => e.classList.toggle('path', path.has(e.dataset.a + '>' + e.dataset.b)));
+      const firstV = svg.querySelector('.st-v'); svg.querySelectorAll('.st-e.path').forEach(e => svg.insertBefore(e, firstV));
     };
     svg.querySelectorAll('.st-v').forEach(g => { const v = byId[g.dataset.id]; g.onclick = () => select(v); g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(v); } }; });
     const first = S.next ? S.next.v : G.main[0];
