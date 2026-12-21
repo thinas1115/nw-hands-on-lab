@@ -94,7 +94,12 @@ NW.skilltree = {
   "rt-svi": "A",
   "base-l4": "C",
   "base-icmp": "E",
-  "design-param": "E"
+  "design-param": "E",
+  "ops-init": "D",
+  "wan-isp": "C",
+  "ip-mtu": "C",
+  "wan-closed": "B",
+  "rt-tunnel": "B"
  },
  "short": {
   "base-model": "OSI モデル",
@@ -164,7 +169,12 @@ NW.skilltree = {
   "rt-svi": "SVI・L3 SW",
   "base-l4": "TCP/UDP・ポート",
   "base-icmp": "ICMP・traceroute",
-  "design-param": "パラメータシート"
+  "design-param": "パラメータシート",
+  "ops-init": "初期設定",
+  "wan-isp": "回線・ISP 接続",
+  "ip-mtu": "MTU・MSS",
+  "wan-closed": "閉域網 WAN",
+  "rt-tunnel": "GRE・VTI"
  },
  "levels": [
   {
@@ -700,13 +710,7 @@ NW.skilltree = {
        "lab": "hsrp-track-failover"
       },
       {
-       "gap": "インターネット回線と ISP 接続の種類（PPPoE・IPoE・固定 IP）",
-       "ref": "日本の企業網の実務",
-       "short": "回線・ISP 接続",
-       "after": [
-        "sec-nat"
-       ],
-       "band": "C"
+       "skill": "wan-isp"
       }
      ],
      "short": "インターネット出口"
@@ -730,14 +734,7 @@ NW.skilltree = {
        "lab": "ipsec-phase1-mismatch"
       },
       {
-       "gap": "トンネル（GRE・VTI）で VPN 越しに OSPF を通す",
-       "ref": "ENCOR 2.2",
-       "short": "GRE・VTI",
-       "after": [
-        "sec-vpn",
-        "rt-ospf-adj"
-       ],
-       "band": "B"
+       "skill": "rt-tunnel"
       }
      ],
      "short": "本社と拠点の経路"
@@ -939,12 +936,8 @@ NW.skilltree = {
        "stage": "埋めて作る"
       },
       {
-       "gap": "初期設定（ホスト名・管理 IP・SSH・AAA と RADIUS による管理ログイン・NTP・syslog）",
-       "ref": "CCNA 4.8・5.3",
-       "short": "初期設定",
-       "stage": "キッティング",
-       "after": [],
-       "band": "D"
+       "skill": "ops-init",
+       "stage": "キッティング"
       }
      ]
     },
@@ -1060,20 +1053,12 @@ NW.skilltree = {
      "name": "インターネット出口",
      "nodes": [
       {
-       "gap": "インターネット回線と ISP 接続の種類（フレッツの PPPoE・IPoE（DS-Lite・MAP-E）、固定 IP サービス）",
-       "ref": "日本の企業網の実務",
-       "short": "回線・ISP 接続",
-       "stage": "PPPoE・IPoE・固定 IP",
-       "after": [],
-       "band": "C"
+       "skill": "wan-isp",
+       "stage": "PPPoE・IPoE・固定 IP"
       },
       {
-       "gap": "MTU と TCP MSS の調整（PPPoE・IPsec・GRE）",
-       "ref": "日本の企業網の実務",
-       "short": "MTU・MSS",
-       "stage": "PPPoE",
-       "after": [],
-       "band": "C"
+       "skill": "ip-mtu",
+       "stage": "PPPoE"
       },
       {
        "skill": "sec-fw",
@@ -1101,12 +1086,8 @@ NW.skilltree = {
      "name": "本社と拠点をつなぐ WAN",
      "nodes": [
       {
-       "gap": "閉域網（IP-VPN・広域イーサネット）とキャリアとの経路",
-       "ref": "CCNA 1.2・ENSA 7、日本の企業網の実務",
-       "short": "閉域網 WAN",
-       "stage": "キャリアとの経路",
-       "after": [],
-       "band": "B"
+       "skill": "wan-closed",
+       "stage": "キャリアとの経路"
       },
       {
        "skill": "sec-vpn",
@@ -1114,12 +1095,8 @@ NW.skilltree = {
        "lab": "ipsec-phase1-mismatch"
       },
       {
-       "gap": "トンネル（GRE・VTI）で VPN 越しに OSPF を通す",
-       "ref": "ENCOR 2.2",
-       "short": "GRE・VTI",
-       "stage": "OSPF を通す",
-       "after": [],
-       "band": "B"
+       "skill": "rt-tunnel",
+       "stage": "OSPF を通す"
       }
      ]
     },
@@ -2033,6 +2010,22 @@ NW.skilltree = {
   ],
   "design-param": [
    "ops-change"
+  ],
+  "ops-init": [
+   "base-cli"
+  ],
+  "wan-isp": [
+   "sec-nat"
+  ],
+  "ip-mtu": [
+   "base-icmp"
+  ],
+  "wan-closed": [
+   "rt-static"
+  ],
+  "rt-tunnel": [
+   "sec-vpn",
+   "rt-ospf-adj"
   ]
  }
 };
