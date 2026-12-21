@@ -302,7 +302,8 @@ details > summary.section-title { cursor: pointer; }
 .learn-vt{border-collapse:collapse;width:100%;min-width:1150px;font-size:13.5px}
 .learn-vt th,.learn-vt td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 .learn-vt th{background:#f1f5f9;white-space:nowrap}
-.learn-vt td:first-child,.learn-vt td:nth-child(2),.learn-vt td:nth-child(3){white-space:nowrap}
+.learn-vt td:first-child,.learn-vt td:nth-child(3){white-space:nowrap}
+.learn-vt td:nth-child(2){min-width:9em}
 .learn-vt td:nth-child(5){min-width:5.5em}
 .learn-vt code{font-size:12.5px;white-space:nowrap}
 .learn-vt td:nth-child(6){min-width:250px}
