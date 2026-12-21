@@ -298,6 +298,13 @@ details > summary.section-title { cursor: pointer; }
 .learn-cmds th,.learn-cmds td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
 .learn-cmds th{background:#f1f5f9}
 .learn-cmds td:first-child{white-space:nowrap}
+.learn-vt-wrap{overflow-x:auto}
+.learn-vt{border-collapse:collapse;width:100%;min-width:900px;font-size:13.5px}
+.learn-vt th,.learn-vt td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.learn-vt th{background:#f1f5f9;white-space:nowrap}
+.learn-vt td:first-child,.learn-vt td:nth-child(2){white-space:nowrap}
+.learn-vt code{font-size:12.5px;white-space:nowrap}
+.learn-vt td:nth-child(5){min-width:260px}
 .learn-pit li{margin-bottom:6px}
 .learn-nav{margin-top:18px;font-size:14px}
 @media (max-width:1100px){.learn-grid{grid-template-columns:1fr}.learn-cmds td:first-child{white-space:normal}}
