@@ -1,0 +1,24 @@
+nwdsl: "0.1"
+network: {name: sdwan-app-route-design}
+sites: [{id: br, name: 拠点（40 か所の代表）}, {id: hq, name: 本社}]
+devices:
+  - {id: BR-EDGE, site: br, role: router, platform: "WAN Edge", interfaces: [{name: mpls}, {name: inet}, {name: lan}]}
+  - {id: BR-PC, site: br, role: client, platform: 拠点の端末, interfaces: [{name: eth0}]}
+  - {id: HQ-EDGE, site: hq, role: router, platform: "WAN Edge", interfaces: [{name: mpls}, {name: inet}, {name: lan}]}
+  - {id: CTRL, site: hq, role: server, platform: "Manager・Controller・Validator", interfaces: [{name: eth0}]}
+  - {id: APP, site: hq, role: server, platform: "基幹システム 10.0.20.0/24・呼制御・プロキシ", interfaces: [{name: eth0}]}
+clouds: [{id: mpls, name: "閉域網（color mpls）", kind: wan}, {id: inet, name: "インターネット（color biz-internet）", kind: internet}]
+circuits:
+  - {id: c1, provider: キャリア, service: 閉域網, bandwidth: 100M}
+  - {id: c2, provider: ISP, service: インターネット, bandwidth: 1G}
+  - {id: c3, provider: キャリア, service: 閉域網, bandwidth: 1G}
+  - {id: c4, provider: ISP, service: インターネット, bandwidth: 1G}
+links:
+  - {type: lan-cable, endpoints: ["BR-PC:eth0", "BR-EDGE:lan"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR-EDGE:mpls", mpls], circuit: c1}
+  - {type: wan-circuit, endpoints: ["BR-EDGE:inet", inet], circuit: c2}
+  - {type: wan-circuit, endpoints: ["HQ-EDGE:mpls", mpls], circuit: c3}
+  - {type: wan-circuit, endpoints: ["HQ-EDGE:inet", inet], circuit: c4}
+  - {type: lan-cable, endpoints: ["HQ-EDGE:lan", "APP:eth0"], speed: 10G, media: 10GBASE-SR}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "本社のコア・FW は省略。コントローラ（CTRL）は本社の DC にあり、両方の回線から届く"}

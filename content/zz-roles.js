@@ -48,6 +48,12 @@
     'breakout-fw-exchange-deny': ['ops', 3, 'sec-saas'],
     'c2-host-trace-isolate': ['ops', 3, 'ts-secinc'],
     'param-sheet-review-pair': ['design', 3, 'design-param'],
+    'portsec-phone-max1': ['ops', 2, 'l2-sec'],
+    'macsec-ckn-mismatch': ['ops', 2, 'sec-macsec'],
+    'copp-ntp-class-default': ['ops', 2, 'sec-copp'],
+    'sdwan-app-route-design': ['design', 2, 'wan-sdwan'],
+    'eigrp-passive-wan': ['ops', 3, 'rt-eigrp'],
+    'mcast-pim-missing-hop': ['ops', 3, 'rt-mcast'],
     // 運用 2: 複数機器にまたがる障害を show とログで切り分け、原因の機器と設定を特定
     'acl-guest-dns': ['ops', 2, 'sec-acl'],
     'archive-diff-rollback': ['ops', 2, 'ops-config'],

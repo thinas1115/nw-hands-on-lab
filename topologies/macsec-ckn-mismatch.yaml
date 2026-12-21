@@ -1,0 +1,14 @@
+nwdsl: "0.1"
+network: {name: macsec-ckn-mismatch}
+sites: [{id: hq, name: 本社（本館・別棟 2）}]
+devices:
+  - {id: SRV, site: hq, role: server, platform: 本館のサーバ, interfaces: [{name: eth0}]}
+  - {id: CORE1, site: hq, role: l3switch, platform: "MACsec 鍵サーバ", interfaces: [{name: Gi1/0/1}, {name: Te1/1/1, ipv4: 10.2.255.1/30}]}
+  - {id: BLD2-SW1, site: hq, role: l3switch, platform: "昨夜 保守品に交換", interfaces: [{name: Te1/1/1, ipv4: 10.2.255.2/30}, {name: Gi1/0/1}]}
+  - {id: PC-B2, site: hq, role: client, platform: 別棟の端末, interfaces: [{name: eth0}]}
+links:
+  - {type: lan-cable, endpoints: ["SRV:eth0", "CORE1:Gi1/0/1"], speed: 10G, media: 10GBASE-SR}
+  - {type: lan-cable, endpoints: ["CORE1:Te1/1/1", "BLD2-SW1:Te1/1/1"], speed: 10G, media: 10GBASE-LR}
+  - {type: lan-cable, endpoints: ["BLD2-SW1:Gi1/0/1", "PC-B2:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], order: declared, note: "CORE1 は本館、BLD2-SW1 は別棟 2。CORE1 と BLD2-SW1 の Te1/1/1 の間は事前共有鍵（PSK）の MACsec。別棟のほかのスイッチは省略"}
