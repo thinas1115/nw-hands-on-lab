@@ -54,6 +54,7 @@
       { id: 'sec-nat', name: 'NAT / PAT', desc: '静的 NAT / PAT、処理順、VPN 除外、ALG、ポート枯渇、CGNAT' },
       { id: 'sec-fw', name: 'ファイアウォール / UTM', desc: 'ステートフル検査、ゾーン、ポリシー設計' },
       { id: 'sec-vpn', name: 'VPN (IPsec / SSL)', desc: 'IKE、暗号化方式、拠点間/リモート' },
+      { id: 'sec-saas', name: 'SaaS 向けの出口', desc: 'ローカルブレイクアウト、宛先の分類、PAC、プロキシの迂回、拠点の DNS' },
       { id: 'sec-nac', name: '802.1X / NAC', desc: 'RADIUS 連携、動的 VLAN' },
       { id: 'sec-harden', name: '機器ハードニング・AAA', desc: 'SSH、管理アクセス制限、SNMPv3、不要サービス停止' },
     ] },
@@ -83,6 +84,7 @@
       { id: 'ts-logs', name: 'ログ・変更履歴からの原因追跡', desc: 'syslog、archive log、時系列の突合' },
       { id: 'ts-complex', name: '複合障害の対応', desc: '複数原因の段階的解消、ユーザ視点の最終確認' },
       { id: 'ts-incident', name: '障害対応の進め方（インシデント管理）', desc: '影響の判断、エスカレーション、体制と役割、状況連絡、収束と振り返り' },
+      { id: 'ts-secinc', name: 'セキュリティインシデントの対応', desc: '不正な通信の端末の特定、封じ込め（宛先の拒否・隔離 VLAN）、証拠の記録' },
     ] },
     { id: 'design', name: '設計・試験・移行', skills: [
       { id: 'req-nfr', name: '要件定義（非機能要件）', desc: '可用性・性能・運用保守・セキュリティ・拡張性の定量化' },

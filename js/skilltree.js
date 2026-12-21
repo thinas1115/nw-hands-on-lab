@@ -99,7 +99,9 @@ NW.skilltree = {
   "wan-isp": "C",
   "ip-mtu": "C",
   "wan-closed": "B",
-  "rt-tunnel": "B"
+  "rt-tunnel": "B",
+  "sec-saas": "C",
+  "ts-secinc": "C"
  },
  "short": {
   "base-model": "OSI モデル",
@@ -174,7 +176,9 @@ NW.skilltree = {
   "wan-isp": "回線・ISP 接続",
   "ip-mtu": "MTU・MSS",
   "wan-closed": "閉域網 WAN",
-  "rt-tunnel": "GRE・VTI"
+  "rt-tunnel": "GRE・VTI",
+  "sec-saas": "SaaS 出口",
+  "ts-secinc": "セキュリティ事案"
  },
  "levels": [
   {
@@ -1600,12 +1604,8 @@ NW.skilltree = {
        "lab": "bgp-second-isp-no-advert"
       },
       {
-       "gap": "クラウド・SaaS 向け出口の設計（ローカルブレイクアウト・プロキシ）",
-       "ref": "NW スペシャリスト 2-1・2-2",
-       "short": "SaaS 出口",
-       "stage": "ブレイクアウト",
-       "after": [],
-       "band": "C"
+       "skill": "sec-saas",
+       "stage": "ブレイクアウト"
       }
      ]
     },
@@ -1685,12 +1685,8 @@ NW.skilltree = {
        "lab": "final-branch-smb"
       },
       {
-       "gap": "セキュリティインシデントの対応（不正通信の調査・遮断・報告）",
-       "ref": "NW スペシャリスト 4-3",
-       "short": "セキュリティ事案",
-       "stage": "対応",
-       "after": [],
-       "band": "C"
+       "skill": "ts-secinc",
+       "stage": "対応"
       },
       {
        "skill": "ts-incident",
@@ -2023,6 +2019,14 @@ NW.skilltree = {
   "rt-tunnel": [
    "sec-vpn",
    "rt-ospf-adj"
+  ],
+  "sec-saas": [
+   "sec-fw",
+   "svc-dns"
+  ],
+  "ts-secinc": [
+   "sec-fw",
+   "l2-arp"
   ]
  }
 };
