@@ -4,6 +4,104 @@
    rel:1 はそのスキルを主に測る課題がなく、関連スキルとして扱う課題で代用しているもの。pre は前提スキルの案。 */
 window.NW = window.NW || {};
 NW.skilltree = {
+ "bands": [
+  [
+   "A",
+   "物理・L2"
+  ],
+  [
+   "B",
+   "IP・ルーティング・冗長"
+  ],
+  [
+   "C",
+   "セキュリティ・サービス"
+  ],
+  [
+   "D",
+   "運用・切り分け"
+  ],
+  [
+   "E",
+   "設計・試験"
+  ]
+ ],
+ "band": {
+  "base": "A",
+  "l1": "A",
+  "l2": "A",
+  "ip": "B",
+  "rt": "B",
+  "ha": "B",
+  "sec": "C",
+  "svc": "C",
+  "ops": "D",
+  "ts": "D",
+  "req": "E",
+  "test": "E",
+  "mig": "E",
+  "dc": "E"
+ },
+ "short": {
+  "base-model": "OSI モデル",
+  "l1-media": "ケーブル・光",
+  "l1-duplex": "速度・Duplex",
+  "l1-counters": "IF カウンタ",
+  "l2-vlan": "VLAN",
+  "l2-trunk": "トランク",
+  "l2-arp": "MAC・ARP",
+  "l2-stp": "STP",
+  "l2-lag": "LAG",
+  "l2-sec": "L2 セキュリティ",
+  "l2-stack": "スタック",
+  "ip-subnet": "サブネット",
+  "ip-plan": "アドレス計画",
+  "ip-v6": "IPv6",
+  "rt-principle": "経路選択",
+  "rt-static": "スタティック",
+  "rt-ospf-adj": "OSPF 隣接",
+  "rt-ospf-design": "OSPF 設計",
+  "rt-bgp-peer": "BGP ピア",
+  "rt-bgp-policy": "BGP ポリシー",
+  "rt-redist": "再配布",
+  "rt-pbr": "PBR",
+  "rt-vrf": "VRF",
+  "ha-fhrp": "FHRP",
+  "ha-track": "トラッキング",
+  "ha-converge": "収束時間",
+  "sec-acl": "ACL",
+  "sec-nat": "NAT",
+  "sec-fw": "FW",
+  "sec-vpn": "VPN",
+  "sec-nac": "802.1X",
+  "sec-harden": "ハードニング",
+  "svc-dhcp": "DHCP",
+  "svc-dns": "DNS",
+  "svc-ntp": "NTP",
+  "svc-wlan": "無線 LAN",
+  "svc-qos": "QoS",
+  "svc-lb": "LB・プロキシ",
+  "ops-monitor": "監視",
+  "ops-log": "syslog",
+  "ops-config": "設定管理",
+  "ops-change": "変更管理",
+  "ops-auto": "自動化",
+  "ops-capture": "キャプチャ",
+  "ops-lifecycle": "機器交換",
+  "ops-flow": "フロー分析",
+  "ops-doc": "ドキュメント",
+  "ts-method": "切り分け手法",
+  "ts-logs": "ログ追跡",
+  "ts-complex": "複合障害",
+  "ts-incident": "障害対応",
+  "req-nfr": "要件定義",
+  "test-coverage": "試験観点",
+  "test-perf": "性能試験",
+  "test-ha": "切替試験",
+  "test-opsec": "運用試験",
+  "mig-design": "移行設計",
+  "dc-cloud": "DC・クラウド"
+ },
  "levels": [
   {
    "lv": 1,
@@ -26,11 +124,19 @@ NW.skilltree = {
       },
       {
        "gap": "CLI と show の読み方",
-       "ref": "CCNA 2.4"
+       "ref": "CCNA 2.4",
+       "short": "CLI・show",
+       "after": [],
+       "band": "D"
       },
       {
        "gap": "端末に合わせたアクセスポート設定（PoE・音声 VLAN・AP）",
-       "ref": "CCNA 2.2"
+       "ref": "CCNA 2.2",
+       "short": "PoE・音声 VLAN",
+       "after": [
+        "l2-vlan"
+       ],
+       "band": "A"
       }
      ]
     },
@@ -118,15 +224,30 @@ NW.skilltree = {
       },
       {
        "gap": "CDP / LLDP で隣接機器と構成図を照合する",
-       "ref": "CCNA 2.3"
+       "ref": "CCNA 2.3",
+       "short": "CDP・LLDP",
+       "after": [
+        "l1-media"
+       ],
+       "band": "A"
       },
       {
        "gap": "端末 OS 側の確認（ipconfig・ip addr・nslookup）",
-       "ref": "CCNA 1.6"
+       "ref": "CCNA 1.6",
+       "short": "端末側の確認",
+       "after": [
+        "ts-method"
+       ],
+       "band": "D"
       },
       {
        "gap": "無線クライアントの一次切り分け（SSID・電波・認証）",
-       "ref": "CCNA 1.5・1.6"
+       "ref": "CCNA 1.5・1.6",
+       "short": "無線の一次対応",
+       "after": [
+        "svc-dhcp"
+       ],
+       "band": "C"
       }
      ]
     },
@@ -191,7 +312,13 @@ NW.skilltree = {
       },
       {
        "gap": "SVI・L3 スイッチでの VLAN 間ルーティング",
-       "ref": "CCNA 2.1"
+       "ref": "CCNA 2.1",
+       "short": "SVI・L3 SW",
+       "after": [
+        "l2-vlan",
+        "rt-principle"
+       ],
+       "band": "B"
       }
      ]
     },
@@ -215,7 +342,13 @@ NW.skilltree = {
       },
       {
        "gap": "トンネル（GRE・VTI）で VPN 越しに OSPF を通す",
-       "ref": "ENCOR 2.2"
+       "ref": "ENCOR 2.2",
+       "short": "GRE・VTI",
+       "after": [
+        "sec-vpn",
+        "rt-ospf-adj"
+       ],
+       "band": "B"
       }
      ]
     },
@@ -244,7 +377,12 @@ NW.skilltree = {
       },
       {
        "gap": "インターネット回線と ISP 接続の種類（PPPoE・IPoE・固定 IP）",
-       "ref": "日本の企業網の実務"
+       "ref": "日本の企業網の実務",
+       "short": "回線・ISP 接続",
+       "after": [
+        "sec-nat"
+       ],
+       "band": "C"
       }
      ]
     },
@@ -269,7 +407,12 @@ NW.skilltree = {
       },
       {
        "gap": "OS の更新と脆弱性対応",
-       "ref": "CCNA 4.2、NW スペシャリスト 4-4・5-4"
+       "ref": "CCNA 4.2、NW スペシャリスト 4-4・5-4",
+       "short": "OS 更新",
+       "after": [
+        "ops-config"
+       ],
+       "band": "D"
       }
      ]
     },
@@ -288,7 +431,12 @@ NW.skilltree = {
       },
       {
        "gap": "構成台帳（機器・IP・回線）の管理",
-       "ref": "NW スペシャリスト 4-6"
+       "ref": "NW スペシャリスト 4-6",
+       "short": "構成台帳",
+       "after": [
+        "ops-config"
+       ],
+       "band": "D"
       }
      ]
     },
@@ -324,7 +472,12 @@ NW.skilltree = {
       },
       {
        "gap": "ミラーポート（SPAN・RSPAN）でキャプチャを取る",
-       "ref": "ENCOR 4.3"
+       "ref": "ENCOR 4.3",
+       "short": "SPAN",
+       "after": [
+        "ops-capture"
+       ],
+       "band": "D"
       }
      ]
     },
@@ -360,7 +513,12 @@ NW.skilltree = {
       },
       {
        "gap": "SD-WAN",
-       "ref": "ENCOR 1.2、NW スペシャリスト 2-2"
+       "ref": "ENCOR 1.2、NW スペシャリスト 2-2",
+       "short": "SD-WAN",
+       "after": [
+        "sec-vpn"
+       ],
+       "band": "C"
       }
      ]
     },
@@ -375,7 +533,12 @@ NW.skilltree = {
       },
       {
        "gap": "MACsec・TrustSec",
-       "ref": "ENCOR 5.4"
+       "ref": "ENCOR 5.4",
+       "short": "MACsec",
+       "after": [
+        "sec-nac"
+       ],
+       "band": "C"
       }
      ]
     },
@@ -443,7 +606,13 @@ NW.skilltree = {
       },
       {
        "gap": "詳細設計書・パラメータシートの作成",
-       "ref": "NW スペシャリスト 2-2・3-1"
+       "ref": "NW スペシャリスト 2-2・3-1",
+       "short": "パラメータシート",
+       "after": [
+        "rt-ospf-design",
+        "ops-change"
+       ],
+       "band": "E"
       }
      ]
     },
@@ -468,7 +637,12 @@ NW.skilltree = {
       },
       {
        "gap": "クラウド・SaaS 向け出口の設計（ローカルブレイクアウト・プロキシ）",
-       "ref": "NW スペシャリスト 2-1・2-2"
+       "ref": "NW スペシャリスト 2-1・2-2",
+       "short": "SaaS 出口",
+       "after": [
+        "sec-fw"
+       ],
+       "band": "C"
       }
      ]
     },
@@ -513,7 +687,13 @@ NW.skilltree = {
       },
       {
        "gap": "セキュリティインシデントの対応（不正通信の検知と遮断）",
-       "ref": "NW スペシャリスト 5-4、ENCOR 5.4"
+       "ref": "NW スペシャリスト 5-4、ENCOR 5.4",
+       "short": "セキュリティ事案",
+       "after": [
+        "sec-fw",
+        "ops-capture"
+       ],
+       "band": "C"
       }
      ]
     },
@@ -532,7 +712,12 @@ NW.skilltree = {
       },
       {
        "gap": "設計レビュー（他人の設計書を観点で確かめる）",
-       "ref": "NW スペシャリスト 2-5"
+       "ref": "NW スペシャリスト 2-5",
+       "short": "設計レビュー",
+       "after": [
+        "ops-change"
+       ],
+       "band": "E"
       }
      ]
     },
@@ -559,7 +744,12 @@ NW.skilltree = {
       },
       {
        "gap": "EIGRP（既存網の運用と OSPF への移行）",
-       "ref": "ENCOR 3.2"
+       "ref": "ENCOR 3.2",
+       "short": "EIGRP",
+       "after": [
+        "rt-redist"
+       ],
+       "band": "B"
       }
      ]
     },
@@ -577,11 +767,21 @@ NW.skilltree = {
       },
       {
        "gap": "サーバ仮想化と仮想スイッチ",
-       "ref": "CCNA 1.2、ENCOR 2.1"
+       "ref": "CCNA 1.2、ENCOR 2.1",
+       "short": "仮想スイッチ",
+       "after": [
+        "l2-stack"
+       ],
+       "band": "E"
       },
       {
        "gap": "VXLAN・EVPN",
-       "ref": "ENCOR 2.3"
+       "ref": "ENCOR 2.3",
+       "short": "VXLAN",
+       "after": [
+        "l2-stack"
+       ],
+       "band": "E"
       }
      ]
     },
@@ -601,15 +801,30 @@ NW.skilltree = {
       },
       {
        "gap": "NETCONF / RESTCONF・YANG・JSON",
-       "ref": "ENCOR 4.6・6.2・6.3"
+       "ref": "ENCOR 4.6・6.2・6.3",
+       "short": "NETCONF・API",
+       "after": [
+        "ops-auto"
+       ],
+       "band": "D"
       },
       {
        "gap": "EEM（機器上の自動処理）",
-       "ref": "ENCOR 6.6"
+       "ref": "ENCOR 6.6",
+       "short": "EEM",
+       "after": [
+        "ops-auto"
+       ],
+       "band": "D"
       },
       {
        "gap": "生成 AI を運用に使う",
-       "ref": "CCNA 5.1・5.2"
+       "ref": "CCNA 5.1・5.2",
+       "short": "生成 AI",
+       "after": [
+        "ops-auto"
+       ],
+       "band": "D"
       }
      ]
     },
@@ -620,7 +835,12 @@ NW.skilltree = {
      "nodes": [
       {
        "gap": "マルチキャスト（IGMP・PIM）",
-       "ref": "ENCOR 3.3"
+       "ref": "ENCOR 3.3",
+       "short": "マルチキャスト",
+       "after": [
+        "rt-ospf-adj"
+       ],
+       "band": "B"
       }
      ]
     },
