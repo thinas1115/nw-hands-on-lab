@@ -1,0 +1,19 @@
+nwdsl: "0.1"
+network: {name: fw-rule-below-deny}
+sites: [{id: hq, name: 本社}]
+devices:
+  - id: FW01
+    site: hq
+    role: firewall
+    platform: "outside に ACL OUTSIDE_IN (in)"
+    interfaces: [{name: outside}, {name: dmz, ipv4: 10.50.0.1/24, segment: dmz}]
+  - {id: WEB-REC, site: hq, role: server, platform: "採用サイト（公開 203.0.113.20）", interfaces: [{name: eth0, ipv4: 10.50.0.20/24, segment: dmz}]}
+segments:
+  - {id: dmz, site: hq, name: DMZ, ipv4: 10.50.0.0/24}
+clouds: [{id: inet, name: インターネット, kind: internet}]
+circuits: [{id: c1, provider: ISP, service: インターネット, bandwidth: 1G}]
+links:
+  - {type: wan-circuit, endpoints: ["FW01:outside", inet], circuit: c1}
+  - {type: lan-cable, endpoints: ["FW01:dmz", "WEB-REC:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [wan-circuit, lan-cable], order: declared, note: "社外のスマートフォン（198.51.100.77 など）はインターネットの先。DMZ のスイッチ、社内側は省略"}

@@ -38,6 +38,13 @@
     'pppoe-mss-blackhole': ['ops', 2, 'ip-mtu'],
     'ipvpn-ce-advertise': ['ops', 2, 'wan-closed'],
     'vti-recursive-routing': ['ops', 2, 'rt-tunnel'],
+    'branch-param-sheet-fill': ['design', 2, 'design-param'],
+    'l3sw-ip-routing-build': ['ops', 2, 'rt-svi'],
+    'fw-rule-below-deny': ['ops', 2, 'sec-fw'],
+    'ospf-default-from-bgp': ['ops', 2, 'rt-redist'],
+    'os-upgrade-boot-system': ['ops', 2, 'ops-lifecycle'],
+    'ledger-update-after-rma': ['ops', 2, 'ops-doc'],
+    'span-source-direction': ['ops', 2, 'ops-capture'],
     // 運用 2: 複数機器にまたがる障害を show とログで切り分け、原因の機器と設定を特定
     'acl-guest-dns': ['ops', 2, 'sec-acl'],
     'archive-diff-rollback': ['ops', 2, 'ops-config'],

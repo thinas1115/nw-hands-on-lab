@@ -1,0 +1,15 @@
+nwdsl: "0.1"
+network: {name: branch-param-sheet-fill}
+sites: [{id: br, name: 拠点 BR20（開設前）}]
+devices:
+  - {id: BR-R20, site: br, role: router, interfaces: [{name: Gi0/0/0}, {name: Gi0/0/1}]}
+  - {id: SW-BR20-01, site: br, role: l2switch, interfaces: [{name: Gi1/0/28}, {name: Gi1/0/27}]}
+  - {id: SW-BR20-02, site: br, role: l2switch, interfaces: [{name: Gi1/0/28}]}
+clouds: [{id: inet, name: インターネット, kind: internet}]
+circuits: [{id: c1, provider: ISP, service: "インターネット（固定 IP は未定）", bandwidth: 1G}]
+links:
+  - {type: wan-circuit, endpoints: ["BR-R20:Gi0/0/0", inet], circuit: c1}
+  - {type: lan-cable, endpoints: ["BR-R20:Gi0/0/1", "SW-BR20-01:Gi1/0/28"], speed: 1G, media: UTP Cat6, description: trunk}
+  - {type: lan-cable, endpoints: ["SW-BR20-01:Gi1/0/27", "SW-BR20-02:Gi1/0/28"], speed: 1G, media: UTP Cat6, description: trunk}
+views:
+  - {id: physical, title: 物理構成, layers: [wan-circuit, lan-cable], order: declared, note: "アドレスは課題の規則から決めるので図には載せない。ポート番号は構築業者と決める前の案"}
