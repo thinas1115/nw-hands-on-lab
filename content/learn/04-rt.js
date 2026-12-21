@@ -1,6 +1,6 @@
 // 教材: ルーティング
 (function () {
-  const { svg, flowV, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
+  const { svg, flowV, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, termAt, termMark, termNumBelow, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
   // 横に並ぶ状態遷移。states = [[名前, 色], ...]
   const states = (x, y, list, w = 92, gap = 8) => list.map(([n, c], i) => box(x + i * (w + gap), y, w, 34, n, { c: c || 'k', bold: true, size: 11 }) + (i < list.length - 1 ? arrow(x + i * (w + gap) + w, y + 17, x + (i + 1) * (w + gap), y + 17, { c: 'k', w: 1.4 }) : '')).join('');
 
@@ -24,10 +24,14 @@
     }).join('')}
     ${note(20, 252, 680, ['AD はプロトコル同士の比べ方、メトリック（コストなど）は同じプロトコルの中での比べ方です。'])}`, 'AD（どのプロトコルで知った経路を優先するか）');
 
+  const rtL = ['#R1# show ip route', 'Gateway of last resort is 203.0.113.1 to network 0.0.0.0', '', 'S*    0.0.0.0/0 [1/0] via 203.0.113.1', 'C     10.1.1.0/24 is directly connected, Gi0/0', 'O     10.2.0.0/16 [110/20] via 10.0.12.2, 00:15:02, Gi0/1', '!O     10.3.0.0/16 [110/30] via 10.0.12.2, 00:15:02, Gi0/1', '!                  [110/30] via 10.0.13.3, 00:15:02, Gi0/2'];
+  const rtA = termAt(20, 0, 11);  // 番号と引き出し線は指す語の列・行から出す（NW.K.termMark）
   const showroute = svg(720, 320, `
-    ${term(20, 0, 520, ['#R1# show ip route', 'Gateway of last resort is 203.0.113.1 to network 0.0.0.0', '', 'S*    0.0.0.0/0 [1/0] via 203.0.113.1', 'C     10.1.1.0/24 is directly connected, Gi0/0', 'O     10.2.0.0/16 [110/20] via 10.0.12.2, 00:15:02, Gi0/1', '!O     10.3.0.0/16 [110/30] via 10.0.12.2, 00:15:02, Gi0/1', '!                  [110/30] via 10.0.13.3, 00:15:02, Gi0/2'], { size: 11 })}
-    ${num(28, 166, 1)}${num(170, 166, 2)}${num(300, 166, 3)}
-    ${callout(530, 128, 556, 130, '④ 同じコストが 2 本', { size: 11, bold: true, fill: C.red })}${t(560, 148, '→ 両方使う（ECMP）', { size: 11, fill: C.red })}
+    ${term(20, 0, 520, rtL, { size: 11 })}
+    ${[[6, 0, 1, 1], [7, 18, 26, 2], [7, 27, 57, 3]].map(([i, c0, c1, n]) => termNumBelow(rtA, rtL[i], i, c0, c1, n, 166)).join('')}
+    ${[6, 7].map(i => `<line x1="${rtA.col(rtL[i].length - 1) + 6}" y1="${rtA.row(i)}" x2="548" y2="${rtA.row(i)}" stroke="${C.gray}" stroke-dasharray="3 2"/>`).join('')}
+    <line x1="548" y1="${rtA.row(6)}" x2="548" y2="${rtA.row(7)}" stroke="${C.gray}"/><line x1="548" y1="${(rtA.row(6) + rtA.row(7)) / 2}" x2="556" y2="${(rtA.row(6) + rtA.row(7)) / 2}" stroke="${C.gray}"/>
+    ${t(560, rtA.row(6) + 4, '④ 同じコストが 2 本', { size: 11, bold: true, fill: C.red })}${t(560, rtA.row(7) + 4, '→ 両方使う（ECMP）', { size: 11, fill: C.red })}
     ${table(20, 184, [40, 640], [['①', '種類: S スタティック / C 直結 / O OSPF / B BGP（* はデフォルトルート）'], ['②', '[AD / メトリック]: [110/20] = OSPF で、コストの合計 20'], ['③', '次の行き先（via ネクストホップ）、覚えてからの時間、出ていくインターフェース']], { rh: 28, head: false, size: 12 })}
     ${t(20, 286, ['時刻（00:15:02）が短すぎる・何度もリセットされるなら経路が不安定です。'], { size: 12 })}`, '経路表の読み方');
 

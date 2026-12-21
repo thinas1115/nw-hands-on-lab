@@ -1,7 +1,7 @@
 // 基礎・物理層の図: docs/research/base/*.md の「図にする動作」を 1 項目 1 枚で図にする
 // 図の組や節の memo: '<スキルID>:<番号>' は、メモのどの項目の図かを示す（tools/memo_figs.js で突き合わせる）
 (function () {
-  const { svg, t, box, wire, arrow, side, dev, term, termH, table, panels, flowV, ng, ok, seq, num, zone, pkt, C } = NW.K;
+  const { svg, t, box, wire, arrow, side, dev, term, termH, termAt, termNums, termNumBelow, table, panels, flowV, ng, ok, seq, num, zone, pkt, C } = NW.K;
   const L = id => NW.learn[id];
   const append = NW.addPartsAfter, after = NW.addSecAfter;
   const lbl = (x, y, s, o = {}) => t(x, y, s, Object.assign({ size: 11, fill: C.sub }, o));
@@ -13,7 +13,6 @@
     if (s.fig) s.memo = m; else if (s.parts && s.parts[idx]) s.parts[idx].memo = m; else console.warn('図のない節です:', id, tab, h);
   };
   // 文字列の中の部分の x 座標（term の等幅 11px、1 文字 6.6px）
-  const colX = (x0, line, part) => x0 + 10 + line.indexOf(part) * 6.6;
 
   // ================================================================ base-model
   const demux = (() => {
@@ -112,10 +111,13 @@
   const domFig = (() => {
     let s = term(20, 10, 680, domTx, { size: 11 });
     const y1 = 10 + termH(4), y2 = y1 + 40;
-    s += num(colX(20, domTx[3], '-2.3') + 12, y1 + 16, 1);
+    // 値に下線を引き、真下に番号（NW.K.termNumBelow）
+    const at = (line, part) => [line.replace(/^[#!]/, '').indexOf(part), line.replace(/^[#!]/, '').indexOf(part) + part.length];
+    s += termNumBelow(termAt(20, 10, 11), domTx[3], 3, ...at(domTx[3], '-2.3'), 1, y1 + 16);
     s += term(20, y2, 680, domRx, { size: 11 });
     const y3 = y2 + termH(3);
-    s += num(colX(20, domRx[2], '-3.1') + 12, y3 + 16, 2) + num(colX(20, domRx[2], '-9.9') + 12, y3 + 16, 3) + num(colX(20, domRx[2], '-13.9') + 16, y3 + 16, 4);
+    const rxA = termAt(20, y2, 11);
+    s += termNumBelow(rxA, domRx[2], 2, ...at(domRx[2], '-3.1'), 2, y3 + 16) + termNumBelow(rxA, domRx[2], 2, ...at(domRx[2], '-9.9'), 3, y3 + 16) + termNumBelow(rxA, domRx[2], 2, ...at(domRx[2], '-13.9'), 4, y3 + 16);
     const y0 = y3 + 58;
     [['送信パワー: 自分のモジュールが出している光。下がると自分のモジュールの劣化', 'k'], ['受信パワー: 対向から届いた光。対向の送信 − 区間の損失', 'k'], ['Low Warning: これを下回ると警告。CRC が増え始める値に近い', 'a'], ['Low Alarm: これを下回るとアラーム。受信できなくなる', 'r']].forEach(([l, c], i) => { s += num(32, y0 + i * 26, i + 1) + t(52, y0 + 4 + i * 26, l, { size: 12, fill: c === 'k' ? C.ink : c === 'a' ? C.amber : C.red }); });
     s += t(20, y0 + 116, '*Rx −3.1 dBm は Low Warning −9.9 より 6.8 dB 大きい。この差が小さくなっていないかを定期的に見る', { size: 12 });
@@ -196,10 +198,10 @@
   const statLines = ['#SW1# show interfaces status', 'Port      Name      Status     Vlan  Duplex  Speed  Type', 'Gi1/0/9   PC-23     connected  10    a-full  a-1000 10/100/1000BaseTX', '!Gi1/0/10  PRINTER   connected  10    a-half  a-100  10/100/1000BaseTX', 'Gi1/0/11  SRV-01    connected  10      full   1000  10/100/1000BaseTX'];
   const statFig = (() => {
     let s = term(20, 10, 580, statLines, { size: 11 });
-    const yl = i => 30 + i * 17;
-    s += num(620, yl(2) - 4, 1) + num(620, yl(3) - 4, 2) + num(620, yl(4) - 4, 3);
+    // Duplex・Speed の値に下線を引き、行の高さで右の番号へ（NW.K.termNums）
+    s += termNums(termAt(20, 10, 11), statLines, [[[[2, 38, 50]], 1], [[[3, 38, 49]], 2, 'r'], [[[4, 40, 50]], 3]], { x: 608 });
     const y0 = 10 + termH(5) + 46;
-    [['a- 付き: オートネゴシエーションで決まった値。a-full a-1000 なら正常'], ['a-half / a-100: 1G 対応の端末なのに 100 半二重。対向が固定で、パラレル検出で決まった疑い'], ['a なし: このポートに速度・デュプレックスを固定で設定している']].forEach(([l], i) => { s += num(32, y0 + i * 26, i + 1) + t(52, y0 + 4 + i * 26, l, { size: 12, fill: i === 1 ? C.red : C.ink }); });
+    [['a- 付き: オートネゴシエーションで決まった値。a-full a-1000 なら正常'], ['a-half / a-100: 1G 対応の端末なのに 100 半二重。対向が固定で、パラレル検出で決まった疑い'], ['a なし: このポートに速度・デュプレックスを固定で設定している']].forEach(([l], i) => { s += num(32, y0 + i * 26, i + 1, i === 1 ? 'r' : 'b') + t(52, y0 + 4 + i * 26, l, { size: 12, fill: i === 1 ? C.red : C.ink }); });
     return svg(720, y0 + 80, s, 'show interfaces status の Duplex・Speed を読む');
   })();
 
