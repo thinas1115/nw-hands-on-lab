@@ -255,10 +255,12 @@ details > summary.section-title { cursor: pointer; }
 .learn-hint{margin-top:8px;font-size:13px;color:var(--muted)}
 .learn-hint .learn-link{margin-left:6px}
 .learn-area h2{margin-top:26px}
-.learn-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
-.learn-card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink)}
+.learn-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.learn-card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:var(--ink)}
 .learn-card:hover{border-color:var(--accent);text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .learn-card.none{opacity:.55}
+.lc-thumb{height:150px;overflow:hidden;border-bottom:1px solid var(--line);background:#fff;pointer-events:none}
+.lc-thumb svg{display:block;width:100%;height:auto}
 .lc-body{padding:10px 12px}
 .lc-name{font-weight:600;margin-bottom:2px}
 .lc-body .small{line-height:1.55}
