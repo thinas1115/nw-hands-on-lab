@@ -49,9 +49,38 @@ h3{font-size:16px;margin:18px 0 6px}
 .section-title{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.05em;margin:0 0 6px;text-transform:uppercase}
 .scenario p{margin:6px 0}
 .scenario ul{margin:6px 0;padding-left:22px}
-.guide{max-width:960px}
-.guide h3{margin:24px 0 6px;font-size:16px}
-.guide h3:first-child{margin-top:4px}
+.guide{max-width:1120px}
+/* 使い方: 写真と短い説明の組。写真の番号（青い丸）と .g-marks の番号が対応する */
+.guide h2{font-size:21px;margin:56px 0 14px;padding-top:22px;border-top:2px solid #c9d0da;scroll-margin-top:64px}
+.guide h2+p.small{margin-top:-6px}
+.guide h3{margin:0 0 8px;font-size:15.5px;display:flex;align-items:center;gap:8px}
+.g-toc{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 4px}
+.g-toc a{white-space:nowrap}
+.g-step{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start;margin:0 0 28px}
+.g-img{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;line-height:0}
+.g-img img{width:100%;height:auto;display:block}
+.g-img:hover{border-color:var(--accent)}
+.g-marks{list-style:none;counter-reset:gm;margin:0 0 8px;padding:0}
+.g-marks li{counter-increment:gm;position:relative;padding-left:30px;margin:0 0 8px}
+.g-marks li::before{content:counter(gm);position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center}
+.g-wide{grid-template-columns:minmax(0,1fr);gap:10px}
+.g-wide>div{order:-1}
+.g-wide .g-marks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px}
+.g-list{margin:0;padding-left:20px}
+.g-list li{margin:0 0 8px}
+.g-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.g-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.guide figure{margin:0}
+.guide figcaption{margin-top:8px;font-size:14px}
+.guide figcaption .g-marks{margin-top:8px;font-size:13.5px}
+.g-tables .t{margin:0}
+.g-more{margin:14px 0 0}
+.g-more summary{cursor:pointer;color:var(--muted);font-size:14px}
+.g-more .t{margin-top:8px}
+.g-links{margin:0;padding-left:20px}
+.g-links li{margin:0 0 6px}
+.g-foot{margin-top:28px}
+@media(max-width:900px){.guide h2{margin-top:44px;padding-top:18px}.g-step,.g-pair{grid-template-columns:minmax(0,1fr);gap:12px}.g-step>div{order:-1}.g-wide .g-marks{display:block}.g-trio{grid-template-columns:minmax(0,1fr)}}
 .topo{background:#fbfcfd;border:1px dashed #c8cfda;font-size:12.5px;line-height:1.35;white-space:pre}
 table.t{border-collapse:collapse;width:100%;font-size:13.5px;margin:6px 0}
 table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
@@ -532,6 +561,7 @@ dl.lab-skills .ls-learn{margin-left:10px;font-size:12px}
 .sl-tabs{margin-top:8px}
 @media(max-width:600px){.sl-row{grid-template-columns:1fr;gap:4px}}
 .learn-src { font-size: 12px; color: #57606a; }
+.guide td.nw{white-space:nowrap}
 /* 解説: 図を先頭に、設問は答えの 1 文、手順は流れ図、文章は折りたたみ */
 .debrief{max-width:960px}
 .debrief .db-fig{margin:10px 0 18px}
