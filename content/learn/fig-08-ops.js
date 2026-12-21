@@ -64,7 +64,7 @@
     need: '監視がないと、障害を利用者からの連絡で初めて知ることになり、対応の開始が遅れます。利用率やエラーが少しずつ増える変化にも気付けません。',
     what: '監視サーバ（NMS）は、機器に SNMP の Get を送って値（IF の通信量、CPU、温度）を定期的に取得し、記録します。取得した値をしきい値と比べ、超えたら運用者に通知します。',
     result: '障害や輻輳を利用者より先に知り、値の推移から障害の前兆（エラーの増加、利用率の上昇）にも気付けます。',
-    check: '監視サーバの画面で、機器ごとの最終取得時刻と値のグラフを見ます。機器では <code>show snmp</code> の SNMP packets input / output が増えているかを見ます。',
+    check: '機器で <code>show snmp</code> を 2 回実行し、SNMP packets input / output が監視の間隔ごとに増えているかを見ます。増えていなければ、監視サーバからの Get が機器に届いていません。',
   } }] });
   tabTag('ops-monitor', 'mech', 'SNMP のメッセージ', 'ops-monitor:2');
   after('ops-monitor', '監視の 3 つの手段', { h: '利用率の計算', fig: counterCalc, memo: 'ops-monitor:3', body: {
