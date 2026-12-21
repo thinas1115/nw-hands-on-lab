@@ -1,6 +1,6 @@
 // 教材: 運用・監視・自動化
 (function () {
-  const { svg, flowV, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
+  const { svg, flowV, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, termMark, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
   // 折れ線グラフ（vals は 0〜100）。th = [[値, 色, ラベル], ...]
   const chart = (x, y, w, h, vals, th = [], o = {}) => {
     const X = i => x + i * w / (vals.length - 1), Y = v => y + h - v / 100 * h;
@@ -48,14 +48,14 @@
     ], { rh: 28, size: 11, hl: i => i >= 1 && i <= 4 ? 'r' : null })}
     ${t(20, 284, '番号が小さいほど重大。logging trap 6 なら 0〜6 をサーバへ送ります（7 の debug は送らない）。', { size: 12 })}`, 'syslog の重大度');
 
-  // 引き出し線は指す語の位置から出す（等幅 12px は 1 文字 7.2px、文字は x=30 から）
+  // 語に下線、線は下線から真下へ（NW.K.termMark）。等幅 12px は 1 文字 7.2px、文字は x=30・ベースライン y=45
+  const lgA = { col: n => 30 + n * 7.2, row: () => 45 - 12 * 0.35, size: 12 };
   const logline = svg(720, 230, `
     ${box(20, 20, 680, 40, '', { c: 'w' })}
-    ${t(30, 45, 'Dec 18 10:15:02.311 JST: %LINK-3-UPDOWN: Interface Gi1/0/24, changed state to down', { size: 12, mono: true })}
-    ${callout(30 + 9.5 * 7.2, 60, 60, 110, '① 時刻（NTP で合わせる）', { size: 11, bold: true })}
-    ${callout(30 + 32 * 7.2, 60, 250, 140, '② 機能-重大度-種類', { size: 11, bold: true })}
-    ${t(254, 158, 'LINK（物理）の 3（errors）で UPDOWN', { size: 11, fill: C.sub })}
-    ${callout(30 + 61.5 * 7.2, 60, 480, 110, '③ 本文', { size: 11, bold: true })}
+    ${t(30, 45, 'Dec 18 10:15:02.311 JST: %LINK-3-UPDOWN: Interface Gi1/0/24, changed state to down', { size: 12, mono: true, halo: false })}
+    ${termMark(lgA, '', 0, 0, 23, '① 時刻（NTP で合わせる）', { down: 96, bold: true })}
+    ${termMark(lgA, '', 0, 25, 39, '② 機能-重大度-種類', { down: 96, bold: true, sub: 'LINK（物理）の 3（errors）で UPDOWN' })}
+    ${termMark(lgA, '', 0, 41, 82, '③ 本文', { down: 96, bold: true })}
     ${note(20, 176, 680, ['同じ時刻の前後に、相手側の機器や STP・ルーティングのログが出ていないかを並べて見ます。'])}`, 'ログ 1 行の読み方');
 
   const store = svg(720, 270, `

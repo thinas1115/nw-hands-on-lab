@@ -1,7 +1,7 @@
 // サービスの図: docs/research/svc/*.md の「図にする動作」を 1 項目 1 枚で図にする
 // 図の組や節の memo: '<スキルID>:<番号>' は、メモのどの項目の図かを示す（tools/memo_figs.js で突き合わせる）
 (function () {
-  const { svg, t, box, wire, arrow, side, dev, term, termH, table, panels, flowV, ng, seq, pkt, zone, bar, num, C } = NW.K;
+  const { svg, t, box, wire, arrow, side, dev, term, termH, termAt, termNums, table, panels, flowV, ng, seq, pkt, zone, bar, num, C } = NW.K;
   const L = id => NW.learn[id];
   const tag = NW.memoTag, append = NW.addPartsAfter, after = NW.addSecAfter;
   const lbl = (x, y, s, o = {}) => t(x, y, s, Object.assign({ size: 11, fill: C.sub }, o));
@@ -98,8 +98,10 @@
   })();
 
   const dnsRcode = (() => {
-    let s = term(20, 10, 560, ['$ dig www.example.com @10.9.0.53', ';; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 4120', ';; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0', ';; ANSWER SECTION:', 'www.example.com.   3542   IN   A   93.184.215.14', ';; Query time: 12 msec', ';; SERVER: 10.9.0.53#53(10.9.0.53)'], { size: 11 });
-    [[1, 1], [2, 2], [3, 4], [4, 6]].forEach(([n, line]) => { s += num(596, 10 + 16 + line * 17, n, 'k'); });
+    const dgL = ['$ dig www.example.com @10.9.0.53', ';; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 4120', ';; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0', ';; ANSWER SECTION:', 'www.example.com.   3542   IN   A   93.184.215.14', ';; Query time: 12 msec', ';; SERVER: 10.9.0.53#53(10.9.0.53)'];
+    let s = term(20, 10, 560, dgL, { size: 11 });
+    // 読む語に下線を引き、行の高さで右の番号と名前へ（NW.K.termNums）
+    s += termNums(termAt(20, 10, 11), dgL, [[[[1, 31, 46]], 1, 'k'], [[[2, 3, 18]], 2, 'k'], [[[4, 19, 23]], 3, 'k'], [[[6, 11, 34]], 4, 'k']], { x: 584 });
     s += t(612, 30 + 17, ['status'], { size: 11.5 }) + t(612, 30 + 34, 'flags', { size: 11.5 }) + t(612, 30 + 68, 'TTL（残り秒）', { size: 11.5 }) + t(612, 30 + 102, '答えたサーバ', { size: 11.5 });
     s += table(20, 160, [110, 350, 220], [['status', '意味', '次に見ること'], ['NOERROR', '答えがある（ANSWER 0 件はその種類のレコードがない）', 'ANSWER SECTION の値'], ['NXDOMAIN', 'その名前は存在しない', '名前の綴り、問い合わせ先のサーバ'], ['SERVFAIL', 'サーバ側で解決できなかった', '権威サーバへの到達、DNSSEC'], ['REFUSED', 'サーバが問い合わせを拒否した', 'サーバの許可する送信元']], { size: 11, rh: 40 });
     s += t(20, 160 + 5 * 40 + 20, 'flags の aa は権威サーバの答え（キャッシュからの答えにはない）、ra は再帰的な問い合わせに対応していることを示す', { size: 11.5, fill: C.sub });

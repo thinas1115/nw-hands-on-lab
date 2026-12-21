@@ -1,6 +1,6 @@
 // 教材: 基礎・物理層
 (function () {
-  const { svg, steps, t, box, line, arrow, wire, num, note, dev, pkt, table, term, termAt, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
+  const { svg, steps, t, box, line, arrow, wire, num, note, dev, pkt, table, term, termAt, termMark, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
 
   // ---------------------------------------------------------------- OSI / TCP-IP
   const layers = [
@@ -154,23 +154,18 @@
       '  Last clearing of "show interface" counters 1d02h',
   ];
   const ifA = termAt(20, 0, 11);
-  // [行, 下線の開始列, 終了列, 説明, 書式, 補足]
+  // [行, 下線の開始列, 終了列, 説明, 書式]。語に下線、線は行の高さで右の説明へ水平に（NW.K.termMark）
   const ifMarks = [
     [1, 28, 47, '① up / up なら L1・L2 は動いている', {}],
     [2, 2, 23, '② 速度とデュプレックス', {}],
-    [5, 5, 32, '③ 受信側の品質エラー', { bold: true, fill: C.red }, 'CRC = FCS が合わないフレームを受信'],
+    [5, 5, 32, '③ 受信側の品質エラー', { bold: true, fill: C.red, color: C.red, sub: 'CRC = FCS が合わないフレームを受信' }],
     [7, 5, 30, '④ 送信キューでの廃棄（出口の輻輳）', { bold: true }],
     [8, 22, 34, '⑤ 半二重のときだけ増える', {}],
     [10, 36, 50, '⑥ いつから数えた値か', { bold: true }],
   ];
   const showint = svg(720, 330, `
     ${term(20, 0, 470, ifLines, { size: 11 })}
-    ${ifMarks.map(([row, c0, c1, label, o, sub]) => {
-      // 指す語に下線を引き、線は行の文字の終わりから同じ高さで右の説明へ（斜めにしない）
-      const y = ifA.row(row), u = ifA.row(row) + 9, end = ifA.col(ifLines[row].replace(/^[#!]/, '').length) + 6;
-      return `<line x1="${ifA.col(c0)}" y1="${u}" x2="${ifA.col(c1)}" y2="${u}" stroke="${o.fill || '#94a3b8'}" stroke-width="1.5"/>`
-        + callout(end, y, 500, y, label, { size: 11, ...o }) + (sub ? t(504, y + 18, sub, { size: 11, fill: o.fill || C.sub }) : '');
-    }).join('')}
+    ${ifMarks.map(([i, c0, c1, label, o]) => termMark(ifA, ifLines[i], i, c0, c1, label, { to: 500, ...o })).join('')}
     ${note(20, 230, 680, ['カウンタは機器の起動時（または clear counters した時）からの合計です。', '「2380 CRC」だけでは、昔のものか今増えているのか分かりません。', '!必ず時間をおいて 2 回取り、増えた分（増分）で判断します。', 'Input の値は「このポートで受けた」側の問題、Output の値は「このポートから出す」側の問題です。'])}`, 'show interfaces の読みどころ');
 
   const errtab = svg(720, 275, `

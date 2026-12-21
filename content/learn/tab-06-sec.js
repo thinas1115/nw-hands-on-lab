@@ -1,7 +1,7 @@
 // 教材の役割タブ（仕組み・構築・設計）: セキュリティ
 // 表 1 枚に説明を詰めず、構成図・処理の流れ・前後のコマ・計算の図に分けて、図ごとに説明を付ける
 (function () {
-  const { svg, t, box, arrow, wire, side, dev, note, noteH, term, termH, panels, zone, num, ng, ok, seq, bits, pkt, C } = NW.K;
+  const { svg, t, box, arrow, wire, side, dev, note, noteH, term, termH, termAt, termNums, termNumBelow, panels, zone, num, ng, ok, seq, bits, pkt, C } = NW.K;
 
   // パケットのヘッダの札。rows = [[項目, 値, 色?], ...]。色を付けた行は書き換わった値
   const chip = (x, y, w, rows, o = {}) => {
@@ -192,7 +192,7 @@
   // --- 構築 2 の 2 枚目: show の読み方
   const patShow = (() => {
     let s = '';
-    s += term(20, 4, 680, [
+    const ntL = [
       '#BR6-RT01# show ip nat translations',
       'Pro Inside global         Inside local         Outside local    Outside global',
       '!icmp 203.0.113.1:3      192.168.60.1:3       8.8.8.8:3        8.8.8.8:3',
@@ -203,7 +203,10 @@
       '!Inside interfaces:',
       '!  GigabitEthernet0/1',
       'Hits: 5  Misses: 1',
-    ], { size: 11.5 });
+    ];
+    s += term(20, 4, 680, ntL, { size: 11.5 });
+    // 読む語に下線を引き、行の高さで右の番号へ（NW.K.termNums）
+    s += termNums(termAt(20, 4, 11.5), ntL, [[[[2, 5, 38]], 1], [[[5], [6], [7], [8]], 2], [[[9]], 3]], { x: 600 });
     const y = termH(10) + 18;
     s += num(32, y + 8, 1) + t(50, y + 12, 'Inside local が LAN 側のアドレス、Inside global が外側 IF のアドレスになっている', { size: 12 });
     s += num(32, y + 34, 2) + t(50, y + 38, 'Outside / Inside の IF が設計どおり（逆なら ip nat inside / outside の付け間違い）', { size: 12 });
@@ -416,8 +419,13 @@
 
   // --- 仕組み 2: show conn の 1 行
   const fwConn = (() => {
-    let s = term(20, 4, 680, ['#FW# show conn address 10.1.10.5 detail', 'TCP outside: 198.51.100.7/443 inside: 10.1.10.5/51000,', '    flags UIO , idle 5s, uptime 2m10s, timeout 1h0m, bytes 48213'], { size: 12 });
-    const y = termH(3) + 22;
+    const cnL = ['#FW# show conn address 10.1.10.5 detail', 'TCP outside: 198.51.100.7/443 inside: 10.1.10.5/51000,', '    flags UIO , idle 5s, uptime 2m10s, timeout 1h0m, bytes 48213'];
+    let s = term(20, 4, 680, cnL, { size: 12 });
+    // 読む語に下線。① は行の高さで右へ、同じ行の ②〜④ は真下へ番号を出す（NW.K.termNums / termNumBelow）
+    const cnA = termAt(20, 4, 12), yb = 4 + termH(3) + 18;
+    s += termNums(cnA, cnL, [[[[1]], 1]], { x: 600 });
+    s += termNumBelow(cnA, cnL[2], 2, 4, 13, 2, yb) + termNumBelow(cnA, cnL[2], 2, 16, 23, 3, yb) + termNumBelow(cnA, cnL[2], 2, 39, 51, 3, yb) + termNumBelow(cnA, cnL[2], 2, 53, 64, 4, yb);
+    const y = termH(3) + 52;
     const L = [['5 タプル', 'プロトコル・両端のアドレスとポート。戻りのパケットはこの組で照合する'], ['flags', 'U = 確立、I = 内側から受信あり、O = 外側から受信あり（ASA の表記）'], ['idle / timeout', '最後のパケットからの時間と、削除までのアイドルタイマ'], ['bytes', 'このセッションで転送した量']];
     L.forEach(([k, v], i) => { s += num(32, y + i * 28 + 4, i + 1) + t(50, y + i * 28 + 8, k, { size: 12, bold: true }) + t(160, y + i * 28 + 8, v, { size: 12 }); });
     s += t(20, y + 4 * 28 + 14, 'このほか、両方向の次に期待するシーケンス番号とウィンドウ、NAT の対応（変換前と変換後）も持っている', { size: 11, fill: C.sub });

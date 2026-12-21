@@ -1,6 +1,6 @@
 // 教材: ネットワークサービス
 (function () {
-  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, termAt, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
+  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, termAt, termMark, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
 
   // ---------------------------------------------------------------- DHCP
   const dora = svg(720, 290, `
@@ -77,12 +77,12 @@
     ], { rh: 32, size: 11, hl: (i, j) => i === 2 && j === 1 ? 'r' : null })}
     ${note(20, 150, 680, ['本当は同じ時刻の出来事なのに、FW のログだけ 7 分前に見えます。', '!時刻がずれていると、ログを並べて原因を追う（突き合わせる）ことができません。', '証明書・認証（Kerberos など）も時刻のずれで失敗することがあります。'])}`, '時刻がずれていると何が困るか');
 
-  const ntA = termAt(20, 0, 11);  // 引き出し線は指す行の高さから出す
+  const ntL = ['#SW1# show ntp status', '!Clock is synchronized, stratum 3, reference is 10.1.99.123', 'nominal freq is 286.1023 Hz, actual freq is 286.1028 Hz', 'reference time is E8C2A1F3.1C2B (10:15:31.110 JST Fri Dec 18 2026)', 'clock offset is 0.4211 msec, root delay is 2.10 msec'];
+  const ntA = termAt(20, 0, 11);  // 語に下線、線は行の高さで右の説明へ水平に（NW.K.termMark）
   const ntpst = svg(720, 230, `
-    ${term(20, 0, 470, ['#SW1# show ntp status', '!Clock is synchronized, stratum 3, reference is 10.1.99.123', 'nominal freq is 286.1023 Hz, actual freq is 286.1028 Hz', 'reference time is E8C2A1F3.1C2B (10:15:31.110 JST Fri Dec 18 2026)', 'clock offset is 0.4211 msec, root delay is 2.10 msec'], { size: 11 })}
-    ${callout(470, ntA.row(1), 490, 30, 'synchronized なら同期済み', { size: 11, bold: true, fill: C.green })}
-    ${t(494, 50, 'unsynchronized は未同期', { size: 11, fill: C.red })}
-    ${callout(470, ntA.row(4), 490, ntA.row(4), 'offset = ずれ（ms）', { size: 11 })}
+    ${term(20, 0, 470, ntL, { size: 11 })}
+    ${termMark(ntA, ntL[1], 1, 9, 21, 'synchronized なら同期済み', { to: 500, bold: true, fill: C.green, color: C.green, sub: 'unsynchronized は未同期', subFill: C.red })}
+    ${termMark(ntA, ntL[4], 4, 0, 27, 'offset = ずれ（ms）', { to: 500 })}
     ${note(20, 118, 680, ['show ntp associations で参照先の一覧も見られます（* が付いている相手と同期中）。', '同期しないときは、NTP サーバへの到達性（UDP 123）と、ACL・認証の設定を確認します。', '時刻を合わせたら、ログに付く時刻の形式（service timestamps log datetime msec localtime）もそろえます。'])}`, '同期の確認');
 
   // ---------------------------------------------------------------- 無線

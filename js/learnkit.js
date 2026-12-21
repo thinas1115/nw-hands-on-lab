@@ -88,7 +88,7 @@
     return arrow(x1 + ux * a - uy * off, y1 + uy * a + ux * off, ex, ey, Object.assign({}, o, { off: o.loff })) + (o.ng ? ng(ex + ux * 13, ey + uy * 13 + 6) : '');
   }
   // 丸数字
-  const num = (x, y, n, c = 'b') => `<circle cx="${x}" cy="${y}" r="10" fill="${tone(c)[0]}"/>${t(x, y + 4, String(n), { size: 12, anchor: 'middle', bold: true, fill: '#fff', halo: false })}`;
+  const num = (x, y, n, c = 'b', r = 10) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${tone(c)[0]}"/>${t(x, y + (r < 10 ? 3.5 : 4), String(n), { size: r < 10 ? 11 : 12, anchor: 'middle', bold: true, fill: '#fff', halo: false })}`;
   // 説明枠（行の配列から高さを自動計算）
   // 図の説明文。灰色（既定）は枠を付けず文字だけ。黄・赤など意味のある色のときだけ枠で囲む
   const note = (x, y, w, lines, c = 'k') => { const [s, f] = tone(c); const L = [].concat(lines); return (c === 'k' ? `<rect class="k-note" x="${x}" y="${y}" width="${w}" height="${L.length * 19 + 14}" fill="none"/>` : `<rect x="${x}" y="${y}" width="${w}" height="${L.length * 19 + 14}" rx="6" fill="${f}" stroke="${s}"/>`) + t(x + (c === 'k' ? 2 : 12), y + 22, L, { size: 12, lh: 19, halo: c !== 'k' ? false : undefined }); };
@@ -199,7 +199,51 @@
   }
   const termH = n => n * 17 + 16;
   // term の中の位置。col(n) は n 文字目の左端の x、row(i) は i 行目の文字の縦の中央の y。引き出し線の起点に使う
-  const termAt = (x, y, size = 12) => ({ col: n => x + 10 + n * MONO * size, row: i => y + 20 + i * 17 - size * 0.35 });
+  const termAt = (x, y, size = 12) => ({ col: n => x + 10 + n * MONO * size, row: i => y + 20 + i * 17 - size * 0.35, size, lines: null });
+  // CLI 出力の語を指す: 語（c0〜c1 文字目）に下線を引き、引き出し線は
+  //  既定: 行の文字の終わりから同じ高さで右の説明（x = o.to）へ水平に。説明も同じ高さ
+  //  o.down: 下線の始まりから真下へ y = o.down まで（説明は線の下、x = 語の左端）
+  // A は termAt、line は指す行の文字列（先頭の # ! はそのまま渡してよい）、i は行番号（プロンプト行が 0）
+  function termMark(A, line, i, c0, c1, label, o = {}) {
+    const y = A.row(i), u = y + A.size * 0.35 + 4, col = o.color || '#94a3b8';
+    let s = `<line x1="${A.col(c0)}" y1="${u}" x2="${A.col(c1)}" y2="${u}" stroke="${col}" stroke-width="1.5"/>`;
+    const lo = { size: 11, fill: o.fill, bold: o.bold };
+    if (o.down != null) {
+      const x = A.col(c0) + 4;
+      s += callout(x, u + 2, x, o.down, label, { ...lo, dx: A.col(c0) - x, dy: 13 });
+      if (o.sub) s += t(A.col(c0), o.down + 31, o.sub, { size: 11, fill: o.subFill || C.sub });
+    } else {
+      const end = A.col(String(line).replace(/^[#!]/, '').length) + 6;
+      if (label != null) s += callout(end, y, o.to, y, label, { ...lo, dy: 4 });
+      if (o.sub) s += t(o.to + 4, y + 18, o.sub, { size: 11, fill: o.subFill || o.fill || C.sub });
+    }
+    return s;
+  }
+  // CLI 出力の行に番号を付ける。marks = [[spans, 番号, 色], ...]、spans = [[行, 開始列, 終了列], ...]
+  // 列を省くと行の文字全体。指す語に下線を引き、行の文字の終わりから同じ高さで右の x まで線を引いて番号を置く。
+  // 1 つの番号が複数行を指すときは x で縦に束ね、番号は束の中央に置く（行が隣り合う番号は小さめの丸）
+  function termNums(A, lines, marks, o = {}) {
+    const x = o.x, ys = marks.map(([sp]) => sp.map(([i]) => A.row(i)));
+    const tight = ys.some((y, k) => k && Math.min(...y) - Math.max(...ys[k - 1]) < 22);
+    return marks.map(([spans, n, c = 'b'], k) => {
+      let s = '';
+      const rows = [...new Set(spans.map(([i]) => i))];
+      spans.forEach(([i, c0, c1]) => {
+        const str = String(lines[i]).replace(/^[#!]/, ''), a = c0 ?? str.search(/\S/), b = c1 ?? str.length;
+        const u = A.row(i) + A.size * 0.35 + 4;
+        s += `<line x1="${A.col(a)}" y1="${u}" x2="${A.col(b)}" y2="${u}" stroke="${tone(c)[0]}" stroke-width="1.5"/>`;
+      });
+      rows.forEach(i => { const str = String(lines[i]).replace(/^[#!]/, ''); s += `<line x1="${A.col(str.length) + 6}" y1="${A.row(i)}" x2="${x}" y2="${A.row(i)}" stroke="${C.gray}" stroke-dasharray="3 2"/>`; });
+      const y0 = Math.min(...ys[k]), y1 = Math.max(...ys[k]), r = tight ? 8 : 10;
+      if (y1 > y0) s += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" stroke="${C.gray}"/>`;
+      return s + `<line x1="${x}" y1="${(y0 + y1) / 2}" x2="${x + 4}" y2="${(y0 + y1) / 2}" stroke="${C.gray}"/>` + num(x + 4 + r, (y0 + y1) / 2, n, c, r);
+    }).join('');
+  }
+  // CLI 出力の語に下線を引き、真下（枠の外の y）に番号を置く
+  function termNumBelow(A, line, i, c0, c1, n, y, c = 'b') {
+    const x = (A.col(c0) + A.col(c1)) / 2, u = A.row(i) + A.size * 0.35 + 4;
+    return `<line x1="${A.col(c0)}" y1="${u}" x2="${A.col(c1)}" y2="${u}" stroke="${tone(c)[0]}" stroke-width="1.5"/><line x1="${x}" y1="${u + 2}" x2="${x}" y2="${y - 10}" stroke="${C.gray}" stroke-dasharray="3 2"/>` + num(x, y, n, c);
+  }
   // 吹き出し付きラベル（点線の引き出し線）
   const callout = (x1, y1, x2, y2, label, o = {}) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C.gray}" stroke-dasharray="3 2"/>` + t(x2 + (o.dx ?? 4), y2 + (o.dy ?? 4), label, { size: o.size || 11, fill: o.fill || C.ink, bold: o.bold, anchor: o.anchor });
   // 囲み（点線の枠で範囲を示す）
@@ -295,7 +339,7 @@
       ti.remove(); svgEl.setAttribute('viewBox', `0 ${top} ${w} ${h - top}`); svgEl.removeAttribute('data-top');
     });
   });
-  NW.K = { C, flowV, dropDupTitle, fitHalo, wrap, wrapLines, cmpFig, bits, panels, svg, steps, t, box, line, arrow, wire, side, num, note, noteH, dev, pkt, seq, table, term, termH, termAt, callout, zone, bar, ok, ng, esc };
+  NW.K = { C, flowV, dropDupTitle, fitHalo, wrap, wrapLines, cmpFig, bits, panels, svg, steps, t, box, line, arrow, wire, side, num, note, noteH, dev, pkt, seq, table, term, termH, termAt, termMark, termNums, termNumBelow, callout, zone, bar, ok, ng, esc };
 
   // 教材の登録。NW.learn[skillId] = { lead, secs: [{ h, fig, body }], cmds, pitfalls, links }
   NW.learn = NW.learn || {};
