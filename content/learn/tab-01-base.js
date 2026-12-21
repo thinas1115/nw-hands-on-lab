@@ -1,7 +1,7 @@
 // 教材の役割タブ（仕組み・運用）: 基礎・物理層
 // 用語は使う前に「何か」を図で示し、値は「どの機器の、どのコマンドの、どこに出るか」を出力例で示す
 (function () {
-  const { svg, t, box, arrow, wire, dev, term, termH, panels, num, ng, ok, C } = NW.K;
+  const { svg, t, box, arrow, wire, dev, term, termH, termAt, termNums, panels, num, ng, ok, C } = NW.K;
 
   // ================================================================ l1-media: FEC
   // 1 つの符号語（RS(528,514): データ 514 シンボル ＋ 検査用 14 シンボル）を描く。errs = 誤ったシンボルの位置（0〜27 の目盛り）
@@ -55,7 +55,10 @@
     let s = '';
     s += dev(70, 44, 'switch', 'LEAF01') + t(110, 40, 'Ethernet49/1（100GBASE-SR4）の受信側', { size: 12 }) + t(110, 58, 'カウンタはポートごと・受信方向だけ。相手側のポートには相手側のカウンタがある', { size: 11, fill: C.sub });
     const y = 86;
-    s += term(20, y, 680, ['#LEAF01# show interfaces ethernet 49/1 phy detail', '  ...', '  FEC                     Reed-Solomon', '!  FEC corrected codewords        1,284,553', '!  FEC uncorrected codewords             0', '!  Pre-FEC bit error rate        2.1e-08', '  ...', '#LEAF01# show interfaces ethernet 49/1 counters errors', 'Port      FCS   Align  Symbol  Rx  Runts  Giants  Tx', '!Et49/1      0       0       0   0      0       0   0'], { size: 11.5 });
+    const fcL = ['#LEAF01# show interfaces ethernet 49/1 phy detail', '  ...', '  FEC                     Reed-Solomon', '!  FEC corrected codewords        1,284,553', '!  FEC uncorrected codewords             0', '!  Pre-FEC bit error rate        2.1e-08', '  ...', '#LEAF01# show interfaces ethernet 49/1 counters errors', 'Port      FCS   Align  Symbol  Rx  Runts  Giants  Tx', '!Et49/1      0       0       0   0      0       0   0'];
+    s += term(20, y, 680, fcL, { size: 11.5 });
+    // 読む行に下線を引き、行の高さで右の番号へ（NW.K.termNums）。番号は下の一覧と同じ
+    s += termNums(termAt(20, y, 11.5), fcL, [[[[3]], 1], [[[4]], 2], [[[5]], 3], [[[8, 10, 13], [9, 10, 13]], 4]], { x: 600 });
     const ty = y + termH(10) + 20;
     const L = [['1', 'FEC corrected codewords', '訂正できた符号語の数（図の ②）'], ['2', 'FEC uncorrected codewords', '訂正できなかった符号語の数（図の ③）'], ['3', 'Pre-FEC bit error rate', '訂正する前のビット誤り率'], ['4', 'FCS', 'MAC で検査した CRC エラーの数']];
     L.forEach(([n, a, b], i) => { s += num(32, ty + i * 26, n) + t(50, ty + i * 26 + 4, a, { size: 12, bold: true, mono: true }) + t(300, ty + i * 26 + 4, b, { size: 12 }); });

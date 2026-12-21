@@ -1,6 +1,6 @@
 // 教材: L2 スイッチング
 (function () {
-  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
+  const { svg, steps, seq, t, box, line, arrow, wire, num, note, dev, pkt, table, term, termAt, termMark, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
   const VC = { 10: 'b', 20: 'g', 30: 'a', 99: 'k' };
   // スイッチの前面（ポートの色 = VLAN）。ports = [[番号, vlan], ...]
   const front = (x, y, ports, o = {}) => `<rect x="${x}" y="${y}" width="${o.w || ports.length * 46 + 20}" height="50" rx="5" fill="#334155"/>` + (o.name ? t(x + 10, y - 6, o.name, { bold: true }) : '')
@@ -212,12 +212,14 @@
     ${t(150, 30, ['通信 A（青）・B（緑）→ メンバ 1', '通信 C（黄）→ メンバ 2'], { size: 12 })}
     ${note(20, 176, 680, ['どのメンバを使うかは、送信元・宛先の MAC や IP からの計算（ハッシュ）で決まります。', '!1 つの通信（同じ送信元と宛先）は必ず 1 本のメンバしか使いません。', '1G × 2 本の LAG でも、1 本の iperf の結果は 1G が上限です。複数の通信で合計が 2G になります。', '偏りが大きいときは、ハッシュの計算に使う項目（port-channel load-balance）を見直します。'])}`, '振り分け（ハッシュ）: 1 つの通信は 1 本のメンバに固定される');
 
-  const ecsum = svg(720, 260, `
-    ${term(20, 0, 440, ['#SW1# show etherchannel summary', 'Flags:  D - down  P - bundled in port-channel', '        s - suspended  I - stand-alone', '        S - Layer2  U - in use', '', 'Group  Port-channel  Protocol    Ports', '------+-------------+-----------+---------------', '!1      Po1(SU)         LACP      Gi0/1(P) Gi0/2(s)'], { size: 11 })}
-    ${callout(330, 135, 480, 100, 'Po1(SU): L2 で使用中', { size: 11 })}
-    ${callout(395, 135, 480, 126, 'Gi0/1(P): 束に入っている', { size: 11, fill: C.green, bold: true })}
-    ${callout(440, 135, 480, 152, 'Gi0/2(s): 外されている', { size: 11, fill: C.red, bold: true })}
-    ${note(20, 168, 680, ['(s) や (I) のメンバがあると、帯域と冗長が足りない状態です。リンクは up なので気付きにくく、', '監視で「メンバ数」を見ておきます。外れた原因は、速度・VLAN・mode の違いを両端で比べます。'])}`, 'show etherchannel summary の見方');
+  // 語に下線を引き、線は下線から真下へ。説明は枠の下（右へ斜めに引くと、同じ行の他の語の上を通ってどれを指すか分からない）
+  const ecA = termAt(20, 0, 11), ecL = '!1      Po1(SU)         LACP      Gi0/1(P) Gi0/2(s)';
+  const ecsum = svg(720, 300, `
+    ${term(20, 0, 440, ['#SW1# show etherchannel summary', 'Flags:  D - down  P - bundled in port-channel', '        s - suspended  I - stand-alone', '        S - Layer2  U - in use', '', 'Group  Port-channel  Protocol    Ports', '------+-------------+-----------+---------------', ecL], { size: 11 })}
+    ${termMark(ecA, ecL, 7, 7, 14, 'Po1(SU): L2 で使用中', { down: 164 })}
+    ${termMark(ecA, ecL, 7, 33, 41, 'Gi0/1(P): 束に入っている', { down: 186, fill: C.green, bold: true, color: C.green })}
+    ${termMark(ecA, ecL, 7, 42, 50, 'Gi0/2(s): 外されている', { down: 164, fill: C.red, bold: true, color: C.red })}
+    ${note(20, 212, 680, ['(s) や (I) のメンバがあると、帯域と冗長が足りない状態です。リンクは up なので気付きにくく、', '監視で「メンバ数」を見ておきます。外れた原因は、速度・VLAN・mode の違いを両端で比べます。'])}`, 'show etherchannel summary の見方');
 
   // ---------------------------------------------------------------- L2 セキュリティ
   const portsec = (() => {
