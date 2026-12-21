@@ -710,7 +710,8 @@ NW.skilltree = {
        "lab": "hsrp-track-failover"
       },
       {
-       "skill": "wan-isp"
+       "skill": "wan-isp",
+       "lab": "pppoe-dialer-pool"
       }
      ],
      "short": "インターネット出口"
@@ -734,7 +735,8 @@ NW.skilltree = {
        "lab": "ipsec-phase1-mismatch"
       },
       {
-       "skill": "rt-tunnel"
+       "skill": "rt-tunnel",
+       "lab": "vti-recursive-routing"
       }
      ],
      "short": "本社と拠点の経路"
@@ -937,7 +939,8 @@ NW.skilltree = {
       },
       {
        "skill": "ops-init",
-       "stage": "キッティング"
+       "stage": "キッティング",
+       "lab": "kitting-ssh-gateway"
       }
      ]
     },
@@ -1054,11 +1057,13 @@ NW.skilltree = {
      "nodes": [
       {
        "skill": "wan-isp",
-       "stage": "PPPoE・IPoE・固定 IP"
+       "stage": "PPPoE・IPoE・固定 IP",
+       "lab": "pppoe-dialer-pool"
       },
       {
        "skill": "ip-mtu",
-       "stage": "PPPoE"
+       "stage": "PPPoE",
+       "lab": "pppoe-mss-blackhole"
       },
       {
        "skill": "sec-fw",
@@ -1087,7 +1092,8 @@ NW.skilltree = {
      "nodes": [
       {
        "skill": "wan-closed",
-       "stage": "キャリアとの経路"
+       "stage": "キャリアとの経路",
+       "lab": "ipvpn-ce-advertise"
       },
       {
        "skill": "sec-vpn",
@@ -1096,7 +1102,8 @@ NW.skilltree = {
       },
       {
        "skill": "rt-tunnel",
-       "stage": "OSPF を通す"
+       "stage": "OSPF を通す",
+       "lab": "vti-recursive-routing"
       }
      ]
     },

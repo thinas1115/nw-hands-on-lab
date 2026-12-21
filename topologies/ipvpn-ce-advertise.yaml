@@ -1,0 +1,35 @@
+nwdsl: "0.1"
+network: {name: ipvpn-ce-advertise}
+sites: [{id: br, name: 拠点 BR12 (AS 65012)}, {id: hq, name: 本社 (AS 65001)}]
+devices:
+  - {id: PC-BR12, site: br, role: client, interfaces: [{name: eth0, ipv4: 10.12.0.21/24, segment: br}]}
+  - id: BR12-CE
+    site: br
+    role: router
+    interfaces: [{name: Gi0/0/1, ipv4: 10.12.0.1/24, segment: br}, {name: Gi0/0/0, ipv4: 172.16.12.2/30}]
+  - id: HQ-CE1
+    site: hq
+    role: router
+    interfaces: [{name: Gi0/0/0, ipv4: 172.16.0.1/30}, {name: Gi0/0/1, ipv4: 10.0.0.1/24, segment: core}]
+  - id: HQ-CORE
+    site: hq
+    role: l3switch
+    interfaces: [{name: Gi1/0/1, ipv4: 10.0.0.2/24, segment: core}, {name: Gi1/0/2}, {name: Vlan50, ipv4: 10.0.50.1/24, segment: conf}]
+  - {id: 会議サーバ, site: hq, role: server, interfaces: [{name: eth0, ipv4: 10.0.50.10/24, segment: conf}]}
+segments:
+  - {id: br, site: br, name: 拠点 LAN, ipv4: 10.12.0.0/24}
+  - {id: core, site: hq, name: 本社 コア, ipv4: 10.0.0.0/24}
+  - {id: conf, site: hq, name: 会議システム (新設), ipv4: 10.0.50.0/24}
+clouds: [{id: vpn, name: IP-VPN (AS 64512), kind: wan}]
+circuits:
+  - {id: c-br, provider: キャリア, service: IP-VPN, bandwidth: 100M}
+  - {id: c-hq, provider: キャリア, service: IP-VPN, bandwidth: 1G}
+links:
+  - {type: lan-cable, endpoints: ["PC-BR12:eth0", "BR12-CE:Gi0/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR12-CE:Gi0/0/0", vpn], circuit: c-br}
+  - {type: wan-circuit, endpoints: ["HQ-CE1:Gi0/0/0", vpn], circuit: c-hq}
+  - {type: lan-cable, endpoints: ["HQ-CE1:Gi0/0/1", "HQ-CORE:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["HQ-CORE:Gi1/0/2", "会議サーバ:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "キャリアの PE は IP-VPN の雲に含めて省略。CE と PE は BGP"}
+  - {id: logical, title: 論理構成 (サブネット), layers: [logical], show_l3: all, note: "本社の中は OSPF。10.0.50.0/24 は昨日新設"}

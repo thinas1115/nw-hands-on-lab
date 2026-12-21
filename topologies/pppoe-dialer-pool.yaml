@@ -1,0 +1,19 @@
+nwdsl: "0.1"
+network: {name: pppoe-dialer-pool}
+sites: [{id: br, name: 拠点 BR16}]
+devices:
+  - {id: PC-16, site: br, role: client, interfaces: [{name: eth0, ipv4: 10.16.0.21/24, segment: lan}]}
+  - id: BR-R16
+    site: br
+    role: router
+    platform: "交換した新しい機種"
+    interfaces: [{name: Gi0/0/1, ipv4: 10.16.0.1/24, segment: lan}, {name: Gi0/0/0}]
+segments:
+  - {id: lan, site: br, name: 拠点 LAN, ipv4: 10.16.0.0/24}
+clouds: [{id: inet, name: インターネット (ISP), kind: internet}]
+circuits: [{id: c1, provider: フレッツ光 + ISP, service: "PPPoE 固定 IP 203.0.113.16", bandwidth: 1G}]
+links:
+  - {type: lan-cable, endpoints: ["PC-16:eth0", "BR-R16:Gi0/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR-R16:Gi0/0/0", inet], circuit: c1}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "ONU は回線に含めて省略。PPPoE は Dialer1（Gi0/0/0 の上）"}
