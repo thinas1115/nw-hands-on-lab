@@ -11,7 +11,7 @@ NW.setDebriefs({
     qa: [
       `<b>設問1（設定と確認）</b> router-id 10.255.0.5、network 文 3 行（すべて area 0）、<code>passive-interface Vlan10</code> を入れます。<code>show ip ospf neighbor</code> で 10.255.0.1 が FULL、<code>show ip route ospf</code> で 10.0.0.0/16 とデフォルトルートを受け取っていれば、本社と経路を交換できています。passive-interface default ＋ <code>no passive-interface Gi0/0</code> でも同じ結果になりますが、シートの書き方にそろえる方が、後でシートと実機を突き合わせやすくなります。`,
       `<b>設問2（確認項目）</b> ネイバー・受け取った経路・passive・LAN を送信元にした ping の 4 つです。ネイバーが FULL でも、Vlan10 を network 文に入れ忘れると本社から拠点 LAN へ戻れません。LAN を送信元にした ping は、その抜けを見つけるための確認です。稼働時間は今回の作業と関係しません。`,
-      `<b>設問3（中止条件）</b> 正解は「中止して切り戻し、状態とログを添えて設計担当へ連絡」です。EXSTART で止まるのは MTU の不一致が多い原因ですが、<code>ip ospf mtu-ignore</code> や本社側の MTU 変更は設計の変更にあたり、構築 1 の担当が判断することではありません。もう 5 分待つのは、手順書の中止条件を自分で延ばすことになります。`,
+      `<b>設問3（中止条件）</b> 正解は「中止して切り戻し、状態とログを添えて設計担当へ連絡」です。EXSTART で止まるのは MTU の不一致が多い原因ですが、<code>ip ospf mtu-ignore</code> や本社側の MTU 変更は設計の変更にあたり、Lv1 の構築担当が判断することではありません。もう 5 分待つのは、手順書の中止条件を自分で延ばすことになります。`,
     ],
     field: `<ol><li>作業前に <code>show ip interface brief</code> で IF のアドレスがシートと一致していることを確かめます。ここが違うと network 文が一致しません。</li>
 <li>シートの値をそのまま入力し、入れたあと <code>show running-config | section router ospf</code> をシートと 1 行ずつ突き合わせます。</li>
