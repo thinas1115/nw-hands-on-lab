@@ -729,8 +729,14 @@
     const roleKeys = Object.keys(NW.roles), rls = [1, 2, 3];
     const cnt = (r, n) => NW.labs.filter(l => l.role === r && l.rlv === n).length;
     const learnFig = (() => { const L = NW.learn && NW.learn['l2-vlan']; const f = L && L.secs.find(x => x.fig); return f ? f.fig : ''; })();
-    // スキルツリーの Lv ごとの課題の進み（スキルツリー画面の上の帯と同じ数え方）
-    const treeLv = (() => { if (!NW.skilltree || !NW.treeLayout) return []; const G = NW.treeLayout(NW.skilltree); return NW.skilltree.levels.map(L => { const xs = [...new Set(G.main.filter(v => v.lv === L.lv && v.n.lab).map(v => v.n.lab))]; return { lv: L.lv, persona: L.persona, d: xs.filter(id => P.labs[id]?.done).length, n: xs.length }; }); })();
+    // スキルツリーの縮小図: スキルツリー画面と同じ図の上の部分（START・幹・Lv1 の段と枝）を切り出す
+    const treeFig = (() => { if (!NW.skilltree || !NW.treeLayout) return ''; try {
+      const G = NW.treeLayout(NW.skilltree, 600), S = treeState(G, false); S.next = null;
+      for (const j of G.jobs) { if (S.jst(j) !== 'cur') continue; S.next = j.nodes.filter(v => S.st(v) === 'open').sort((a, b) => a.y - b.y || a.x - b.x)[0] || null; break; }
+      // Lv1 の最初の 3 段（とその枝のノード）までを見せる
+      const j3 = G.jobs.filter(j => j.lv === G.jobs[0].lv).slice(0, 3), yCut = Math.round(Math.max(...j3.flatMap(j => j.nodes.filter(v => !v.group).map(v => v.y + v.h)), ...j3.map(j => j.y + 12)) + 8);
+      return treeSvg(G, S).replace(/ tabindex="0" role="button"/g, '').replace(/viewBox="0 0 ([\d.]+) [\d.]+" width="[\d.]+" height="[\d.]+"/, (m, w) => `viewBox="0 0 ${w} ${yCut}" preserveAspectRatio="xMinYMin meet"`);
+    } catch (e) { return ''; } })();
     const topo = (window.NW_TOPOLOGIES || {})[demo.id];
     const cont = nx && done ? `<a class="tp-cont" href="#/lab/${nx.id}"><span class="tp-cont-l">続きから</span><b>${esc(nx.title)}</b><span class="small">${esc(NW.cellName(RK(nx)))}・${esc(NW.types[nx.type].label)}・完了 ${done} / ${total}</span><span class="tp-arrow">→</span></a>` : '';
     $app.innerHTML = `<div class="tp">
@@ -776,7 +782,7 @@
           <a class="tp-tool" href="#/learn"><div class="tp-thumb">${learnFig}</div><h3>教材</h3><p>${skills.length} スキルそれぞれを図で説明しています。課題で 2 回間違えると、答えの前に該当する教材へ案内します。</p></a>
           <a class="tp-tool" href="#/parts"><div class="tp-thumb tp-photo"><img src="img/parts/sfp-front.jpg" alt="SFP モジュール" loading="lazy"></div><h3>部品の図解</h3><p>SFP、光コネクタ、LAN ケーブル、ポートのランプ。触ったことのない部品の見た目と見分け方を、写真と図で示します。</p></a>
           <a class="tp-tool" href="#/drills"><div class="tp-thumb tp-drill"><div class="mono">10.20.37.130 /26</div><div class="small">ネットワークアドレスは？</div><div class="mono tp-drill-a">10.20.37.128</div></div><h3>計算ドリル</h3><p>サブネット、ワイルドカード、経路集約、ACL の評価、光の損失。毎回数値が変わり、解答には計算の手順が付きます。</p></a>
-          <a class="tp-tool" href="#/tree"><div class="tp-thumb tp-skill">${treeLv.map(x => `<div class="tp-sk-row"><b>Lv${x.lv}</b><span>${esc(x.persona)}</span><em>${x.d} / ${x.n}</em><i style="--p:${x.n ? x.d / x.n * 100 : 0}%"></i></div>`).join('')}</div><h3>スキルツリー</h3><p>推奨の学ぶ順を Lv1 から Lv3 まで 1 本の幹にし、段のスキルを終えると次の段が開きます。各 Lv の人材像と、任される仕事も載せています。</p></a>
+          <a class="tp-tool" href="#/tree"><div class="tp-thumb tp-tree">${treeFig}</div><h3>スキルツリー</h3><p>推奨の学ぶ順を Lv1 から Lv3 まで 1 本の幹にし、段のスキルを終えると次の段が開きます。各 Lv の人材像と、任される仕事も載せています。</p></a>
         </div>
       </section>
 
