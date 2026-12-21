@@ -1,16 +1,9 @@
-// Issue #123。整理の経緯は https://claude.ai/artifact/DcCDZx8sgWkKPtb3yqrzLe
 /* スキルツリー: 各 Lv の人材像 → 任される仕事 → スキル（その Lv での段）→ 代表の課題 1 本。
    空の節（課題なし・スキル表にない不足）も消さずに持つ。gap はスキル表にない不足で、ref はその根拠にした外部の基準の項目。
    rel:1 はそのスキルを主に測る課題がなく、関連スキルとして扱う課題で代用しているもの。pre は前提スキルの案。 */
 window.NW = window.NW || {};
 NW.skilltree = {
  "env": "本社 1・拠点数十の、日本の一般的な企業ネットワークを、SIer または情報システム部門の一員として担当する人を想定しています。",
- "beyond": {
-  "name": "リード",
-  "persona": "要件と方式を決め、移行や大きな障害で人を動かせる",
-  "jobs": "要件定義と方式の最終判断、移行全体の計画と切替の判定、障害時の指揮と外部組織（キャリア・ベンダー）との調整",
-  "note": "Lv3 の先の段です。このツリーには入れていません（課題はロードマップにあります）"
- },
  "bands": [
   [
    "E",
@@ -1342,8 +1335,8 @@ NW.skilltree = {
   {
    "lv": 3,
    "persona": "企業ネットワーク全体の詳細設計と、難しい障害を任せられる",
-   "jobs": "冗長化と収束、FW と NAT と経路、音声の QoS をまたぐ設計と試験設計。ログとキャプチャからの原因究明と障害報告書。他人の設計・手順のレビュー",
-   "out": "要件定義と方式の最終判断、移行全体の判定（リード）",
+   "jobs": "冗長化と収束、FW と NAT と経路、音声の QoS をまたぐ設計と試験設計。要件から方式を比べた基本設計、移行設計と切替の判定。ログとキャプチャからの原因究明と障害報告書、大きな障害の対応指揮。他人の設計・手順のレビュー",
+   "out": "予算・契約・体制など、ネットワークの外の決定",
    "tasks": [
     {
      "name": "冗長構成全体を設計し、切替試験をする",
@@ -1505,6 +1498,39 @@ NW.skilltree = {
       }
      ],
      "short": "性能試験の設計"
+    },
+    {
+     "name": "要件から方式を比べ、基本設計をまとめる",
+     "nodes": [
+      {
+       "skill": "req-nfr",
+       "stage": "要件の数値化と方式の比較",
+       "lab": "test-nfr-availability"
+      }
+     ],
+     "short": "要件と基本設計"
+    },
+    {
+     "name": "大きな障害の対応を指揮する",
+     "nodes": [
+      {
+       "skill": "ts-incident",
+       "stage": "対応の指揮",
+       "lab": "ops-major-incident-command"
+      }
+     ],
+     "short": "障害対応の指揮"
+    },
+    {
+     "name": "移行を設計し、切替を判定する",
+     "nodes": [
+      {
+       "skill": "mig-design",
+       "stage": "移行設計と切替の判定",
+       "lab": "carrier-l3vpn-migration"
+      }
+     ],
+     "short": "移行設計と切替判定"
     }
    ],
    "subs": [
@@ -1607,17 +1633,6 @@ NW.skilltree = {
        "band": "D"
       }
      ]
-    },
-    {
-     "name": "リード（移行）",
-     "persona": "移行全体をまとめる人",
-     "why": "Lv3 の人材像の範囲外。その先の役割であるリードへの入口",
-     "nodes": [
-      {
-       "skill": "mig-design",
-       "lab": "carrier-l3vpn-migration"
-      }
-     ]
     }
    ],
    "steps": [
@@ -1687,8 +1702,7 @@ NW.skilltree = {
       {
        "skill": "req-nfr",
        "stage": "非機能要件",
-       "lab": "test-nfr-performance",
-       "rel": 1
+       "lab": "test-nfr-availability"
       },
       {
        "skill": "svc-qos",
@@ -1766,6 +1780,11 @@ NW.skilltree = {
        "stage": "対応",
        "after": [],
        "band": "C"
+      },
+      {
+       "skill": "ts-incident",
+       "stage": "対応の指揮",
+       "lab": "ops-major-incident-command"
       }
      ]
     },
@@ -1788,6 +1807,18 @@ NW.skilltree = {
        "band": "E"
       }
      ]
+    },
+    {
+     "id": "3-8",
+     "short": "移行",
+     "name": "移行の設計と判定",
+     "nodes": [
+      {
+       "skill": "mig-design",
+       "stage": "移行設計・切替の判定",
+       "lab": "carrier-l3vpn-migration"
+      }
+     ]
     }
    ],
    "marks": [
@@ -1800,6 +1831,11 @@ NW.skilltree = {
      "name": "音声・会議の品質を設計する",
      "after": "3-3",
      "short": "音声の品質設計"
+    },
+    {
+     "name": "要件から方式を比べ、基本設計をまとめる",
+     "after": "3-4",
+     "short": "要件と基本設計"
     },
     {
      "name": "冗長構成全体を設計し、切替試験をする",
@@ -1817,9 +1853,19 @@ NW.skilltree = {
      "short": "難しい障害と報告"
     },
     {
+     "name": "大きな障害の対応を指揮する",
+     "after": "3-6",
+     "short": "障害対応の指揮"
+    },
+    {
      "name": "他人の設計・手順・テンプレートをレビューする",
      "after": "3-7",
      "short": "設計・手順のレビュー"
+    },
+    {
+     "name": "移行を設計し、切替を判定する",
+     "after": "3-8",
+     "short": "移行設計と切替判定"
     }
    ]
   }
