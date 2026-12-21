@@ -51,8 +51,9 @@ h3{font-size:16px;margin:18px 0 6px}
 .scenario ul{margin:6px 0;padding-left:22px}
 .guide{max-width:1120px}
 /* 使い方: 写真と短い説明の組。写真の番号（青い丸）と .g-marks の番号が対応する */
-.guide h2{margin:36px 0 10px;padding-top:4px;scroll-margin-top:64px}
-.guide h3{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:8px}
+.guide h2{font-size:21px;margin:56px 0 14px;padding-top:22px;border-top:2px solid #c9d0da;scroll-margin-top:64px}
+.guide h2+p.small{margin-top:-6px}
+.guide h3{margin:0 0 8px;font-size:15.5px;display:flex;align-items:center;gap:8px}
 .g-toc{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 4px}
 .g-toc a{white-space:nowrap}
 .g-step{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start;margin:0 0 28px}
@@ -79,7 +80,7 @@ h3{font-size:16px;margin:18px 0 6px}
 .g-links{margin:0;padding-left:20px}
 .g-links li{margin:0 0 6px}
 .g-foot{margin-top:28px}
-@media(max-width:900px){.g-step,.g-pair{grid-template-columns:minmax(0,1fr);gap:12px}.g-step>div{order:-1}.g-wide .g-marks{display:block}.g-trio{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.guide h2{margin-top:44px;padding-top:18px}.g-step,.g-pair{grid-template-columns:minmax(0,1fr);gap:12px}.g-step>div{order:-1}.g-wide .g-marks{display:block}.g-trio{grid-template-columns:minmax(0,1fr)}}
 .topo{background:#fbfcfd;border:1px dashed #c8cfda;font-size:12.5px;line-height:1.35;white-space:pre}
 table.t{border-collapse:collapse;width:100%;font-size:13.5px;margin:6px 0}
 table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
