@@ -16,6 +16,17 @@
     'dns-stale-cache': ['ops', 1, 'svc-dns'],
     'ntp-log-timestamp': ['ops', 1, 'svc-ntp'],
     'pc-traceroute-isolate': ['ops', 1, 'ts-method'],
+    // スキルツリー Lv1 の空の節を埋めた課題（Issue #135）
+    'cli-console-first-check': ['ops', 1, 'base-cli'],
+    'cdp-diagram-check': ['ops', 1, 'l2-discovery'],
+    'mask-and-network': ['ops', 1, 'ip-binary'],
+    'voice-vlan-seat-move': ['ops', 1, 'l2-access-dev'],
+    'address-kind-triage': ['ops', 1, 'ip-addr'],
+    'pc-static-dns': ['ops', 1, 'ts-host'],
+    'svi-vlan-not-created': ['ops', 1, 'rt-svi'],
+    'tcp-port-two-servers': ['ops', 1, 'base-l4'],
+    'traceroute-loop-report': ['ops', 1, 'base-icmp'],
+    'param-sheet-verify': ['ops', 1, 'design-param'],
     // 運用 2: 複数機器にまたがる障害を show とログで切り分け、原因の機器と設定を特定
     'acl-guest-dns': ['ops', 2, 'sec-acl'],
     'archive-diff-rollback': ['ops', 2, 'ops-config'],

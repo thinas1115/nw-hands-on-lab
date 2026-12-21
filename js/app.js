@@ -554,38 +554,92 @@
       navigator.clipboard?.writeText(txt).then(() => { b.textContent = 'コピーしました'; setTimeout(() => { b.textContent = 'コピー'; }, 1500); });
     });
   }
-  function renderGuide() {
-    $app.innerHTML = `<h1>使い方</h1><div class="scenario guide">
-      <h3>進め方</h3>
-      <ul><li>ロードマップは、前の段の内容を前提に次へ進める順（運用 1 → 構築 1 → 設計 1 → 運用 2 …）に並んでいます。上から順に進めます。</li>
-      <li>各課題は「状況（実務のシナリオ）」→「課題」→「解説・実務ポイント」の順です。課題をすべて完了すると解説が開きます。</li>
-      <li>2回間違えると「答えと解説を見る」が出ます。見た場合も完了扱いになりますが、後日もう一度解き直してください（課題ページ下部でリセット可）。</li>
-      <li>進捗はこのブラウザの localStorage に保存されます。</li></ul>
-      <h3>CLI シミュレータ</h3>
-      <ul><li>Cisco IOS 風のコマンドで操作します。<code>sh ip int br</code> のような省略形、<span class="kbd">Tab</span> 補完、<span class="kbd">↑</span><span class="kbd">↓</span> 履歴、<code>| include</code> / <code>| section</code> / <code>| begin</code> フィルタが使えます。</li>
-      <li>show / ping などの確認コマンドは、課題ごとに用意された出力を返します。<code>?</code> で、その位置で入力できる語が出ます（<code>show ?</code> なら show の次に打てる語）。</li>
-      <li>設定は <code>conf t</code> → <code>interface ...</code> → 設定 → <code>end</code> と実機同様に投入します。正しい修正が入ると、show や ping の結果が変化します。</li>
-      <li>トラブルシュート課題は「修正」だけでなく「修正後の確認」（ping や show での確認）と、指示がある場合は「設定保存」までで完了です。実務の作業と同じ流れです。</li>
-      <li>危険な操作（本番なら通信断を招くもの）を投入すると ⚠ で警告します。</li></ul>
-      <h3>測定・解析ツール</h3>
-      <p class="small">課題で用意された機器（Linux の試験機など）で使えます。結果は課題ごとの経路（帯域・RTT・LAG・QoS・MTU など）から計算するので、設定を直すと結果も変わります。数値は目安です。</p>
-      <ul><li><b>iperf3</b>: サーバ側で <code>iperf3 -s</code>、クライアント側で <code>iperf3 -c 宛先</code>。<code>-P 4</code>（並列）、<code>-w 64K</code>（ウィンドウ）、<code>-u -b 90M</code>（UDP）、<code>-R</code>（逆方向）、<code>-M 1360</code>（MSS）、<code>-t</code>（秒数）。1 本の TCP は「ウィンドウ ÷ RTT」が上限になる、LAG は 1 フローを分けない、といった実機と同じ傾向が出ます。</li>
-      <li><b>トラフィックジェネレータ（tgen）</b>: <code>tgen add voice rate=4M size=200 dscp=ef</code> でストリームを作り、<code>tgen run</code> で送信。<code>tgen show</code> / <code>tgen del 名前</code> / <code>tgen clear</code>。<code>tgen rfc2544</code> でフレームサイズごとのスループット試験。</li>
-      <li><b>パケットキャプチャ</b>: キャプチャ付きの課題では、ターミナル下の「📡 キャプチャ」から取得します。取得場所を選んで開始し、表示フィルタで絞り込みます。例: <code>arp</code>、<code>dhcp</code>、<code>tcp.analysis.retransmission</code>、<code>ip.addr==10.0.0.0/24 && !arp</code>、<code>ospf.hello.hello_interval!=10</code>、<code>tcp.len>1300</code>。行を選ぶと詳細ツリーが開きます。</li></ul>
-      <h3>回答の形式</h3>
-      <ul><li>選択式・複数選択・数値入力のほか、<b>表に記入</b>（行ごとに自動採点）、<b>並べ替え</b>（手順の順番）、<b>記述</b>（設計のまとめ。キーワードで観点を自動判定し、模範解答と見比べて足りない観点を自分でチェック）があります。</li>
-      <li>ロードマップは Lv・種別・進捗で絞り込めます（複数選択可）。</li></ul>
-      <h3 id="levels">Lv と種別</h3>
-      <p class="small">課題は Lv を 1 つと、種別（作業・トラブルシュート・設計・試験）を 1 つ持ちます。Lv は Lv1〜Lv3 の 3 段で、スキルツリーの人材像と同じです。種別は、その課題で何をするかです。測るスキルは課題カードの先頭のタグです。前の版でリードとしていた課題（要件からの基本設計、移行設計と切替の判定、大きな障害の指揮）は Lv3 に入れています。</p>
-      <table class="t lv-def"><tr><th>Lv</th><th>人材像と任される仕事</th></tr>
-      ${NW.lvList.map(n => `<tr><td class="nw"><span class="badge lv">${esc(NW.lvName(n))}</span></td><td><b>${esc(NW.lvDef(n).persona)}</b><br><span class="small">${esc(NW.lvDef(n).jobs)}</span></td></tr>`).join('')}
-      </table>
-      ${typeTable()}
-      <p class="small">推奨の学ぶ順は <a href="#/tree">スキルツリー</a> にあります。</p>
-      <h3>計算ドリル</h3>
-      <ul><li>サブネット計算・ワイルドカード・経路集約・最長一致・ACL 評価を、ランダム出題で何度でも練習できます。設計・トラブルシュートで毎回使う計算です。</li>
-      <li>答え合わせの後に、通常の計算手順と「別解（暗算向け）」を表示します。例: /23 は /24 と比べて 24 − 23 = 1、2^1 = 2 が第3オクテットのブロックサイズ。</li></ul>
+  // 使い方。画面写真は img/guide/（tools/guide_shots.js で撮り直す）。番号の丸は写真の中の番号と対応
+  function renderGuide(anchor) {
+    const fig = (src, alt) => `<a class="g-img" href="img/guide/${src}.png" target="_blank" rel="noopener"><img src="img/guide/${src}.png" alt="${esc(alt)}" loading="lazy"></a>`;
+    const marks = items => `<ol class="g-marks">${items.map(x => `<li>${x}</li>`).join('')}</ol>`;
+    $app.innerHTML = `<div class="guide">
+      <h1>使い方</h1>
+      <p class="lead">課題を開き、機器に入って調べ、設問に答える。これを繰り返します。インストールは要らず、進み具合はこのブラウザに残ります。</p>
+      <nav class="g-toc small"><a href="#g-start">課題の進め方</a><a href="#g-cli">CLI</a><a href="#g-tools">測定・キャプチャ</a><a href="#g-ans">回答の形式</a><a href="#levels">Lv と種別</a><a href="#g-more">課題のほかに</a></nav>
+
+      <h2 id="g-start">課題の進め方</h2>
+      <p class="small">スキルツリーで課題を選び、課題ページで状況を読んで機器を調べ、設問に答えます。</p>
+      <section class="g-step">
+        ${fig('tree', 'スキルツリーの次の 1 歩と、今のスキルのノード')}
+        <div><h3>課題を選ぶ</h3>
+          ${marks(['<b>次の 1 歩</b>: 次に解く課題へのリンクです。迷ったらここを押します。', '青いノードが今のスキルです。その段のスキルを終えると次の段が開きます。'])}
+          <p class="small"><a href="#/tree">スキルツリーを開く ›</a>　全課題の一覧と絞り込みは <a href="#/roadmap">ロードマップ</a></p></div>
+      </section>
+      <section class="g-step">
+        ${fig('lab', '課題ページの状況と構成図')}
+        <div><h3>状況を読んで調べる</h3>
+          ${marks(['<b>状況</b>: 問い合わせや作業の依頼です。まずここを読みます。', '<b>構成図</b>: 物理と論理をタブで切り替えます。「拡大」で大きく開きます。'])}
+          <p class="small">右側のターミナルで機器を選び、show や設定を打ちます（<a href="#g-cli">CLI シミュレータ</a>）。</p></div>
+      </section>
+      <section class="g-step">
+        ${fig('task', '設問で 2 回間違えたときの表示')}
+        <div><h3>設問に答える</h3>
+          ${marks(['間違えると、どこが違うかが出ます。', '2 回間違えると「答えと解説を見る」が出ます。見ても完了になりますが、後日解き直してください。', '答えを見る前に、関係する教材を開けます。'])}
+          <p class="small">トラブルシュートは、直して ping や show で確かめ、指示があれば保存してから「判定」を押します。設問をすべて終えると解説が開きます。</p></div>
+      </section>
+
+      <h2 id="g-cli">CLI シミュレータ</h2>
+      <section class="g-step">
+        ${fig('cli', 'ターミナルでの入力例')}
+        <div><ul class="g-list">
+          <li>IOS と同じ打ち方です。<code>sh int status</code> のような省略形、<span class="kbd">Tab</span> 補完、<span class="kbd">↑</span><span class="kbd">↓</span> 履歴、<code>?</code> でその位置に打てる語が出ます。</li>
+          <li><code>| include</code>・<code>| section</code>・<code>| begin</code> で出力を絞れます。</li>
+          <li>設定は <code>conf t</code> → <code>interface …</code> → 設定 → <code>end</code>。正しく直すと show や ping の結果が変わります。</li>
+          <li>本番なら通信が止まる操作をすると ⚠ で警告します。</li>
+          <li>課題に用意のない show は「[シミュレータ] この課題では … の出力を用意していません」と出ます。別の確認方法を考えてください。</li></ul></div>
+      </section>
+
+      <h2 id="g-tools">測定・キャプチャ</h2>
+      <p class="small">試験用の Linux 機器やキャプチャがある課題で使えます。結果は課題の経路（帯域・RTT・QoS・MTU など）から計算するので、設定を直すと変わります。</p>
+      <div class="g-pair">
+        <figure>${fig('iperf', 'iperf3 の実行結果')}<figcaption><b>iperf3</b>: 測る相手で <code>iperf3 -s</code>、測る側で <code>iperf3 -c 宛先</code>。</figcaption></figure>
+        <figure>${fig('capture', 'パケットキャプチャの画面')}<figcaption><b>パケットキャプチャ</b>: ターミナル下の「📡 キャプチャ」から開きます。
+          ${marks(['取得場所を選んで「キャプチャ開始」', '表示フィルタで絞る', 'パケットを選ぶ', '中身が開く'])}</figcaption></figure>
+      </div>
+      <details class="g-more"><summary>オプションとフィルタの例</summary>
+        <table class="t"><tr><th>ツール</th><th>書き方</th></tr>
+        <tr><td class="nw">iperf3</td><td><code>-P 4</code> 並列、<code>-w 64K</code> ウィンドウ、<code>-u -b 90M</code> UDP、<code>-R</code> 逆方向、<code>-M 1360</code> MSS、<code>-t</code> 秒数</td></tr>
+        <tr><td class="nw">tgen</td><td><code>tgen add voice rate=4M size=200 dscp=ef</code> でストリームを作り <code>tgen run</code> で送信。<code>tgen show</code>・<code>tgen del 名前</code>・<code>tgen clear</code>。<code>tgen rfc2544</code> でフレーム長ごとのスループット試験</td></tr>
+        <tr><td class="nw">表示フィルタ</td><td><code>arp</code>、<code>dhcp</code>、<code>tcp.analysis.retransmission</code>、<code>ip.addr==10.0.0.0/24 && !arp</code>、<code>ospf.hello.hello_interval!=10</code>、<code>tcp.len>1300</code></td></tr></table>
+      </details>
+
+      <h2 id="g-ans">回答の形式</h2>
+      <p class="small">選択式・数値や語の入力のほかに、次の 3 つがあります。画像を押すと大きく開きます。</p>
+      <div class="g-trio">
+        <figure>${fig('ans-table', '表に記入する設問')}<figcaption><b>表に記入</b>: 行ごとに採点し、違う行に理由が出ます。</figcaption></figure>
+        <figure>${fig('ans-order', '手順を並べ替える設問')}<figcaption><b>並べ替え</b>: ↑↓ で手順を正しい順にします。</figcaption></figure>
+        <figure>${fig('ans-design', '設計を記述する設問')}<figcaption><b>記述</b>: 観点をキーワードで判定し、模範解答と見比べます。</figcaption></figure>
+      </div>
+
+      <h2 id="levels">Lv と種別</h2>
+      <p class="small">課題は Lv を 1 つと種別を 1 つ持ちます。学ぶ順は <a href="#/tree">スキルツリー</a> のとおりです。</p>
+      <div class="g-pair g-tables">
+        <table class="t lv-def"><tr><th>Lv</th><th>人材像</th></tr>
+        ${NW.lvList.map(n => `<tr><td class="nw"><span class="badge lv">${esc(NW.lvName(n))}</span></td><td>${esc(NW.lvDef(n).persona)}</td></tr>`).join('')}</table>
+        ${typeTable()}
+      </div>
+      <details class="g-more"><summary>各 Lv で任される仕事</summary>
+        <table class="t"><tr><th>Lv</th><th>任される仕事</th></tr>${NW.lvList.map(n => `<tr><td class="nw">${esc(NW.lvName(n))}</td><td>${esc(NW.lvDef(n).jobs)}</td></tr>`).join('')}</table></details>
+
+      <h2 id="g-more">課題のほかに</h2>
+      <ul class="g-links">
+        <li><a href="#/learn">教材</a>: スキルごとの図解。課題で 2 回間違えると案内が出ます。</li>
+        <li><a href="#/parts">部品の図解</a>: SFP、光コネクタ、ケーブル、ランプの見た目。</li>
+        <li><a href="#/drills">計算ドリル</a>: サブネット、ワイルドカード、経路集約など。毎回数値が変わり、解答に計算の手順が付きます。</li>
+        <li><a href="#/skills">スキルマップ</a>: スキルごとに、どの Lv まで終えたか。</li>
+      </ul>
+      <p class="small g-foot">進み具合はこのブラウザの localStorage に保存され、ほかの端末とは共有されません。課題ごとのリセットは課題ページの下、全部のリセットは <a href="#/roadmap">ロードマップ</a> の下にあります。</p>
       </div>`;
+    // ページ内リンク（#g-cli など）はハッシュを変えずにスクロールする
+    $app.querySelectorAll('.guide a[href^="#g-"], .guide a[href="#levels"]').forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.getAttribute('href').slice(1)).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    const t = anchor && document.getElementById(anchor);
+    if (t) t.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
   }
 
   // ---------- Drills ----------
@@ -995,7 +1049,7 @@
     else if (sm) renderSkills(sm[1]);
     else if (dm) renderDrill(dm[1]);
     else if (hsh === '/drills') renderDrills();
-    else if (hsh === '/guide') renderGuide();
+    else if (/^\/guide(#|$)/.test(hsh)) renderGuide(hsh.split('#')[1]);
     else if (hsh === '/parts') renderParts();
     else if (lm) renderLearn(lm[1], lm[2]);
     else if (hsh === '/learn') renderLearnIndex();

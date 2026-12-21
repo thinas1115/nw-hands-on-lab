@@ -1,0 +1,12 @@
+nwdsl: "0.1"
+network: {name: voice-vlan-seat-move}
+sites: [{id: osk, name: 大阪拠点}]
+devices:
+  - {id: SW-OSK-01, site: osk, role: l2switch, interfaces: [{name: Gi1/0/9}, {name: Gi1/0/5}]}
+  - {id: IP電話, site: osk, role: client, platform: Cisco 8845, interfaces: [{name: SW}, {name: PC}]}
+  - {id: 山本さんのPC, site: osk, role: client, interfaces: [{name: eth0}]}
+links:
+  - {type: lan-cable, endpoints: ["SW-OSK-01:Gi1/0/9", "IP電話:SW"], speed: 1G, media: UTP Cat6 (PoE)}
+  - {type: lan-cable, endpoints: ["IP電話:PC", "山本さんのPC:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成（席 9 番）, layers: [lan-cable], note: "PC は電話の PC ポートにつなぐ。席 5 番（Gi1/0/5）は今は空き"}

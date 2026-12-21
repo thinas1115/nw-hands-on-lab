@@ -1,0 +1,34 @@
+nwdsl: "0.1"
+network: {name: traceroute-loop-report}
+sites: [{id: osk, name: 大阪拠点}, {id: hq, name: 本社}]
+devices:
+  - {id: PC-OSK, site: osk, role: client, interfaces: [{name: eth0, ipv4: 192.168.10.25/24, segment: osk}]}
+  - id: BR-R1
+    site: osk
+    role: router
+    interfaces: [{name: Gi0/1, ipv4: 192.168.10.1/24, segment: osk}, {name: Gi0/0, ipv4: 172.16.0.1/30}]
+  - id: HQ-R1
+    site: hq
+    role: router
+    interfaces: [{name: Gi0/0, ipv4: 172.16.0.2/30}, {name: Gi0/1, ipv4: 10.0.1.1/30}]
+  - id: CORE
+    site: hq
+    role: l3switch
+    interfaces: [{name: Gi1/0/1, ipv4: 10.0.1.2/30}, {name: Vlan20, ipv4: 10.0.20.1/24, segment: s20}, {name: Vlan80, ipv4: 10.0.80.1/24, segment: s80}]
+  - {id: SV-80, site: hq, role: server, platform: 新設, interfaces: [{name: eth0, ipv4: 10.0.80.15/24, segment: s80}]}
+segments:
+  - {id: osk, site: osk, name: 大阪 LAN, ipv4: 192.168.10.0/24}
+  - {id: s20, site: hq, name: 既存サーバ, ipv4: 10.0.20.0/24}
+  - {id: s80, site: hq, name: 新設サーバ, ipv4: 10.0.80.0/24}
+clouds: [{id: wan, name: WAN, kind: wan}]
+circuits:
+  - {id: c-osk, provider: キャリア, service: 広域イーサネット, bandwidth: 100M}
+  - {id: c-hq, provider: キャリア, service: 広域イーサネット, bandwidth: 1G}
+links:
+  - {type: lan-cable, endpoints: ["PC-OSK:eth0", "BR-R1:Gi0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR-R1:Gi0/0", wan], circuit: c-osk}
+  - {type: wan-circuit, endpoints: ["HQ-R1:Gi0/0", wan], circuit: c-hq}
+  - {type: lan-cable, endpoints: ["HQ-R1:Gi0/1", "CORE:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared}
+  - {id: logical, title: 論理構成 (サブネット), layers: [logical], show_l3: all, note: "BR-R1 と HQ-R1 の間は 172.16.0.0/30（スタティックルート）"}
