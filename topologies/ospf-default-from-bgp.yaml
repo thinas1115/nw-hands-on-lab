@@ -1,0 +1,27 @@
+nwdsl: "0.1"
+network: {name: ospf-default-from-bgp}
+sites: [{id: hq, name: 本社}]
+devices:
+  - {id: PC-10, site: hq, role: client, interfaces: [{name: eth0, ipv4: 10.0.10.21/24, segment: v10}]}
+  - id: CORE1
+    site: hq
+    role: l3switch
+    interfaces: [{name: Gi1/0/1}, {name: Vlan10, ipv4: 10.0.10.1/24, segment: v10}, {name: Gi1/0/24, ipv4: 10.0.255.2/30, segment: p2p}]
+  - id: EDGE-R1
+    site: hq
+    role: router
+    platform: AS 65001
+    interfaces: [{name: Gi0/0/1, ipv4: 10.0.255.1/30, segment: p2p}, {name: Gi0/0/0, ipv4: 203.0.113.2/30}]
+segments:
+  - {id: v10, site: hq, name: 利用者, vlan: 10, ipv4: 10.0.10.0/24}
+  - {id: p2p, site: hq, name: CORE1-EDGE-R1, ipv4: 10.0.255.0/30}
+clouds: [{id: inet, name: "ISP（AS 64500）", kind: internet}]
+circuits: [{id: c1, provider: ISP, service: "インターネット（eBGP、デフォルトルートのみ受信）", bandwidth: 1G}]
+links:
+  - {type: lan-cable, endpoints: ["PC-10:eth0", "CORE1:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE1:Gi1/0/24", "EDGE-R1:Gi0/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["EDGE-R1:Gi0/0/0", inet], circuit: c1}
+  - {type: logical, endpoints: ["CORE1", "EDGE-R1"], description: "OSPF 隣接 (FULL)"}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "PC-10 と CORE1 の間のアクセススイッチは省略"}
+  - {id: logical, title: 論理構成 (サブネット / 隣接), layers: [logical], show_l3: all, note: "EDGE-R1 は ISP と eBGP（203.0.113.1）"}

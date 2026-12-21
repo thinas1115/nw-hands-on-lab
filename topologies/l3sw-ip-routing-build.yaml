@@ -1,0 +1,20 @@
+nwdsl: "0.1"
+network: {name: l3sw-ip-routing-build}
+sites: [{id: br, name: 拠点 BR21}]
+devices:
+  - {id: PC-A, site: br, role: client, interfaces: [{name: eth0, ipv4: 10.21.0.21/24, segment: v10}]}
+  - id: L3SW-21
+    site: br
+    role: l3switch
+    platform: ip routing なし
+    interfaces: [{name: Gi1/0/1}, {name: Gi1/0/2}, {name: Vlan10, ipv4: 10.21.0.1/24, segment: v10}, {name: Vlan20, ipv4: 10.21.1.1/24, segment: v20}]
+  - {id: PS-B, site: br, role: server, platform: プリントサーバ, interfaces: [{name: eth0, ipv4: 10.21.1.31/24, segment: v20}]}
+segments:
+  - {id: v10, site: br, name: BR21-USER, vlan: 10, ipv4: 10.21.0.0/24}
+  - {id: v20, site: br, name: BR21-PRINT, vlan: 20, ipv4: 10.21.1.0/24}
+links:
+  - {type: lan-cable, endpoints: ["PC-A:eth0", "L3SW-21:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["L3SW-21:Gi1/0/2", "PS-B:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], order: declared, note: "上流のルータ BR-R21 は省略"}
+  - {id: logical, title: 論理構成 (VLAN / SVI), layers: [logical], show_l3: all}

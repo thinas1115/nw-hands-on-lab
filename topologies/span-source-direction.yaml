@@ -1,0 +1,18 @@
+nwdsl: "0.1"
+network: {name: span-source-direction}
+sites: [{id: hq, name: 本社}]
+devices:
+  - {id: CORE1, site: hq, role: l3switch, interfaces: [{name: Gi1/0/5}]}
+  - id: ACC1
+    site: hq
+    role: l2switch
+    platform: "SPAN: Gi1/0/10 → Gi1/0/48"
+    interfaces: [{name: Gi1/0/49}, {name: Gi1/0/10}, {name: Gi1/0/48}]
+  - {id: SV1, site: hq, role: server, platform: 勤怠システム, interfaces: [{name: eth0, ipv4: 10.1.30.10/24}]}
+  - {id: 解析用PC, site: hq, role: client, platform: Wireshark, interfaces: [{name: eth0}]}
+links:
+  - {type: lan-cable, endpoints: ["CORE1:Gi1/0/5", "ACC1:Gi1/0/49"], speed: 10G, media: 10GBASE-SR}
+  - {type: lan-cable, endpoints: ["ACC1:Gi1/0/10", "SV1:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ACC1:Gi1/0/48", "解析用PC:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "クライアント（10.1.10.25）は CORE1 の先。Gi1/0/48 は SPAN の宛先ポート"}

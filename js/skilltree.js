@@ -146,7 +146,7 @@ NW.skilltree = {
   "ops-change": "変更管理",
   "ops-auto": "自動化",
   "ops-capture": "キャプチャ",
-  "ops-lifecycle": "機器交換",
+  "ops-lifecycle": "交換・OS 更新",
   "ops-flow": "フロー分析",
   "ops-doc": "ドキュメント",
   "ts-method": "切り分け手法",
@@ -935,7 +935,8 @@ NW.skilltree = {
       },
       {
        "skill": "design-param",
-       "stage": "埋めて作る"
+       "stage": "埋めて作る",
+       "lab": "branch-param-sheet-fill"
       },
       {
        "skill": "ops-init",
@@ -990,7 +991,8 @@ NW.skilltree = {
       },
       {
        "skill": "rt-svi",
-       "stage": "組む"
+       "stage": "組む",
+       "lab": "l3sw-ip-routing-build"
       },
       {
        "skill": "svc-dhcp",
@@ -1067,7 +1069,8 @@ NW.skilltree = {
       },
       {
        "skill": "sec-fw",
-       "stage": "ポリシーを読み書き"
+       "stage": "ポリシーを読み書き",
+       "lab": "fw-rule-below-deny"
       },
       {
        "skill": "rt-bgp-peer",
@@ -1076,7 +1079,8 @@ NW.skilltree = {
       },
       {
        "skill": "rt-redist",
-       "stage": "デフォルトを流す・フィルタ"
+       "stage": "デフォルトを流す・フィルタ",
+       "lab": "ospf-default-from-bgp"
       },
       {
        "skill": "ha-track",
@@ -1145,20 +1149,14 @@ NW.skilltree = {
        "lab": "archive-diff-rollback"
       },
       {
-       "gap": "機器の OS 更新（事前確認・切り戻し）",
-       "ref": "NW スペシャリスト 4-2",
-       "short": "OS 更新",
-       "stage": "手順と切り戻し",
-       "after": [],
-       "band": "D"
+       "skill": "ops-lifecycle",
+       "stage": "更新の手順と切り戻し",
+       "lab": "os-upgrade-boot-system"
       },
       {
-       "gap": "構成台帳・資産の管理",
-       "ref": "NW スペシャリスト 4-1",
-       "short": "構成台帳",
-       "stage": "更新",
-       "after": [],
-       "band": "D"
+       "skill": "ops-doc",
+       "stage": "台帳の更新",
+       "lab": "ledger-update-after-rma"
       }
      ]
     },
@@ -1168,17 +1166,9 @@ NW.skilltree = {
      "name": "二次切り分け",
      "nodes": [
       {
-       "gap": "SPAN / RSPAN でキャプチャを取る",
-       "ref": "ENCOR 4.5",
-       "short": "SPAN",
-       "stage": "取り方",
-       "after": [],
-       "band": "E"
-      },
-      {
        "skill": "ops-capture",
-       "stage": "読む",
-       "lab": "capture-arp-duplicate-ip"
+       "stage": "SPAN で取って読む",
+       "lab": "span-source-direction"
       },
       {
        "skill": "ts-logs",

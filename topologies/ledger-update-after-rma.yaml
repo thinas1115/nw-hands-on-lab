@@ -1,0 +1,23 @@
+nwdsl: "0.1"
+network: {name: ledger-update-after-rma}
+sites: [{id: br, name: 拠点 BR12}]
+devices:
+  - id: BR12-R1
+    site: br
+    role: router
+    platform: ISR4331
+    interfaces: [{name: Gi0/0/0}, {name: Gi0/0/1}, {name: Gi0/0/1.99, ipv4: 10.12.99.1/24, segment: v99}]
+  - id: SW-BR12-01
+    site: br
+    role: l2switch
+    platform: "C9200L-24P-4G（交換品）"
+    interfaces: [{name: Gi1/0/28}, {name: Vlan99, ipv4: 10.12.99.11/24, segment: v99}]
+segments:
+  - {id: v99, site: br, name: 管理, vlan: 99, ipv4: 10.12.99.0/24}
+clouds: [{id: wan, name: WAN, kind: wan}]
+circuits: [{id: c1, provider: キャリア, service: WAN, bandwidth: 100M}]
+links:
+  - {type: wan-circuit, endpoints: ["BR12-R1:Gi0/0/0", wan], circuit: c1}
+  - {type: lan-cable, endpoints: ["BR12-R1:Gi0/0/1", "SW-BR12-01:Gi1/0/28"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [wan-circuit, lan-cable], order: declared, note: "拠点の端末は省略"}
