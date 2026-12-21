@@ -728,6 +728,9 @@
     // 役割 × レベルの課題数
     const roleKeys = Object.keys(NW.roles), rls = [1, 2, 3];
     const cnt = (r, n) => NW.labs.filter(l => l.role === r && l.rlv === n).length;
+    const learnFig = (() => { const L = NW.learn && NW.learn['l2-vlan']; const f = L && L.secs.find(x => x.fig); return f ? f.fig : ''; })();
+    // スキルツリーの Lv ごとの課題の進み（スキルツリー画面の上の帯と同じ数え方）
+    const treeLv = (() => { if (!NW.skilltree || !NW.treeLayout) return []; const G = NW.treeLayout(NW.skilltree); return NW.skilltree.levels.map(L => { const xs = [...new Set(G.main.filter(v => v.lv === L.lv && v.n.lab).map(v => v.n.lab))]; return { lv: L.lv, persona: L.persona, d: xs.filter(id => P.labs[id]?.done).length, n: xs.length }; }); })();
     const topo = (window.NW_TOPOLOGIES || {})[demo.id];
     const cont = nx && done ? `<a class="tp-cont" href="#/lab/${nx.id}"><span class="tp-cont-l">続きから</span><b>${esc(nx.title)}</b><span class="small">${esc(NW.cellName(RK(nx)))}・${esc(NW.types[nx.type].label)}・完了 ${done} / ${total}</span><span class="tp-arrow">→</span></a>` : '';
     $app.innerHTML = `<div class="tp">
@@ -769,12 +772,12 @@
 
       <section class="tp-sec">
         <h2>課題のほかに</h2>
-        <dl class="tp-links">
-          <div><dt><a href="#/learn">教材</a></dt><dd>${skills.length} スキルそれぞれを図で説明しています。課題で 2 回間違えると、答えの前に該当する教材へ案内します。</dd></div>
-          <div><dt><a href="#/parts">部品の図解</a></dt><dd>SFP、光コネクタ、LAN ケーブル、ポートのランプの見た目と見分け方を、写真と図で示します。</dd></div>
-          <div><dt><a href="#/drills">計算ドリル</a></dt><dd>サブネット、ワイルドカード、経路集約、ACL の評価、光の損失。毎回数値が変わり、解答には計算の手順が付きます。</dd></div>
-          <div><dt><a href="#/skills">スキルマップ</a></dt><dd>${NW.skillmap.length} 分野 ${skills.length} 項目。スキルごとに役割別のどのレベルまで終えたかと、次にやる課題を出します。</dd></div>
-        </dl>
+        <div class="tp-tools">
+          <a class="tp-tool" href="#/learn"><div class="tp-thumb">${learnFig}</div><h3>教材</h3><p>${skills.length} スキルそれぞれを図で説明しています。課題で 2 回間違えると、答えの前に該当する教材へ案内します。</p></a>
+          <a class="tp-tool" href="#/parts"><div class="tp-thumb tp-photo"><img src="img/parts/sfp-front.jpg" alt="SFP モジュール" loading="lazy"></div><h3>部品の図解</h3><p>SFP、光コネクタ、LAN ケーブル、ポートのランプ。触ったことのない部品の見た目と見分け方を、写真と図で示します。</p></a>
+          <a class="tp-tool" href="#/drills"><div class="tp-thumb tp-drill"><div class="mono">10.20.37.130 /26</div><div class="small">ネットワークアドレスは？</div><div class="mono tp-drill-a">10.20.37.128</div></div><h3>計算ドリル</h3><p>サブネット、ワイルドカード、経路集約、ACL の評価、光の損失。毎回数値が変わり、解答には計算の手順が付きます。</p></a>
+          <a class="tp-tool" href="#/tree"><div class="tp-thumb tp-skill">${treeLv.map(x => `<div class="tp-sk-row"><b>Lv${x.lv}</b><span>${esc(x.persona)}</span><em>${x.d} / ${x.n}</em><i style="--p:${x.n ? x.d / x.n * 100 : 0}%"></i></div>`).join('')}</div><h3>スキルツリー</h3><p>推奨の学ぶ順を Lv1 から Lv3 まで 1 本の幹にし、段のスキルを終えると次の段が開きます。各 Lv の人材像と、任される仕事も載せています。</p></a>
+        </div>
       </section>
 
       <footer class="tp-foot small">本人の学習用に作っている静的サイトです。進み具合はこのブラウザの localStorage に保存され、ほかの端末とは共有されません。
