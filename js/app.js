@@ -904,6 +904,8 @@
     $app.innerHTML = `<h1>スキルツリー</h1>
       <p class="lead">左の太い線が推奨の道順（幹）です。幹の仕事のスキルを終えると、次の仕事が開きます。小さい丸はサブ（余力がある人向け）で、元のスキルを終えると開きます。</p>
       <ol class="st-track">${lvs.map(x => `<li class="${x.d === x.n ? 'full' : x === cur ? 'cur' : ''}"><span class="st-dot">Lv${x.L.lv}</span><span class="st-tn">${esc(x.L.persona)}</span><span class="st-bar"><i style="width:${pct(x)}%"></i></span><span class="small">${x.d === x.n ? '到達' : `${x.d} / ${x.n}`}</span></li>`).join('')}</ol>
+      <details class="st-persona"><summary>各 Lv の人材像</summary><p class="small">${esc(T.env)}</p>
+        <table class="st-ptab"><thead><tr><th>Lv</th><th>人材像</th><th>任される仕事</th><th>まだ任せないこと</th></tr></thead><tbody>${T.levels.map(L => `<tr><th>Lv${L.lv}</th><td>${esc(L.persona)}</td><td>${esc(L.jobs)}</td><td>${esc(L.out)}</td></tr>`).join('')}<tr class="beyond"><th>${esc(T.beyond.name)}</th><td>${esc(T.beyond.persona)}</td><td>${esc(T.beyond.jobs)}</td><td>${esc(T.beyond.note)}</td></tr></tbody></table></details>
       <p class="st-nextbar" id="stNext" hidden></p>
       <div class="st-legend small"><span><i class="lg done"></i>完了</span><span><i class="lg next"></i>次の 1 歩</span><span><i class="lg open"></i>進める</span><span><i class="lg locked"></i>前提がまだ</span><span><i class="lg empty"></i>空</span><span><i class="lg hidden"></i>未開放</span><label class="st-all"><input type="checkbox" id="stAll"> 先も表示</label></div>
       <div class="st-scroll" id="stScroll"></div>
