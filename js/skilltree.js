@@ -895,7 +895,8 @@ NW.skilltree = {
        "lab": "pbr-guest-isp2"
       },
       {
-       "skill": "wan-sdwan"
+       "skill": "wan-sdwan",
+       "lab": "sdwan-app-route-design"
       }
      ]
     },
@@ -905,16 +906,14 @@ NW.skilltree = {
      "why": "端末の接続制御はメインの 802.1X・MAC 認証で扱う。Port Security は 802.1X のない古い拠点などに残る程度",
      "nodes": [
       {
-       "gap": "Port Security（MAC アドレスの数・固定）",
-       "ref": "CCNA 5.7",
+       "skill": "l2-sec",
+       "stage": "Port Security",
        "short": "Port Security",
-       "after": [
-        "l2-sec"
-       ],
-       "band": "A"
+       "lab": "portsec-phone-max1"
       },
       {
-       "skill": "sec-macsec"
+       "skill": "sec-macsec",
+       "lab": "macsec-ckn-mismatch"
       }
      ]
     },
@@ -939,7 +938,8 @@ NW.skilltree = {
      "why": "メインの Lv2 で管理アクセスの絞り込み（ハードニング）を扱う。CoPP は機種の既定のポリシーで足りることが多く、調整するのはインターネットの境界や大きな網",
      "nodes": [
       {
-       "skill": "sec-copp"
+       "skill": "sec-copp",
+       "lab": "copp-ntp-class-default"
       }
      ]
     }
@@ -1477,10 +1477,12 @@ NW.skilltree = {
      "why": "再配布の設計はメインの Lv3 で扱う。EIGRP は既存網に残っていることがあり OSPF への移行で使う。マルチキャストは映像配信や一部の業務システムに限られる",
      "nodes": [
       {
-       "skill": "rt-eigrp"
+       "skill": "rt-eigrp",
+       "lab": "eigrp-passive-wan"
       },
       {
-       "skill": "rt-mcast"
+       "skill": "rt-mcast",
+       "lab": "mcast-pim-missing-hop"
       }
      ]
     },

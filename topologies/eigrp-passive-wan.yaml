@@ -1,0 +1,23 @@
+nwdsl: "0.1"
+network: {name: eigrp-passive-wan}
+sites: [{id: hq, name: 本社}, {id: br21, name: 拠点 BR21}, {id: br22, name: 拠点 BR22（新設）}]
+devices:
+  - {id: HQ-R1, site: hq, role: router, interfaces: [{name: Gi0/0/0, ipv4: 10.0.0.1/30}, {name: Gi0/0/1, ipv4: 172.16.21.1/30}, {name: Gi0/0/2, ipv4: 172.16.22.1/30}]}
+  - {id: CORE1, site: hq, role: l3switch, interfaces: [{name: Gi1/0/1, ipv4: 10.0.0.2/30}]}
+  - {id: BR21-R1, site: br21, role: router, interfaces: [{name: Gi0/0/0, ipv4: 172.16.21.2/30}]}
+  - {id: BR22-R1, site: br22, role: router, interfaces: [{name: Gi0/0/0, ipv4: 172.16.22.2/30}, {name: Gi0/0/1, ipv4: 10.22.0.1/24, segment: lan22}]}
+segments:
+  - {id: lan22, site: br22, name: 拠点 LAN, ipv4: 10.22.0.0/24}
+clouds: [{id: wan, name: WAN, kind: wan}]
+circuits:
+  - {id: c1, provider: キャリア, service: WAN, bandwidth: 100M}
+  - {id: c2, provider: キャリア, service: WAN, bandwidth: 100M}
+links:
+  - {type: lan-cable, endpoints: ["HQ-R1:Gi0/0/0", "CORE1:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["HQ-R1:Gi0/0/1", "BR21-R1:Gi0/0/0"], circuit: c1}
+  - {type: wan-circuit, endpoints: ["HQ-R1:Gi0/0/2", "BR22-R1:Gi0/0/0"], circuit: c2}
+  - {type: logical, endpoints: ["HQ-R1:Gi0/0/1", "BR21-R1:Gi0/0/0"], description: "EIGRP AS 100 隣接"}
+  - {type: logical, endpoints: ["HQ-R1:Gi0/0/0", "CORE1:Gi1/0/1"], description: "EIGRP AS 100 隣接"}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "ほかの拠点と拠点 LAN のスイッチは省略"}
+  - {id: logical, title: 論理構成 (EIGRP の隣接), layers: [logical], show_l3: all, note: "BR22-R1 と HQ-R1 の隣接ができていない。BR21-R1 と BR22-R1 はスタブ"}

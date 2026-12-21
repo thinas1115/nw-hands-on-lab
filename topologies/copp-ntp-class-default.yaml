@@ -1,0 +1,19 @@
+nwdsl: "0.1"
+network: {name: copp-ntp-class-default}
+sites: [{id: hq, name: 本社}]
+devices:
+  - id: HQ-R1
+    site: hq
+    role: router
+    platform: "control-plane に CoPP（COPP）"
+    interfaces: [{name: Gi0/0/0}, {name: Gi0/0/1}]
+  - {id: CORE1, site: hq, role: l3switch, interfaces: [{name: Gi1/0/1}, {name: Gi1/0/48}]}
+  - {id: NTP, site: hq, role: server, platform: "NTP 10.0.99.10", interfaces: [{name: eth0, ipv4: 10.0.99.10/24}]}
+clouds: [{id: inet, name: "インターネット（ISP の BGP 203.0.113.1）", kind: internet}]
+circuits: [{id: c1, provider: ISP, service: インターネット, bandwidth: 1G}]
+links:
+  - {type: wan-circuit, endpoints: ["HQ-R1:Gi0/0/0", inet], circuit: c1}
+  - {type: lan-cable, endpoints: ["HQ-R1:Gi0/0/1", "CORE1:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE1:Gi1/0/48", "NTP:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [wan-circuit, lan-cable], order: declared, note: "HQ-R1 は ISP と eBGP、CORE1 と OSPF。NTP サーバは管理セグメント 10.0.99.0/24。監視・RADIUS のサーバは省略"}

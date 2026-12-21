@@ -1,0 +1,22 @@
+nwdsl: "0.1"
+network: {name: mcast-pim-missing-hop}
+sites: [{id: hq, name: 本社}, {id: br30, name: 拠点 BR30}, {id: br31, name: 拠点 BR31}]
+devices:
+  - {id: SRC, site: hq, role: server, platform: "配信サーバ 10.0.50.10（239.1.1.1）", interfaces: [{name: eth0}]}
+  - {id: CORE1, site: hq, role: l3switch, platform: "RP 10.0.255.1", interfaces: [{name: Gi1/0/1}, {name: Gi1/0/50}]}
+  - {id: HQ-R1, site: hq, role: router, interfaces: [{name: Gi0/0/0}, {name: Gi0/0/2, ipv4: 172.16.30.1/30}, {name: Gi0/0/3, ipv4: 172.16.31.1/30}]}
+  - {id: BR30-R1, site: br30, role: router, interfaces: [{name: Gi0/0/0, ipv4: 172.16.30.2/30}]}
+  - {id: BR31-R1, site: br31, role: router, interfaces: [{name: Gi0/0/0, ipv4: 172.16.31.2/30}, {name: Gi0/0/1}]}
+  - {id: PC-31, site: br31, role: client, platform: "受信 PC（VLAN 10）", interfaces: [{name: eth0}]}
+clouds: [{id: wan, name: WAN, kind: wan}]
+circuits:
+  - {id: c1, provider: キャリア, service: WAN, bandwidth: 100M}
+  - {id: c2, provider: キャリア, service: "WAN（先月張り替え）", bandwidth: 100M}
+links:
+  - {type: lan-cable, endpoints: ["SRC:eth0", "CORE1:Gi1/0/1"], speed: 10G, media: 10GBASE-SR}
+  - {type: lan-cable, endpoints: ["CORE1:Gi1/0/50", "HQ-R1:Gi0/0/0"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["HQ-R1:Gi0/0/2", "BR30-R1:Gi0/0/0"], circuit: c1}
+  - {type: wan-circuit, endpoints: ["HQ-R1:Gi0/0/3", "BR31-R1:Gi0/0/0"], circuit: c2}
+  - {type: lan-cable, endpoints: ["BR31-R1:Gi0/0/1", "PC-31:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "BR31-R1 の LAN 側は Vlan10（10.31.10.0/24）、拠点のスイッチは省略。BR30 の受信者は省略"}

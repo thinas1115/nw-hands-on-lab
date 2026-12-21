@@ -1,0 +1,22 @@
+nwdsl: "0.1"
+network: {name: portsec-phone-max1}
+sites: [{id: hq, name: 本社 3 階}]
+devices:
+  - {id: PC-3F12, site: hq, role: client, platform: "業務 PC 6c4b.9012.3c41", interfaces: [{name: eth0}]}
+  - {id: IP-PHONE-3F12, site: hq, role: other, platform: "IP 電話 00d7.8f21.0a12", interfaces: [{name: PC}, {name: SW}]}
+  - {id: PC-3F11, site: hq, role: client, platform: 業務 PC, interfaces: [{name: eth0}]}
+  - {id: IP-PHONE-3F11, site: hq, role: other, platform: IP 電話, interfaces: [{name: PC}, {name: SW}]}
+  - id: 3F-SW1
+    site: hq
+    role: l2switch
+    platform: "データ VLAN 10・音声 VLAN 110"
+    interfaces: [{name: Gi1/0/11}, {name: Gi1/0/12}, {name: Gi1/1/1}]
+  - {id: CORE1, site: hq, role: l3switch, interfaces: [{name: Gi1/0/3}]}
+links:
+  - {type: lan-cable, endpoints: ["PC-3F12:eth0", "IP-PHONE-3F12:PC"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["IP-PHONE-3F12:SW", "3F-SW1:Gi1/0/12"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["PC-3F11:eth0", "IP-PHONE-3F11:PC"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["IP-PHONE-3F11:SW", "3F-SW1:Gi1/0/11"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["3F-SW1:Gi1/1/1", "CORE1:Gi1/0/3"], speed: 10G, media: 10GBASE-SR}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], order: declared, note: "3F-12 は今回電話を置いた席、3F-11 は以前から電話を使っている席。ほかの席は省略"}

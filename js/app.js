@@ -904,7 +904,8 @@
   }
   function treeSvg(G, S) {
     const cx = v => v.x + v.w / 2;
-    const label = v => v.n.gap ? v.n.short : (NW.skilltree.short[v.n.skill] || NW.skillIndex[v.n.skill].name);
+    // 同じスキルをサブで別の段として置くときは、ノードの short（例: L2 セキュリティ → Port Security）を名前に使う
+    const label = v => v.n.short || NW.skilltree.short[v.n.skill] || NW.skillIndex[v.n.skill].name;
     const orth = (x1, y1, x2, y2, ym) => { if (Math.abs(x1 - x2) < 1) return `M${x1},${y1} V${y2}`; const r = Math.min(6, Math.abs(x2 - x1) / 2), sx = x2 > x1 ? 1 : -1;
       return `M${x1},${y1} V${ym - r} Q${x1},${ym} ${x1 + sx * r},${ym} H${x2 - sx * r} Q${x2},${ym} ${x2},${ym + r} V${y2}`; };
     // 名前は字形を縮めない。1 行に入らないときは「・」や空白の位置で 2 行に分ける
