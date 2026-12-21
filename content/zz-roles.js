@@ -118,25 +118,21 @@
     if (!(l.skillIds || []).includes(l.skill)) l.skillIds = [l.skill].concat(l.skillIds || []);
   }
 })();
-// Lv は 1 本（Issue #125）。上の表の [役割, レベル] を、Lv と作業の種類のタグとして読む。
+// Lv は 1 本（Issue #125）。上の表の [役割, レベル] のレベルを Lv として読む。
 //   Lv: 1〜3 はスキルツリーの人材像の段（js/skilltree.js の levels）。
-//   作業の種類（l.kind）: ops=運用（障害対応を含む）/ build=構築 / design=設計
+//   課題の分類は種別（l.type: 作業・トラブルシュート・設計・試験）の 1 つだけにする。表の役割（l.role）は表示に使わない。
 (function () {
-  NW.kinds = {
-    ops: { name: '運用', desc: '監視・定型変更・障害対応。動いているネットワークを止めずに保つ' },
-    build: { name: '構築', desc: '設定の投入と変更作業。設計を設定と手順に落とす' },
-    design: { name: '設計', desc: '詳細設計と試験設計。構成・設定値・試験を決める' },
-  };
-  NW.kindOrder = ['ops', 'build', 'design'];
+  // 種別の説明と並び順（ロードマップの見出し・見方の表・トップの表で使う）
+  const TD = { ops: '手順に沿って設定・変更・交換を行い、前後の確認と記録まで行う', trouble: '症状から原因を特定し、修正・確認まで行う', design: '要件から方式・構成・設定値を決める', test: '試験項目・期待値・合否基準を決め、結果を判定する' };
+  for (const k in TD) NW.types[k].desc = TD[k];
+  NW.typeOrder = ['ops', 'trouble', 'design', 'test'];
   NW.lvList = [1, 2, 3];
   NW.lvName = n => 'Lv' + n;
   // 各 Lv の人材像（スキルツリーと同じもの）
   NW.lvDef = n => { const L = NW.skilltree.levels.find(x => x.lv === n); return { persona: L.persona, jobs: L.jobs, out: L.out }; };
-  // 種類ごとの、その Lv での目安（旧「役割 × レベル」の定義文を使う）
-  NW.kindAt = l => l.kind && NW.roles[l.kind] ? NW.roles[l.kind].levels[l.lv].can : '';
-  NW.labTag = l => `${NW.lvName(l.lv)}・${NW.kinds[l.kind].name}`;
-  for (const l of NW.labs) { if (!l.role) continue; l.lv = l.rlv; l.kind = l.role; }
-  // 旧リードのタブの節は、設計のタブ（障害対応は運用のタブ）の後ろに移す。旧 URL の /lead も同じ先へ読み替える
+  NW.labTag = l => `${NW.lvName(l.lv)}・${NW.types[l.type].label}`;
+  for (const l of NW.labs) { if (l.rlv) l.lv = l.rlv; }
+  // 旧リードのタブの節は、設計・試験のタブ（障害対応はトラブルシュートのタブ）の後ろに移す。旧 URL の /lead も同じ先へ読み替える
   NW.leadTabTo = id => id === 'ts-incident' ? 'ops' : 'design';
   for (const [id, T] of Object.entries(NW.learnTab || {})) {
     if (!T.lead) continue;
@@ -144,8 +140,8 @@
     T[k] = D ? Object.assign({}, D, { secs: (D.secs || []).concat(L.secs || []), cmds: (D.cmds || []).concat(L.cmds || []), pitfalls: (D.pitfalls || []).concat(L.pitfalls || []) }) : L;
     delete T.lead;
   }
-  // 並び順: Lv → 作業の種類（運用・構築・設計）→ 元の順
-  const ko = l => NW.kindOrder.indexOf(l.kind);
+  // 並び順: Lv → 種別 → 元の順
+  const ko = l => NW.typeOrder.indexOf(l.type);
   const orig = new Map(NW.labs.map((l, i) => [l, i]));
   NW.labs.sort((a, b) => (a.lv || 9) - (b.lv || 9) || ko(a) - ko(b) || orig.get(a) - orig.get(b));
 })();

@@ -266,12 +266,13 @@ details > summary.section-title { cursor: pointer; }
 .learn-lead{margin:10px 0 12px;background:#f8fafc}
 .learn-lead ul{margin:6px 0 0;padding-left:1.3em}
 .learn-lead li{margin:2px 0}
-.learn-tabs{display:flex;gap:4px;margin:14px 0 0;border-bottom:1px solid var(--line)}
-.learn-tabs a,.learn-tabs span{padding:8px 16px;font-size:14px;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;margin-bottom:-1px;color:var(--muted)}
+.learn-tabs{display:flex;gap:4px;margin:14px 0 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.learn-tabs a,.learn-tabs span{white-space:nowrap;padding:8px 16px;font-size:14px;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;margin-bottom:-1px;color:var(--muted)}
 .learn-tabs b{font-weight:600;margin-right:4px}
 .learn-tabs a:hover{text-decoration:none;color:var(--ink,#1e293b);background:#f8fafc}
 .learn-tabs a.on{color:#1d4ed8;background:#fff;border-color:var(--line);font-weight:600}
 .learn-tabs span.off{opacity:.45;cursor:default}
+@media(max-width:600px){.learn-tabs a,.learn-tabs span{padding:8px 10px;font-size:13px}}
 .learn-toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 14px;font-size:13px}
 .learn-sec{margin-bottom:14px;scroll-margin-top:70px}
 .learn-sec h2{margin:0 0 10px;font-size:18px;display:flex;align-items:center;gap:8px}
@@ -385,7 +386,7 @@ details > summary.section-title { cursor: pointer; }
 .role-reach{margin-top:4px}
 .sk-lv{margin-left:6px;font-size:10.5px;color:var(--muted);font-weight:400}
 .sk.done .sk-lv{color:#e6f6ea}
-/* スキル詳細: Lv × 作業の種類のマス（.lv-grid） */
+/* スキル詳細: 旧マス（.role-grid） */
 .role-grid{display:grid;grid-template-columns:120px repeat(4,minmax(0,1fr));gap:4px;margin-top:6px}
 .role-grid .rg-h{display:flex;flex-direction:column;gap:1px;padding:6px 8px;border-bottom:2px solid var(--line)}
 .role-grid .rg-h.cur{border-bottom-color:var(--accent)}
@@ -495,7 +496,7 @@ dl.lab-skills .ls-learn{margin-left:10px;font-size:12px}
 /* 狭い画面: ヘッダは 1 行目にサイト名と完了数、2 行目にナビ。項目の途中では折り返さない */
 @media (max-width:600px){.topbar{flex-wrap:wrap;gap:6px 12px;padding:8px 16px}.topbar .brand{white-space:nowrap;order:1}.progress-mini{order:2}.topbar nav{order:3;width:100%;display:flex;flex-wrap:wrap;gap:4px 14px}.topbar nav a{margin-right:0;white-space:nowrap}}
 @media (min-width:601px){.topbar nav a,.topbar .brand{white-space:nowrap}}
-/* Lv × 作業の種類（Issue #125） */
+/* Lv と種別（Issue #125） */
 .kind-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:15px;margin:14px 0 6px}.kind-h .small{font-weight:400;color:var(--muted)}
 .role-grid.lv-grid{grid-template-columns:150px repeat(3,minmax(0,1fr))}
 .role-grid .rg-span{grid-column:span 3}
