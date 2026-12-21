@@ -15,7 +15,7 @@ pre{background:#f0f3f7;padding:10px 12px;border-radius:6px;overflow:auto;line-he
 .topbar .brand{color:#fff;font-weight:700;font-size:17px}
 .topbar nav a{color:#cbd5e1;margin-right:16px}
 .topbar nav a:hover{color:#fff}
-.progress-mini{margin-left:auto;font-size:13px;color:#cbd5e1}
+.progress-mini{margin-left:auto;font-size:13px;color:#cbd5e1;white-space:nowrap}
 main{max-width:1440px;margin:0 auto;padding:20px 24px 60px}
 h1{font-size:24px;margin:8px 0 4px}
 h2{font-size:19px;margin:24px 0 8px}
