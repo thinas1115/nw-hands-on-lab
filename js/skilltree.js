@@ -104,7 +104,11 @@ NW.skilltree = {
   "ts-secinc": "C",
   "rt-eigrp": "B",
   "rt-mcast": "B",
-  "wan-sdwan": "B"
+  "wan-sdwan": "B",
+  "sec-macsec": "A",
+  "dc-vswitch": "A",
+  "dc-vxlan": "A",
+  "sec-copp": "D"
  },
  "short": {
   "base-model": "OSI モデル",
@@ -184,7 +188,11 @@ NW.skilltree = {
   "ts-secinc": "セキュリティ事案",
   "rt-eigrp": "EIGRP",
   "rt-mcast": "マルチキャスト",
-  "wan-sdwan": "SD-WAN"
+  "wan-sdwan": "SD-WAN",
+  "sec-macsec": "MACsec",
+  "dc-vswitch": "仮想スイッチ",
+  "dc-vxlan": "VXLAN",
+  "sec-copp": "CoPP"
  },
  "levels": [
   {
@@ -900,13 +908,7 @@ NW.skilltree = {
        "band": "A"
       },
       {
-       "gap": "MACsec・TrustSec",
-       "ref": "ENCOR 5.4",
-       "short": "MACsec",
-       "after": [
-        "sec-nac"
-       ],
-       "band": "A"
+       "skill": "sec-macsec"
       }
      ]
     },
@@ -922,6 +924,16 @@ NW.skilltree = {
       {
        "skill": "svc-lb",
        "lab": "lb-healthcheck-design"
+      }
+     ]
+    },
+    {
+     "name": "機器の保護",
+     "persona": "インターネットに面した機器の CPU を、大量の自分宛ての通信から守れる人",
+     "why": "メインの Lv2 で管理アクセスの絞り込み（ハードニング）を扱う。CoPP は機種の既定のポリシーで足りることが多く、調整するのはインターネットの境界や大きな網",
+     "nodes": [
+      {
+       "skill": "sec-copp"
       }
      ]
     }
@@ -1479,22 +1491,10 @@ NW.skilltree = {
        "skill": "dc-cloud"
       },
       {
-       "gap": "サーバ仮想化と仮想スイッチ",
-       "ref": "CCNA 1.2、ENCOR 2.1",
-       "short": "仮想スイッチ",
-       "after": [
-        "l2-stack"
-       ],
-       "band": "A"
+       "skill": "dc-vswitch"
       },
       {
-       "gap": "VXLAN・EVPN",
-       "ref": "ENCOR 2.3",
-       "short": "VXLAN",
-       "after": [
-        "l2-stack"
-       ],
-       "band": "A"
+       "skill": "dc-vxlan"
       }
      ]
     },
@@ -1760,12 +1760,7 @@ NW.skilltree = {
    ]
   }
  ],
- "loose": [
-  {
-   "gap": "CoPP（コントロールプレーン保護）",
-   "ref": "ENCOR 5.2"
-  }
- ],
+ "loose": [],
  "pre": {
   "l1-media": [
    "base-model"
@@ -2019,6 +2014,18 @@ NW.skilltree = {
   ],
   "wan-sdwan": [
    "sec-vpn"
+  ],
+  "sec-macsec": [
+   "sec-nac"
+  ],
+  "dc-vswitch": [
+   "l2-stack"
+  ],
+  "dc-vxlan": [
+   "l2-stack"
+  ],
+  "sec-copp": [
+   "sec-harden"
   ]
  }
 };

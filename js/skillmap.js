@@ -20,6 +20,8 @@
       { id: 'l2-discovery', name: 'CDP / LLDP', desc: '隣接機器の検出、構成図との照合、holdtime' },
       { id: 'l2-access-dev', name: '端末に合わせたアクセスポート', desc: 'PoE の給電とパワーバジェット、音声 VLAN、AP のポート' },
       { id: 'l2-stack', name: 'スタック / MC-LAG', desc: 'StackWise、vPC/MLAG による STP レス設計' },
+      { id: 'dc-vswitch', name: '仮想スイッチ', desc: 'ポートグループと VLAN のタグ（EST・VST・VGT）、物理スイッチのトランク、チーミング' },
+      { id: 'dc-vxlan', name: 'VXLAN・EVPN', desc: 'VNI と VTEP、カプセル化と MTU、EVPN の MAC/IP 経路' },
     ] },
     { id: 'ip', name: 'IP アドレッシング', skills: [
       { id: 'ip-subnet', name: 'サブネット計算 / VLSM', desc: 'ネットワーク・ブロードキャスト・ホスト数・最小サブネット' },
@@ -60,6 +62,8 @@
       { id: 'sec-saas', name: 'SaaS 向けの出口', desc: 'ローカルブレイクアウト、宛先の分類、PAC、プロキシの迂回、拠点の DNS' },
       { id: 'sec-nac', name: '802.1X / NAC', desc: 'RADIUS 連携、動的 VLAN' },
       { id: 'sec-harden', name: '機器ハードニング・AAA', desc: 'SSH、管理アクセス制限、SNMPv3、不要サービス停止' },
+      { id: 'sec-macsec', name: 'MACsec・TrustSec', desc: 'リンクの暗号化（802.1AE・MKA）、SGT と SGACL、SXP' },
+      { id: 'sec-copp', name: 'CoPP', desc: '自分宛ての通信のクラス分けとレート制限、段階的な導入、カウンタ' },
     ] },
     { id: 'svc', name: 'ネットワークサービス', skills: [
       { id: 'svc-dhcp', name: 'DHCP / リレー', desc: 'スコープ、helper-address、giaddr' },
