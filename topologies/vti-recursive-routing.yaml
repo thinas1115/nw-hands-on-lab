@@ -1,0 +1,25 @@
+nwdsl: "0.1"
+network: {name: vti-recursive-routing}
+sites: [{id: br, name: 拠点 BR12}, {id: hq, name: 本社}]
+devices:
+  - id: BR12-R1
+    site: br
+    role: router
+    interfaces: [{name: Gi0/0/1, ipv4: 10.12.0.1/24, segment: br}, {name: Gi0/0/0, ipv4: 198.51.100.12/24}]
+  - id: HQ-R1
+    site: hq
+    role: router
+    interfaces: [{name: Gi0/0/0, ipv4: 203.0.113.1/24, segment: dmz}, {name: Gi0/0/1, ipv4: 10.0.0.1/16, segment: hq}]
+segments:
+  - {id: br, site: br, name: 拠点 LAN, ipv4: 10.12.0.0/24}
+  - {id: hq, site: hq, name: 本社, ipv4: 10.0.0.0/16}
+  - {id: dmz, site: hq, name: DMZ, ipv4: 203.0.113.0/24}
+clouds: [{id: inet, name: インターネット, kind: internet}]
+circuits: [{id: c1, provider: ISP, service: インターネット, bandwidth: 1G}, {id: c2, provider: ISP, service: インターネット, bandwidth: 1G}]
+links:
+  - {type: wan-circuit, endpoints: ["BR12-R1:Gi0/0/0", inet], circuit: c1}
+  - {type: wan-circuit, endpoints: ["HQ-R1:Gi0/0/0", inet], circuit: c2}
+  - {type: logical, endpoints: ["BR12-R1", "HQ-R1"], via: inet, description: "Tunnel1 (IPsec VTI) 172.31.12.0/30・隣接 (FULL ⇄ DOWN)"}
+views:
+  - {id: physical, title: 物理構成, layers: [wan-circuit], note: "LAN 側と DMZ の機器は省略。HQ-R1 の外側のアドレスは DMZ と同じ 203.0.113.0/24"}
+  - {id: logical, title: 論理構成 (サブネット / VPN), layers: [logical], show_l3: all}

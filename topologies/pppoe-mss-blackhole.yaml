@@ -1,0 +1,22 @@
+nwdsl: "0.1"
+network: {name: pppoe-mss-blackhole}
+sites: [{id: br, name: 拠点 BR17}, {id: ext, name: 取引先}]
+devices:
+  - {id: PC-17, site: br, role: client, interfaces: [{name: eth0, ipv4: 10.17.0.21/24, segment: lan}]}
+  - id: BR-R17
+    site: br
+    role: router
+    interfaces: [{name: Gi0/0/1, ipv4: 10.17.0.1/24, segment: lan}, {name: Gi0/0/0}]
+  - {id: ポータル, site: ext, role: server, interfaces: [{name: eth0, ipv4: 203.0.113.80/24}]}
+segments:
+  - {id: lan, site: br, name: 拠点 LAN, ipv4: 10.17.0.0/24}
+clouds: [{id: inet, name: インターネット, kind: internet}]
+circuits:
+  - {id: c1, provider: フレッツ光 + ISP, service: "PPPoE（MTU 1454）", bandwidth: 1G}
+  - {id: c2, provider: ISP, service: インターネット, bandwidth: 1G}
+links:
+  - {type: lan-cable, endpoints: ["PC-17:eth0", "BR-R17:Gi0/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR-R17:Gi0/0/0", inet], circuit: c1}
+  - {type: wan-circuit, endpoints: ["ポータル:eth0", inet], circuit: c2}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "キャプチャは PC-17 の NIC。取引先の FW などは省略"}

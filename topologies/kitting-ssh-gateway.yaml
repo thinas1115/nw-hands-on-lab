@@ -1,0 +1,33 @@
+nwdsl: "0.1"
+network: {name: kitting-ssh-gateway}
+sites: [{id: hq, name: 本社}, {id: br, name: 拠点 BR14}]
+devices:
+  - {id: 作業PC, site: hq, role: client, interfaces: [{name: eth0, ipv4: 10.9.0.20/24, segment: ops}]}
+  - id: HQ-R1
+    site: hq
+    role: router
+    interfaces: [{name: Gi0/0/1, ipv4: 10.9.0.1/24, segment: ops}, {name: Gi0/0/0, ipv4: 172.16.14.1/30}]
+  - id: BR-R14
+    site: br
+    role: router
+    interfaces: [{name: Gi0/0/0, ipv4: 172.16.14.2/30}, {name: Gi0/0/1}, {name: Gi0/0/1.99, ipv4: 192.0.2.1/24, segment: mgmt}]
+  - id: SW-BR14-01
+    site: br
+    role: l2switch
+    platform: "設置前（キッティング中）"
+    interfaces: [{name: Gi1/0/48}, {name: Vlan99, ipv4: 192.0.2.114/24, segment: mgmt}]
+segments:
+  - {id: ops, site: hq, name: 本社 運用端末, ipv4: 10.9.0.0/24}
+  - {id: mgmt, site: br, name: 管理 VLAN 99, ipv4: 192.0.2.0/24}
+clouds: [{id: wan, name: WAN, kind: wan}]
+circuits:
+  - {id: c-hq, provider: キャリア, service: WAN, bandwidth: 1G}
+  - {id: c-br, provider: キャリア, service: WAN, bandwidth: 100M}
+links:
+  - {type: lan-cable, endpoints: ["作業PC:eth0", "HQ-R1:Gi0/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["HQ-R1:Gi0/0/0", wan], circuit: c-hq}
+  - {type: wan-circuit, endpoints: ["BR-R14:Gi0/0/0", wan], circuit: c-br}
+  - {type: lan-cable, endpoints: ["BR-R14:Gi0/0/1", "SW-BR14-01:Gi1/0/48"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [wan-circuit, lan-cable], order: declared, note: "本社の作業 PC と HQ-R1 の間のスイッチは省略"}
+  - {id: logical, title: 論理構成 (サブネット), layers: [logical], show_l3: all, note: "SW-BR14-01 は ip routing なしの L2 スイッチ。管理 IP は Vlan99"}

@@ -8,6 +8,7 @@
     [/^(port-channel|port|po)(\d)/, 'po$2'],
     [/^(loopback|loop|lo)(\d)/, 'lo$2'],
     [/^(tunnel|tu)(\d)/, 'tu$2'],
+    [/^(dialer|dial|dia|di)(\d)/, 'dialer$2'],
     [/^(serial|se|s)(\d)/, 'se$2'],
     [/^(vlan|vl)(\d)/, 'vlan$2'],
   ];
@@ -104,7 +105,7 @@
   };
   const CONFIG_WORDS = ('aaa access-list alias archive arp banner boot bridge call-home cdp channel-group channel-protocol class class-map clock crypto ' +
     'default default-information default-metric description distance dot1x duplex enable encapsulation errdisable event file flow hostname interface ' +
-    'ip ipv6 key lacp license line lldp logging login mac mac-address-table macro match mls monitor mpls mtu network no ntp object object-group ' +
+    'ip ipv6 key lacp dialer ppp pppoe pppoe-client license line lldp logging login mac mac-address-table macro match mls monitor mpls mtu network no ntp object object-group ' +
     'parameter-map police policy-map port-channel power priority privilege qos radius radius-server redistribute redundancy rmon route-map router ' +
     'router-id sdm service service-policy set shutdown snmp snmp-server spanning-tree speed standby storm-control switch switchport system tacacs ' +
     'tacacs-server track transport tunnel udld username vlan vrf vrrp vtp zone zone-pair auto-cost area passive-interface neighbor bgp ' +
