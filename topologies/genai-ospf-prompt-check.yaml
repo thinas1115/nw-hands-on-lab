@@ -1,0 +1,14 @@
+nwdsl: "0.1"
+network: {name: genai-ospf-prompt-check}
+sites: [{id: hq, name: 本社}, {id: br12, name: 拠点 BR12}]
+devices:
+  - {id: HQ-R1, site: hq, role: router, interfaces: [{name: Gi0/0/3, ipv4: 172.16.12.1/30}]}
+  - {id: BR12-R1, site: br12, role: router, interfaces: [{name: Gi0/0/0, ipv4: 172.16.12.2/30}]}
+clouds: [{id: wan, name: WAN, kind: wan}]
+circuits: [{id: c1, provider: キャリア, service: WAN, bandwidth: 100M}]
+links:
+  - {type: wan-circuit, endpoints: ["HQ-R1:Gi0/0/3", "BR12-R1:Gi0/0/0"], circuit: c1}
+  - {type: logical, endpoints: ["HQ-R1:Gi0/0/3", "BR12-R1:Gi0/0/0"], description: "隣接が上がらない"}
+views:
+  - {id: physical, title: 物理構成, layers: [wan-circuit], order: declared, note: "ほかの拠点と LAN は省略"}
+  - {id: logical, title: 論理構成 (OSPF), layers: [logical], show_l3: all, note: "エリア 0。原因は課題の中で確かめる"}

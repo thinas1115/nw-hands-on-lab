@@ -54,6 +54,12 @@
     'sdwan-app-route-design': ['design', 2, 'wan-sdwan'],
     'eigrp-passive-wan': ['ops', 3, 'rt-eigrp'],
     'mcast-pim-missing-hop': ['ops', 3, 'rt-mcast'],
+    'vswitch-vlan30-trunk': ['ops', 3, 'dc-vswitch'],
+    'vxlan-underlay-mtu': ['ops', 3, 'dc-vxlan'],
+    'cloud-dx-vpn-design': ['design', 3, 'dc-cloud'],
+    'restconf-https-missing': ['ops', 3, 'ops-api'],
+    'eem-applet-review': ['ops', 3, 'ops-eem'],
+    'genai-ospf-prompt-check': ['ops', 3, 'ops-genai'],
     // 運用 2: 複数機器にまたがる障害を show とログで切り分け、原因の機器と設定を特定
     'acl-guest-dns': ['ops', 2, 'sec-acl'],
     'archive-diff-rollback': ['ops', 2, 'ops-config'],

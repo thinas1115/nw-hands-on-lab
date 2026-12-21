@@ -1,0 +1,16 @@
+nwdsl: "0.1"
+network: {name: cloud-dx-vpn-design}
+sites: [{id: hq, name: 本社（AS 65001）}]
+devices:
+  - {id: CORE1, site: hq, role: l3switch, platform: "社内 10.1.0.0/16", interfaces: [{name: Gi1/0/1}]}
+  - {id: HQ-R1, site: hq, role: router, interfaces: [{name: Gi0/0/0}, {name: Gi0/0/1}, {name: Gi0/0/2}]}
+clouds: [{id: dx, name: "Direct Connect（主）", kind: wan}, {id: inet, name: "インターネット（サイト間 VPN、副）", kind: internet}]
+circuits:
+  - {id: c1, provider: AWS, service: Direct Connect, bandwidth: 1G}
+  - {id: c2, provider: ISP, service: インターネット, bandwidth: 1G}
+links:
+  - {type: lan-cable, endpoints: ["CORE1:Gi1/0/1", "HQ-R1:Gi0/0/0"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["HQ-R1:Gi0/0/1", dx], circuit: c1}
+  - {type: wan-circuit, endpoints: ["HQ-R1:Gi0/0/2", inet], circuit: c2}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "どちらの回線の先も AWS の仮想ゲートウェイ（AS 64512、VPC 10.100.0.0/16）。BGP のネイバーは Direct Connect が 169.254.10.1、VPN が 169.254.20.1（トンネル 1）。拠点は省略"}

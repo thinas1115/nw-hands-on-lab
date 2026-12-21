@@ -1,0 +1,13 @@
+nwdsl: "0.1"
+network: {name: vswitch-vlan30-trunk}
+sites: [{id: hq, name: 本社 サーバ室}]
+devices:
+  - {id: ESX01, site: hq, role: server, platform: "仮想化ホスト（vSwitch0）", interfaces: [{name: vmnic0}, {name: vmnic1}]}
+  - {id: SRV-SW1, site: hq, role: l2switch, interfaces: [{name: Gi1/0/1}, {name: Gi1/0/2}, {name: Gi1/0/48}]}
+  - {id: CORE1, site: hq, role: l3switch, platform: "SVI 30: 10.30.0.1", interfaces: [{name: Gi1/0/10}]}
+links:
+  - {type: lan-cable, endpoints: ["ESX01:vmnic0", "SRV-SW1:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["ESX01:vmnic1", "SRV-SW1:Gi1/0/2"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SRV-SW1:Gi1/0/48", "CORE1:Gi1/0/10"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], order: declared, note: "ESX01 の中に VM（APP-VM3 はポートグループ VM-VLAN30）。vmnic0・vmnic1 とも有効（発信元の仮想ポートに基づいたルート）。CORE1 側のポート番号は省略"}
