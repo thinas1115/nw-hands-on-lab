@@ -2,7 +2,7 @@
 // 図の組や節の memo: '<スキルID>:<番号>' は、メモのどの項目の図かを示す（tools/memo_figs.js で突き合わせる）
 // 1 枚の図が 2 項目を別々のコマで描いているときは memo: 'id:2,id:3' と並べる
 (function () {
-  const { svg, t, box, wire, arrow, side, dev, term, termH, table, panels, flowV, ng, ok, seq, num, zone, pkt, C } = NW.K;
+  const { svg, t, box, wire, arrow, side, dev, term, termH, termAt, termNums, table, panels, flowV, ng, ok, seq, num, zone, pkt, C } = NW.K;
   const L = id => NW.learn[id];
   const append = NW.addPartsAfter, after = NW.addSecAfter;
   const lbl = (x, y, s, o = {}) => t(x, y, s, Object.assign({ size: 11, fill: C.sub }, o));
@@ -12,10 +12,10 @@
     if (!s) { console.warn('節が見つかりません:', id, tab, h); return; }
     if (s.fig) s.memo = m; else if (s.parts && s.parts[idx]) s.parts[idx].memo = m; else console.warn('図のない節です:', id, tab, h);
   };
-  // 出力の行の右に番号を付け、下に番号ごとの説明を並べる
+  // 出力の行に番号を付け、下に番号ごとの説明を並べる。marks は NW.K.termNums の形（[[[行, 開始列, 終了列], ...], 番号]）
   const readOut = (lines, marks, notes, o = {}) => {
     const w = o.w || 590; let s = term(20, 10, w, lines, { size: 11 });
-    marks.forEach(([row, n]) => { s += num(w + 46, 10 + 16 + row * 17, n); });
+    s += termNums(termAt(20, 10, 11), lines, marks.map(([sp, n]) => [sp, n, (notes[n - 1] || [])[1] === 'a' ? 'a' : 'b']), { x: w + 30 });
     const y0 = 10 + termH(lines.length) + 30;
     notes.forEach(([l, c], i) => { s += num(32, y0 + i * 26, i + 1) + t(52, y0 + 4 + i * 26, l, { size: 12, fill: c === 'r' ? C.red : c === 'a' ? C.amber : C.ink }); });
     return { s, h: y0 + notes.length * 26 + 4 };
@@ -68,7 +68,7 @@
 
   const showVlan = (() => {
     const r = readOut(['#SW1# show vlan brief', 'VLAN Name        Status    Ports', '10   OFFICE      active    Gi1/0/1, Gi1/0/2, Gi1/0/3, Gi1/0/4', '20   VOICE       active    Gi1/0/1, Gi1/0/2, Gi1/0/3, Gi1/0/4', '999  UNUSED      active    Gi1/0/41, Gi1/0/42, Gi1/0/43', '', '#SW1# show interfaces Gi1/0/5 switchport', 'Administrative Mode: static access', 'Operational Mode: static access', 'Access Mode VLAN: 10 (OFFICE)', 'Voice VLAN: 20 (VOICE)'],
-      [[2, 1], [8, 2], [9, 3], [10, 4]],
+      [[[[2, 27], [3, 27], [4, 27]], 1], [[[8]], 2], [[[9]], 3], [[[10]], 4]],
       [['VLAN ごとの所属ポート。トランクのポートはここに出ない（show interfaces trunk で見る）'], ['Operational Mode: 実際に動いているモード。static access ならアクセスポート'], ['Access Mode VLAN: タグなしのフレームを入れる VLAN（PC）'], ['Voice VLAN: タグ付きで受ける電話の VLAN']]);
     return svg(720, r.h, r.s, 'VLAN の所属を出力で確かめる');
   })();
@@ -137,7 +137,7 @@
 
   const showTrunk = (() => {
     const r = readOut(['#SW1# show interfaces trunk', 'Port      Mode   Encapsulation  Status    Native vlan', 'Gi1/1/1   on     802.1q         trunking  999', '', 'Port      Vlans allowed on trunk', 'Gi1/1/1   10,20,99', '', 'Port      Vlans allowed and active in management domain', 'Gi1/1/1   10,20,99', '', 'Port      Vlans in spanning tree forwarding state and not pruned', 'Gi1/1/1   10,20,99'],
-      [[2, 1], [5, 2], [8, 3], [11, 4]],
+      [[[[2, 32, 40], [2, 42, 45]], 1], [[[5, 10, 18]], 2], [[[8, 10, 18]], 3], [[[11, 10, 18]], 4]],
       [['Status trunking: トランクとして動いている。Native vlan: タグなしで送る VLAN（両端で同じか）'], ['許可 VLAN: 設定した値。新しい VLAN はここに追加が要る'], ['許可されていて、このスイッチに VLAN が作られているもの'], ['STP で転送中のもの。ここにない VLAN はこのトランクを通らない', 'a']]);
     return svg(720, r.h, r.s, 'show interfaces trunk の 4 つの表');
   })();
@@ -256,7 +256,7 @@
 
   const showStp = (() => {
     const r = readOut(['#SW1# show spanning-tree vlan 10', '  Root ID    Priority    24586', '             Address     00aa.0000.0001', '             Cost        4', '             Port        25 (GigabitEthernet1/1/1)', '  Bridge ID  Priority    32778  (priority 32768 sys-id-ext 10)', '             Address     0011.2233.0001', 'Interface        Role Sts Cost   Prio.Nbr Type', 'Gi1/0/1          Desg FWD 4      128.1    P2p Edge', 'Gi1/1/1          Root FWD 4      128.25   P2p', 'Gi1/1/2          Altn BLK 4      128.26   P2p'],
-      [[2, 1], [4, 2], [6, 3], [9, 4], [10, 5]],
+      [[[[1, 13], [2, 13]], 1], [[[3, 13], [4, 13]], 2], [[[5, 13, 30], [6, 13]], 3], [[[9, 17, 25]], 4], [[[10, 17, 25]], 5]],
       [['Root ID: ルートブリッジの priority と MAC（CORE1 か）'], ['Cost・Port: ルートまでのコストと、ルートへ向かうポート'], ['Bridge ID: 自分の priority と MAC'], ['Root FWD: ルートポート、転送中'], ['Altn BLK: 代替ポート、ブロック中（ルートポートの予備）', 'a']]);
     return svg(720, r.h, r.s, 'show spanning-tree の読み方');
   })();
@@ -369,7 +369,7 @@
 
   const errdis = (() => {
     const r = readOut(['#ACC1# show interfaces status err-disabled', 'Port       Name   Status        Reason', '!Gi1/0/12          err-disabled  psecure-violation', '', '#ACC1# show port-security interface Gi1/0/12', 'Port Status              : Secure-shutdown', 'Violation Mode           : Shutdown', 'Maximum MAC Addresses    : 2', 'Last Source Address:Vlan : cccc.cccc.0003:10', 'Security Violation Count : 1'],
-      [[2, 1], [7, 2], [8, 3]],
+      [[[[2, 32, 49]], 1], [[[7]], 2], [[[8]], 3]],
       [['Reason: 止まった理由（psecure-violation・bpduguard・dhcp-rate-limit など）'], ['許可した数'], ['違反した MAC（3 台目）。この機器を外してから戻す', 'a']]);
     let s = r.s;
     const y = r.h + 10;

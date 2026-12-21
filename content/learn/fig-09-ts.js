@@ -1,7 +1,7 @@
 // 切り分けの図: docs/research/ts/*.md の「図にする動作」を 1 項目 1 枚で図にする
 // 図の組や節の memo: '<スキルID>:<番号>' は、メモのどの項目の図かを示す（tools/memo_figs.js で突き合わせる）
 (function () {
-  const { svg, t, box, wire, arrow, side, dev, term, termH, table, panels, flowV, ng, ok, seq, bar, num, C } = NW.K;
+  const { svg, t, box, wire, arrow, side, dev, term, termH, termAt, termNums, table, panels, flowV, ng, ok, seq, bar, num, C } = NW.K;
   const L = id => NW.learn[id];
   const tag = NW.memoTag, append = NW.addPartsAfter, after = NW.addSecAfter;
   const lbl = (x, y, s, o = {}) => t(x, y, s, Object.assign({ size: 11, fill: C.sub }, o));
@@ -122,7 +122,10 @@
 
   const useLogs = (() => {
     let s = '';
-    s += term(20, 10, 680, ['10:12:03.118 CORE1 %PARSER-5-CFGLOG_LOGGEDCMD: User:ope1 logged command:interface Gi1/0/1', '10:12:05.402 CORE1 %PARSER-5-CFGLOG_LOGGEDCMD: User:ope1 logged command:ip ospf hello-interval 5', '!10:12:41.990 BR1   %OSPF-5-ADJCHG: Process 1, Nbr 10.0.0.1 on Gi0/0 from FULL to DOWN,', '!                   Neighbor Down: Dead timer expired', '10:20        利用者からの連絡「BR1 の通信が断続的に切れる」'], { size: 10.5 });
+    const lgL = ['10:12:03.118 CORE1 %PARSER-5-CFGLOG_LOGGEDCMD: User:ope1 logged command:interface Gi1/0/1', '10:12:05.402 CORE1 %PARSER-5-CFGLOG_LOGGEDCMD: User:ope1 logged command:ip ospf hello-interval 5', '!10:12:41.990 BR1   %OSPF-5-ADJCHG: Process 1, Nbr 10.0.0.1 on Gi0/0 from FULL to DOWN,', '!                   Neighbor Down: Dead timer expired', '10:20        利用者からの連絡「BR1 の通信が断続的に切れる」'];
+    s += term(20, 10, 680, lgL, { size: 10.5 });
+    // ログの該当箇所に下線を引き、行の高さで右の番号へ（NW.K.termNums）。③ は操作なのでログの行はない
+    s += termNums(termAt(20, 10, 10.5), lgL, [[[[0, 64], [1, 64]], 1, 'k'], [[[2, 19], [3, 34]], 2, 'r']], { x: 660 });
     s += num(30, 120, 1, 'k') + t(48, 124, 'CORE1 で ope1 が Gi1/0/1 の Hello 間隔を 5 秒に変えた（Dead は 20 秒になる）', { size: 11.5 });
     s += num(30, 150, 2, 'r') + t(48, 154, '36 秒後、BR1（Hello 10 秒・Dead 40 秒のまま）で Dead タイマが切れてネイバーが切断', { size: 11.5 });
     s += num(30, 180, 3, 'g') + t(48, 184, 'CORE1 の変更を戻す（no ip ospf hello-interval）とネイバーが FULL に戻る', { size: 11.5 });
