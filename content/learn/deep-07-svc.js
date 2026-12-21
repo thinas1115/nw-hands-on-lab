@@ -52,15 +52,31 @@
   ], { rh: 40, size: 12, boldCol: 0 }), '5GHz のチャネルの数と幅');
 
   // ---------------------------------------------------------------- svc-qos
-  const dscp = svg(720, 300, table(20, 6, [170, 90, 200, 220], [
+  const dscp = svg(720, 320, table(20, 6, [170, 90, 200, 220], [
     ['DSCP の名前', '値', 'よく使う通信', 'キュー'],
     ['EF', '46', '音声', '優先キュー（量に上限）'],
     ['AF41', '34', 'ビデオ会議', '帯域を保証するキュー'],
-    ['CS3', '24', '呼制御（SIP など）', '帯域を保証するキュー'],
+    ['CS5', '40', '呼制御（SIP など）', '帯域を保証するキュー'],
     ['AF21', '18', '業務アプリ', '帯域を保証するキュー'],
     ['0（BE）', '0', 'その他すべて', '残りの帯域'],
     ['CS1', '8', 'バックアップ・更新', '空いているときだけ'],
-  ], { rh: 32, size: 12, boldCol: 0 }) + note(20, 238, 680, ['優先キューは常に先に出ますが、上限を超えた分は廃棄します（ほかのキューが送信できなくなるのを防ぐため）。', '!音声以外を EF にすると、優先キューの上限を超え、音声のパケットまで廃棄されます。']), 'よく使う DSCP の値');
+  ], { rh: 32, size: 12, boldCol: 0 }) + note(20, 238, 680, ['値と通信の対応は RFC 4594 の Figure 3 による。キューの割り当ては設定の例です。', '優先キューは常に先に出ますが、上限を超えた分は廃棄します（ほかのキューが送信できなくなるのを防ぐため）。', '!音声以外を EF にすると、優先キューの上限を超え、音声のパケットまで廃棄されます。']), 'よく使う DSCP の値');
+
+  // トンネルがあるときの QoS の付け所（出典: Cisco 10106・QoS for VPNs・V3PN SRND）
+  const tunQos = NW.K.cmpFig('トンネルがあるとき、QoS のポリシーをどこに付けるか（Cisco IOS）', [190, 220, 270], [
+    ['ポリシーを付ける IF', '分類に使えるヘッダ', '使う場面'],
+    ['トンネル IF（GRE など）', 'カプセル化する前の元のヘッダ', 'トンネル（拠点）ごとに帯域を分けるとき。キューイングは親ポリシーのシェーピングの下に入れる'],
+    ['物理 IF（qos pre-classify なし）', 'カプセル化した後の外側のヘッダ', '物理 IF を通る全トンネルの合計をシェーピング・ポリシングするとき'],
+    ['物理 IF（トンネル IF に qos pre-classify）', '元のヘッダ', '物理 IF でまとめてかけつつ、元の宛先・ポートでクラスを分けたいとき'],
+  ], ['外側のヘッダには元のパケットの IP precedence がコピーされるので、DSCP で分類するだけなら qos pre-classify は要りません。', 'トンネル IF にシェーピングなしでキューイングのポリシーを付けると、ルータはエラーを出します。']);
+
+  const ipsecQos = (() => {
+    let s = '';
+    s += t(20, 22, 'crypto map の IPsec（ESP トンネルモード）で、物理 IF から出るパケット', { size: 12, bold: true });
+    s += pkt(20, 36, [['新しい IP', 120, 'b', 'ToS をコピー'], ['ESP', 60, 'k'], ['元の IP', 120, 'k', '暗号化'], ['TCP / UDP', 120, 'k', '暗号化'], ['データ', 130, 'k', '暗号化'], ['ESP 末尾・認証', 130, 'k']]);
+    s += note(20, 104, 680, ['物理 IF のポリシーから見えるのは、新しい IP ヘッダと ESP だけです。', '元のパケットの ToS は新しい IP ヘッダにコピーされるので、DSCP での分類はそのまま効きます。', '元の宛先・ポートで分類するときは、crypto map に qos pre-classify を入れます。', 'GRE over IPsec では、トンネル IF と crypto map の両方に qos pre-classify を入れます。']);
+    return svg(720, 196, s, 'トンネル IF がない IPsec の QoS');
+  })();
 
   // ポリシングとシェーピング
   const shape = (() => {
@@ -86,7 +102,7 @@
       if (i === 0) s += t(x + 166, P.ys[i] + 46, '赤の点線 = 廃棄された分（TCP は再送で遅くなる）', { size: 11, fill: C.red, anchor: 'middle' });
       else s += t(x + 166, P.ys[i] + 46, '超えた分は後ろにずれて送られる（遅延が増える）', { size: 11, fill: C.green, anchor: 'middle' });
     });
-    s += note(20, 274, 680, ['回線事業者は契約の帯域でポリシングしていることが多いです。手前のルータでシェーピングして', '契約の帯域に収めておくと、事業者側で廃棄される前に自分のキューで優先度を効かせられます。']);
+    s += note(20, 274, 680, ['ポリシングは入力と出力のどちらにも付けられます（機種による）。シェーピングは出力のキューで', '待たせる仕組みなので、出力にだけ付けます（Cisco「Comparing Traffic Policing and Traffic Shaping」）。']);
     return svg(720, 332, s, 'ポリシングとシェーピング');
   })();
 
@@ -114,7 +130,11 @@
     },
     'svc-qos': {
       'キューイング': [{ h: 'よく使う DSCP の値', fig: dscp, body: `<p>DSCP の値と用途の対応は、RFC 4594 の推奨をもとに社内で決めます。決めた表を全拠点・全機器で共通にしないと、途中で優先度が変わってしまいます。</p>` }],
-      'QoS が効く場所': [{ h: 'ポリシングとシェーピング', fig: shape, body: `<p>どちらも帯域の上限を守るための仕組みですが、超えた分の扱いが違います。ポリシングは廃棄し、シェーピングはキューにためて後で送ります。</p>` }],
+      'QoS が効く場所': [
+        { h: 'ポリシングとシェーピング', fig: shape, body: `<p>どちらも帯域の上限を守るための仕組みですが、超えた分の扱いが違います。ポリシングは廃棄し、シェーピングはキューにためて後で送ります。</p>` },
+        { h: 'トンネルがあるときは、トンネル IF と WAN の IF のどちらに付けるか', fig: tunQos, body: `<p>混むのは実際に送り出す物理 IF ですが、トンネル IF に付けたポリシーは暗号化・カプセル化の前の元のヘッダで分類でき、物理 IF に付けたポリシーはカプセル化した後の外側のヘッダで分類します。</p><p>拠点ごとに帯域を分けるならトンネル IF、物理 IF を通る全トンネルの合計を抑えるなら物理 IF に付けます。物理 IF に付けて元のヘッダで分類したいときは、トンネル IF に <code>qos pre-classify</code> を入れます。</p><p><code>show policy-map interface Tunnel0</code> と <code>show policy-map interface Gi0/1 output</code> で、どちらのポリシーのクラスに一致しているかを見ます。</p><p class="learn-src">出典: <a href="https://www.cisco.com/c/en/us/support/docs/quality-of-service-qos/qos-policing/10106-qos-tunnel.html" target="_blank" rel="noopener">Cisco「Quality of Service Options on GRE Tunnel Interfaces」</a></p>` },
+        { h: 'トンネル IF がない IPsec（crypto map）のとき', fig: ipsecQos, body: `<p>crypto map の IPsec には、ポリシーを付ける論理 IF がありません。ポリシーは crypto map を付けた物理 IF に付けます。</p><p>DSCP で分類するだけならそのまま効きます。宛先・ポート・プロトコルで分類するクラスがあるときは、crypto map の設定モードで <code>qos pre-classify</code> を入れます。</p><p><code>show policy-map interface Gi0/1 output</code> で、ポートで分けたクラスにパケットが一致しているかを見ます。</p><p class="learn-src">出典: <a href="https://www3-realm.cisco.com/en/US/docs/ios/12_2/qos/configuration/guide/qcfvpn.html" target="_blank" rel="noopener">Cisco IOS QoS Solutions Configuration Guide 12.2「Configuring QoS for Virtual Private Networks」</a>、<a href="https://www3-realm.cisco.com/en/US/docs/solutions/Enterprise/WAN_and_MAN/V3PN_SRND/v3p_impl.html" target="_blank" rel="noopener">Cisco「Voice and Video Enabled IPSec VPN (V3PN) SRND」</a></p>` },
+      ],
     },
     'svc-lb': {
       'セッション維持': [{ h: 'セッション維持の方式', fig: persist, body: `<p>同じ利用者の通信を同じサーバに送り続けることを、セッション維持（パーシステンス）と呼びます。何をキーにするかで、偏りやすさと必要な設定が変わります。</p>` }],

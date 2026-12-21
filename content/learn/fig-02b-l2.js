@@ -165,7 +165,7 @@
     need: 'スイッチ間のリンクに VLAN 10 と 20 のフレームが混ざると、受けた側はどの VLAN のフレームか区別できません。',
     what: '送る側のスイッチがトランクへ送るときに 802.1Q タグ（VLAN 番号）を挿入し、受けた側がタグの番号で VLAN を判断します。アクセスポートへ送るときにタグを外します。',
     result: '1 本のリンクで複数の VLAN を運べます。端末はタグを扱わないので、端末の設定は VLAN を意識しません。',
-    check: 'トランクのポートでキャプチャ（SPAN）を取ると、Wireshark で 802.1Q Virtual LAN の行と ID が見えます。',
+    check: 'トランク上のフレームをタグ付きのまま記録できると、Wireshark の詳細に 802.1Q Virtual LAN の行と ID が出ます（この節の最後の図）。',
   } }]);
   after('l2-trunk', 'ネイティブ VLAN', { h: 'show interfaces trunk の読み方', fig: showTrunk, memo: 'l2-trunk:7', body: {
     need: '新しい VLAN の端末だけが別のスイッチと通信できないとき、途中のトランクで止まっていないかを確かめます。',

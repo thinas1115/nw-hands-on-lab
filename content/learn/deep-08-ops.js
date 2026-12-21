@@ -101,7 +101,7 @@
     let s = '';
     const y = 120, X = yr => 160 + yr * 100;
     s += `<line x1="40" y1="${y}" x2="${X(5) + 20}" y2="${y}" stroke="${C.gray}" stroke-width="2"/>`;
-    const ms = [[X(-0.5), '販売終了の告知', 'EoL Announcement', 'k', -1], [X(0), '販売終了', 'End of Sale（告知の約 6 か月後）', 'b', 1], [X(1), 'SW 保守の終了', 'End of SW Maintenance', 'a', -1], [X(3), '脆弱性修正の終了', 'End of Vulnerability Support', 'a', 1], [X(5), 'サポート終了', 'Last Date of Support', 'r', -1]];
+    const ms = [[X(-1), 'EoL の告知', '2019-10-31', 'k', -1], [X(0), '販売終了（End of Sale）', '2020-10-30', 'b', 1], [X(1), 'SW 保守の終了', '2021-10-30', 'a', -1], [X(5), '脆弱性修正の終了・サポート終了', '2025-10-31', 'r', 1]];
     ms.forEach(([x, a, b, c, d]) => {
       const col = c === 'r' ? C.red : c === 'a' ? C.amber : c === 'b' ? C.blue : C.ink;
       s += `<circle cx="${x}" cy="${y}" r="7" fill="#fff" stroke="${col}" stroke-width="3"/>`;
@@ -111,7 +111,7 @@
     });
     [0, 1, 2, 3, 4, 5].forEach(yr => { s += t(X(yr), y + 86, yr === 0 ? '0 年' : `+${yr} 年`, { size: 10, fill: C.sub, anchor: 'middle' }); s += `<line x1="${X(yr)}" y1="${y + 68}" x2="${X(yr)}" y2="${y + 74}" stroke="${C.mute}"/>`; });
     s += `<line x1="${X(0)}" y1="${y + 71}" x2="${X(5)}" y2="${y + 71}" stroke="${C.mute}"/>`;
-    s += t(40, 24, '販売終了からの年数（Cisco のハードウェアの例。製品・ベンダで違う）', { size: 11, fill: C.sub });
+    s += t(40, 24, 'Cisco Catalyst 3850 の EoL の告知に書かれた日付（販売終了からの年数。間隔は製品ごとに違う）', { size: 11, fill: C.sub });
     s += table(20, 226, [170, 300, 210], [
       ['時点', 'できなくなること', '運用側の対応'],
       ['販売終了', '同じ型番を買い足せない', '予備機を確保する'],
