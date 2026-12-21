@@ -1605,7 +1605,8 @@ NW.skilltree = {
       },
       {
        "skill": "sec-saas",
-       "stage": "ブレイクアウト"
+       "stage": "ブレイクアウト",
+       "lab": "breakout-fw-exchange-deny"
       }
      ]
     },
@@ -1633,7 +1634,8 @@ NW.skilltree = {
      "nodes": [
       {
        "skill": "design-param",
-       "stage": "項目を決める"
+       "stage": "項目を決める・レビュー",
+       "lab": "param-sheet-review-pair"
       },
       {
        "skill": "ops-doc",
@@ -1686,7 +1688,8 @@ NW.skilltree = {
       },
       {
        "skill": "ts-secinc",
-       "stage": "対応"
+       "stage": "対応",
+       "lab": "c2-host-trace-isolate"
       },
       {
        "skill": "ts-incident",
@@ -1704,14 +1707,6 @@ NW.skilltree = {
        "skill": "ops-change",
        "stage": "レビュー",
        "lab": "test-procedure-review"
-      },
-      {
-       "gap": "設計書・パラメータシートのレビュー",
-       "ref": "NW スペシャリスト 3-1",
-       "short": "設計レビュー",
-       "stage": "設計",
-       "after": [],
-       "band": "E"
       }
      ]
     },

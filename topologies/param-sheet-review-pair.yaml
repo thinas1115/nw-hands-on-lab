@@ -1,0 +1,24 @@
+nwdsl: "0.1"
+network: {name: param-sheet-review-pair}
+sites: [{id: hq, name: 本社}]
+devices:
+  - id: CORE1
+    site: hq
+    role: l3switch
+    platform: HSRP Active（priority 110）
+    redundancy_group: core
+    interfaces: [{name: Te1/1/1}, {name: Te1/1/2}, {name: Gi1/0/1}]
+  - id: CORE2
+    site: hq
+    role: l3switch
+    platform: HSRP Standby（priority 100）
+    redundancy_group: core
+    interfaces: [{name: Te1/1/1}, {name: Te1/1/2}, {name: Gi1/0/1}]
+  - {id: ACC-SW01, site: hq, role: l2switch, interfaces: [{name: Gi1/0/49}, {name: Gi1/0/50}]}
+links:
+  - {type: lan-cable, endpoints: ["CORE1:Te1/1/1", "CORE2:Te1/1/1"], speed: 10G, lag: Po1}
+  - {type: lan-cable, endpoints: ["CORE1:Te1/1/2", "CORE2:Te1/1/2"], speed: 10G, lag: Po1}
+  - {type: lan-cable, endpoints: ["CORE1:Gi1/0/1", "ACC-SW01:Gi1/0/49"], speed: 1G}
+  - {type: lan-cable, endpoints: ["CORE2:Gi1/0/1", "ACC-SW01:Gi1/0/50"], speed: 1G}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "値（仮想 IP・許可 VLAN など）はシートで確かめる"}
