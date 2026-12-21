@@ -15,7 +15,7 @@ pre{background:#f0f3f7;padding:10px 12px;border-radius:6px;overflow:auto;line-he
 .topbar .brand{color:#fff;font-weight:700;font-size:17px}
 .topbar nav a{color:#cbd5e1;margin-right:16px}
 .topbar nav a:hover{color:#fff}
-.progress-mini{margin-left:auto;font-size:13px;color:#cbd5e1}
+.progress-mini{margin-left:auto;font-size:13px;color:#cbd5e1;white-space:nowrap}
 main{max-width:1440px;margin:0 auto;padding:20px 24px 60px}
 h1{font-size:24px;margin:8px 0 4px}
 h2{font-size:19px;margin:24px 0 8px}
@@ -415,3 +415,83 @@ dl.lab-skills .ls-learn{margin-left:10px;font-size:12px}
 .tp-role td .small{text-align:left}
 .badge{white-space:nowrap}
 .lv-table td.nw{white-space:nowrap}
+
+/* スキルツリー（#/tree）: 緑=完了、青=次に進める・選んだ道筋、灰=前提がまだ・空。四角と太い線=メイン、丸と細い破線=サブ */
+.old-note{margin:-6px 0 10px;color:var(--muted)}
+.st-track{list-style:none;margin:0 0 10px;padding:0;display:flex;max-width:900px}
+.st-track li{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 6px}
+.st-track li+li::before{content:"";position:absolute;left:-50%;right:50%;top:15px;border-top:2px solid var(--line);z-index:0}
+.st-track li.full+li::before{border-top-color:var(--ok)}
+.st-track .st-tn{font-size:12px;line-height:1.4;margin:3px 0;min-height:34px}
+.st-track .st-bar{width:70%}
+.st-dot{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:#fff;border:2px solid #9aa3b2;color:var(--muted);font-weight:700;font-size:12px;white-space:nowrap;position:relative;z-index:1}
+.st-track li.cur .st-dot{border-color:var(--accent);color:var(--accent)}
+.st-track li.full .st-dot{background:var(--ok);border-color:var(--ok);color:#fff}
+.st-bar{display:block;height:5px;border-radius:3px;background:#e6e9ee;overflow:hidden}
+.st-bar>i{display:block;height:100%;background:var(--ok)}
+.st-legend{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin:0 0 8px;color:var(--muted)}
+.st-legend span{display:inline-flex;align-items:center;gap:5px}
+.lg{display:inline-block;width:22px;height:13px;border-radius:3px;border:1.5px solid #d0d5dc;background:#fff}
+.lg.done{background:#e3f4e7;border-color:var(--ok)}.lg.next{background:var(--accent);border-color:var(--accent)}.lg.open{border-color:#57606a}
+.lg.locked{border-color:#d0d5dc}.lg.empty{border-style:dashed;border-color:#9aa3b2}
+.lg.subv{border-radius:7px;width:20px;height:11px;border-width:1px;border-color:#9aa3b2}
+.lg.hidden{background:#f1f3f6;border-color:#e1e5ea}
+.st-scroll{position:relative;overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.st-svg{display:block;font-family:inherit}
+.st-band{fill:#f7f8fa}
+.st-bandh{font-size:11.5px;font-weight:600;fill:var(--muted);text-anchor:middle}
+.st-lvline{stroke:#d0d5dc;stroke-width:1}
+.st-lvh{font-size:12px;fill:var(--muted)}
+.st-lvp{fill:#fff;stroke:#9aa3b2;stroke-width:1.6}.st-lvp.done{fill:var(--ok);stroke:var(--ok)}
+.st-lvt{font-size:12px;font-weight:700;fill:var(--ink);text-anchor:middle}.st-lvp.done+.st-lvt{fill:#fff}
+.st-trunk{stroke:#d5dae1;stroke-width:7;stroke-linecap:round}.st-trunk.on{stroke:var(--ink)}
+.st-br{stroke:#e3e6eb;stroke-width:2}.st-br.cur{stroke:#8f98a6;stroke-width:2.4}.st-br.done{stroke:var(--ok);stroke-width:2.4}.st-br.pass{stroke:#c3c9d3;stroke-width:2}
+.st-job{cursor:pointer}.st-job circle{fill:#fff;stroke:#c3c9d3;stroke-width:2.4}.st-job.cur circle{stroke:var(--accent);stroke-width:3}.st-job.done circle{fill:var(--ok);stroke:var(--ok)}
+.st-jno{fill:var(--muted);font-weight:600}.st-job.hidden .st-jno{fill:#b4bbc6}
+.st-mark path{fill:#fff;stroke:#9aa3b2;stroke-width:1.6}.st-mark.done path{fill:var(--ok);stroke:var(--ok)}.st-mark text{font-size:12px;fill:var(--muted)}.st-mark.done text{fill:var(--ink)}.st-mark.hidden text{fill:#b4bbc6}.st-mark.hidden path{stroke:#d0d5dc}
+.st-jck{fill:none;stroke:#fff;stroke-width:1.8}.st-jhit{fill:transparent}
+.st-jt{font-size:12.5px;font-weight:700;fill:var(--ink)}.st-job.hidden .st-jt{fill:#9aa3b2;font-weight:600}.st-job:focus{outline:none}.st-job:hover .st-jt,.st-job.sel .st-jt{fill:var(--accent)}
+.st-e{fill:none;stroke:#cfd4db;stroke-width:2.2}
+.st-e.ok{stroke:var(--ok);stroke-width:2.6}
+.st-e.sub{stroke:#aab1bc;stroke-width:1.1;stroke-dasharray:4 3}
+.st-e.sub.dim{stroke:#d5dae1}
+.st-subh{font-size:12px;fill:var(--muted)}
+.st-v.subv.hidden rect{fill:#f1f3f6;stroke:none}.st-v.subv.hidden .st-l{fill:#9aa3b2}
+.st-e.path{stroke:var(--accent);stroke-width:2.8}
+.st-e.sub.path{stroke-width:1.8}
+.st-start{fill:var(--ink)}.st-startt{fill:#fff;font-size:12px;font-weight:700;letter-spacing:.12em}
+.st-v{cursor:pointer}
+.st-v rect{fill:#fff;stroke:#d0d5dc;stroke-width:1.4}
+.st-v .st-l{font-size:12.5px;font-weight:600;fill:var(--muted);text-anchor:middle}
+.st-v.done rect{fill:#e3f4e7;stroke:var(--ok)}.st-v.done .st-l{fill:var(--ink)}
+.st-v.open rect{stroke:#57606a;stroke-width:1.6}.st-v.open .st-l{fill:var(--ink)}
+.st-v.next rect{fill:var(--accent);stroke:var(--accent)}.st-v.next .st-l{fill:#fff}
+.st-v.empty rect,.st-v.gap rect{fill:#fff;stroke-dasharray:4 3;stroke:#aab1bc}.st-v.empty .st-l,.st-v.gap .st-l{font-weight:400}
+.st-v.subv rect{stroke-width:1}.st-v.subv .st-l{font-size:11px;font-weight:400}
+.st-v.subv.open rect{stroke-width:1.2}
+.st-v:hover rect,.st-v:focus rect{stroke:var(--accent);stroke-width:2.2}
+.st-v:focus{outline:none}
+.st-v.hidden rect{fill:#f1f3f6;stroke:#e1e5ea;stroke-width:1}.st-v.hidden:hover rect{stroke:#c3c9d3;stroke-width:1.2}
+.st-v.pre rect{stroke:var(--accent);stroke-width:2;stroke-dasharray:none}
+.st-v.sel rect,.st-v.hidden.sel rect{stroke:var(--accent);stroke-width:2.8;stroke-dasharray:none}
+.st-all{display:inline-flex;align-items:center;gap:4px;margin-left:auto;cursor:pointer;color:var(--ink)}
+.st-pop{position:absolute;width:300px;background:#fff;border:1.5px solid var(--accent);border-radius:10px;padding:10px 14px 10px;box-shadow:0 6px 20px rgba(0,0,0,.12);z-index:2}
+.st-pop h3{margin:4px 0 2px;font-size:16px;line-height:1.4}
+.st-x{position:absolute;right:6px;top:4px;border:0;background:none;font-size:18px;line-height:1;color:var(--muted);cursor:pointer;padding:4px}
+.st-where{color:var(--muted);margin-bottom:4px}
+.st-badge{font-size:11px;font-weight:700;padding:0 8px;border-radius:999px;border:1px solid #c3c9d3;color:var(--muted);white-space:nowrap}
+.st-badge.done{background:var(--ok);border-color:var(--ok);color:#fff}.st-badge.open{border-color:var(--accent);color:var(--accent)}.st-badge.nx{background:var(--accent);border-color:var(--accent);color:#fff}
+.st-badge.empty,.st-badge.gap{border-style:dashed}.st-badge.hidden{background:#f1f3f6}
+.st-stage{color:var(--muted);font-size:13px;font-weight:400;margin-left:8px}
+.st-go{display:flex;flex-direction:column;border-top:1px solid var(--line);padding-top:6px;margin:6px 0 4px;color:var(--ink)}
+.st-go:hover{text-decoration:none}.st-go b{font-size:14px}
+.st-next-go{font-size:13px;color:var(--accent);font-weight:600}
+.st-nextbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:4px 0 10px;font-size:14px}.st-nextbar a{font-weight:600}
+.st-persona{margin:0 0 8px}.st-persona>summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--ink)}
+.st-ptab{border-collapse:collapse;margin:6px 0 4px;font-size:13px;width:100%;max-width:1100px}.st-ptab th,.st-ptab td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;line-height:1.5}
+.st-ptab thead th{color:var(--muted);font-weight:600;font-size:12px}.st-ptab tbody th{white-space:nowrap}.st-ptab tr.beyond td,.st-ptab tr.beyond th{color:var(--muted)}
+.st-foot{color:var(--muted);margin-top:10px}
+@media (max-width:600px){.st-track .st-tn{display:none}}
+/* 狭い画面: ヘッダは 1 行目にサイト名と完了数、2 行目にナビ。項目の途中では折り返さない */
+@media (max-width:600px){.topbar{flex-wrap:wrap;gap:6px 12px;padding:8px 16px}.topbar .brand{white-space:nowrap;order:1}.progress-mini{order:2}.topbar nav{order:3;width:100%;display:flex;flex-wrap:wrap;gap:4px 14px}.topbar nav a{margin-right:0;white-space:nowrap}}
+@media (min-width:601px){.topbar nav a,.topbar .brand{white-space:nowrap}}
