@@ -5,7 +5,7 @@ CDP（Cisco Discovery Protocol）と LLDP（Link Layer Discovery Protocol）は�
 
 ## 2. できること・制約
 - 自分のポートの先にある機器の名前と、相手側のポート名が分かる。構成図・ポート表と実際の接続を照合できる。
-  - 制約: データリンク層だけで動き（Cisco CDP ガイド「runs over the data-link layer only」）、直接つながった隣の機器しか分からない。間にメディアコンバータや CDP/LLDP を話さない機器があると見えない。
+  - 制約: データリンク層だけで動き（Cisco CDP ガイド「runs over the data-link layer only」）、直接つながった隣の機器しか分からない。隣の機器の先にある機器は表に出ない。
 - 相手の管理アドレス・機種（Platform）・機能（Router / Switch / Phone など）が分かる。
   - 制約: 相手が送信を止めていれば何も出ない。
 - LLDP-MED で、IP 電話に音声 VLAN（Network Policy TLV）や給電量（Power Management TLV）を伝える（同ガイド）。
@@ -56,7 +56,7 @@ CDP（Cisco Discovery Protocol）と LLDP（Link Layer Discovery Protocol）は�
 
 ## 9. 図にする動作
 1. CDP / LLDP とは: 隣り合う機器が自分の機器名・ポート名を送り合い、受け取った側に「自分のポート ― 相手の機器・ポート」の表ができる様子。
-2. 直接つながった隣だけが見える（間に CDP/LLDP を話さない機器があると見えない）。
+2. 直接つながった隣だけが見える（隣の先の機器は、その隣の機器で見る）。
 3. holdtime: ケーブルを抜いた後も holdtime の間は表に残り、過ぎると消える前後。
 4. 構成図と show cdp neighbors の照合（一致する行と、構成図と違う行）。
 5. LLDP-MED で IP 電話に音声 VLAN と給電量を伝える様子。

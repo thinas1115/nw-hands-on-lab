@@ -84,7 +84,17 @@ NW.skilltree = {
   "test-perf": "E",
   "test-ha": "E",
   "test-opsec": "E",
-  "mig-design": "E"
+  "mig-design": "E",
+  "base-cli": "E",
+  "l2-access-dev": "A",
+  "l2-discovery": "A",
+  "ts-host": "E",
+  "ip-binary": "B",
+  "ip-addr": "B",
+  "rt-svi": "A",
+  "base-l4": "C",
+  "base-icmp": "E",
+  "design-param": "E"
  },
  "short": {
   "base-model": "OSI モデル",
@@ -144,7 +154,17 @@ NW.skilltree = {
   "test-ha": "切替試験",
   "test-opsec": "運用試験",
   "mig-design": "移行設計",
-  "dc-cloud": "DC・クラウド"
+  "dc-cloud": "DC・クラウド",
+  "base-cli": "CLI・show",
+  "l2-access-dev": "PoE・音声 VLAN",
+  "l2-discovery": "CDP・LLDP",
+  "ts-host": "端末側の確認",
+  "ip-binary": "2 進数",
+  "ip-addr": "アドレスの種類",
+  "rt-svi": "SVI・L3 SW",
+  "base-l4": "TCP/UDP・ポート",
+  "base-icmp": "ICMP・traceroute",
+  "design-param": "パラメータシート"
  },
  "levels": [
   {
@@ -167,20 +187,10 @@ NW.skilltree = {
        "lab": "post-check-compare"
       },
       {
-       "gap": "CLI と show の読み方",
-       "ref": "CCNA 2.4",
-       "short": "CLI・show",
-       "after": [],
-       "band": "D"
+       "skill": "base-cli"
       },
       {
-       "gap": "端末に合わせたアクセスポート設定（PoE・音声 VLAN・AP）",
-       "ref": "CCNA 2.2",
-       "short": "PoE・音声 VLAN",
-       "after": [
-        "l2-vlan"
-       ],
-       "band": "A"
+       "skill": "l2-access-dev"
       }
      ],
      "short": "ポートの VLAN 変更"
@@ -269,31 +279,13 @@ NW.skilltree = {
        "lab": "l2-portsec-errdisable"
       },
       {
-       "gap": "CDP / LLDP で隣接機器と構成図を照合する",
-       "ref": "CCNA 2.3",
-       "short": "CDP・LLDP",
-       "after": [
-        "l1-media"
-       ],
-       "band": "A"
+       "skill": "l2-discovery"
       },
       {
-       "gap": "端末 OS 側の確認（ipconfig・ip addr・nslookup）",
-       "ref": "CCNA 1.6",
-       "short": "端末側の確認",
-       "after": [
-        "ts-method"
-       ],
-       "band": "D"
+       "skill": "ts-host"
       },
       {
-       "gap": "無線クライアントの一次切り分け（SSID・電波・認証）",
-       "ref": "CCNA 1.5・1.6",
-       "short": "無線の一次対応",
-       "after": [
-        "svc-dhcp"
-       ],
-       "band": "C"
+       "skill": "svc-wlan"
       }
      ],
      "short": "1 台の範囲の切り分け"
@@ -335,12 +327,8 @@ NW.skilltree = {
      "name": "機器への接続と操作",
      "nodes": [
       {
-       "gap": "コンソール・SSH での接続、作業ログ、CLI のモードと show の読み方",
-       "ref": "CCNA 2.4・ITN 2",
-       "short": "CLI・接続",
-       "stage": "接続と show",
-       "after": [],
-       "band": "E"
+       "skill": "base-cli",
+       "stage": "接続と show"
       }
      ]
     },
@@ -359,12 +347,8 @@ NW.skilltree = {
        "stage": "status を読む"
       },
       {
-       "gap": "CDP / LLDP で隣接機器と構成図を照合する",
-       "ref": "CCNA 2.3",
-       "short": "CDP・LLDP",
-       "stage": "構成図と照合",
-       "after": [],
-       "band": "A"
+       "skill": "l2-discovery",
+       "stage": "構成図と照合"
       }
      ]
     },
@@ -374,12 +358,8 @@ NW.skilltree = {
      "name": "2 進数と 16 進数",
      "nodes": [
       {
-       "gap": "2 進数・16 進数の変換",
-       "ref": "ITN 5",
-       "short": "2 進数",
-       "stage": "変換",
-       "after": [],
-       "band": "B"
+       "skill": "ip-binary",
+       "stage": "変換"
       }
      ]
     },
@@ -399,12 +379,8 @@ NW.skilltree = {
        "lab": "l2-access-vlan"
       },
       {
-       "gap": "端末に合わせたアクセスポート設定（PoE・音声 VLAN・AP）",
-       "ref": "CCNA 2.2",
-       "short": "PoE・音声 VLAN",
-       "stage": "端末に合わせる",
-       "after": [],
-       "band": "A"
+       "skill": "l2-access-dev",
+       "stage": "端末に合わせる"
       },
       {
        "skill": "l2-stp",
@@ -434,20 +410,12 @@ NW.skilltree = {
        "lab": "design-branch-ip-plan"
       },
       {
-       "gap": "プライベートアドレス（RFC 1918）とグローバルアドレス",
-       "ref": "CCNA 1.7",
-       "short": "アドレスの種類",
-       "stage": "RFC 1918",
-       "after": [],
-       "band": "B"
+       "skill": "ip-addr",
+       "stage": "RFC 1918"
       },
       {
-       "gap": "デフォルトゲートウェイと端末 OS 側の確認（ipconfig・ip addr・nslookup）",
-       "ref": "CCNA 1.10",
-       "short": "ゲートウェイと端末",
-       "stage": "端末側で確かめる",
-       "after": [],
-       "band": "E"
+       "skill": "ts-host",
+       "stage": "端末側で確かめる"
       }
      ]
     },
@@ -481,12 +449,8 @@ NW.skilltree = {
      "name": "拠点スイッチの構成を読む",
      "nodes": [
       {
-       "gap": "SVI・L3 スイッチでの VLAN 間ルーティング",
-       "ref": "CCNA 2.1",
-       "short": "SVI・L3 SW",
-       "stage": "Vlan IF を読む",
-       "after": [],
-       "band": "A"
+       "skill": "rt-svi",
+       "stage": "Vlan IF を読む"
       },
       {
        "skill": "l2-trunk",
@@ -506,20 +470,12 @@ NW.skilltree = {
      "name": "トランスポートとアプリ",
      "nodes": [
       {
-       "gap": "TCP/UDP とポート番号",
-       "ref": "CCNA 1.5",
-       "short": "TCP/UDP・ポート",
-       "stage": "番号",
-       "after": [],
-       "band": "C"
+       "skill": "base-l4",
+       "stage": "番号"
       },
       {
-       "gap": "ICMP（ping・traceroute と TTL）",
-       "ref": "ITN 13",
-       "short": "ICMP・traceroute",
-       "stage": "TTL",
-       "after": [],
-       "band": "E"
+       "skill": "base-icmp",
+       "stage": "TTL"
       },
       {
        "skill": "svc-dhcp",
@@ -552,7 +508,7 @@ NW.skilltree = {
      "nodes": [
       {
        "skill": "svc-wlan",
-       "stage": "SSID・帯域・AP と WLC"
+       "stage": "SSID・AP と一次切り分け"
       }
      ]
     },
@@ -584,12 +540,8 @@ NW.skilltree = {
        "lab": "post-check-compare"
       },
       {
-       "gap": "パラメータシート（Lv1 読む・Lv2 埋めてコンフィグを作る・Lv3 項目を決める）",
-       "ref": "NW スペシャリスト 2-2・3-1、日本の SIer の実務",
-       "short": "パラメータシート",
-       "stage": "読む",
-       "after": [],
-       "band": "E"
+       "skill": "design-param",
+       "stage": "読む"
       },
       {
        "skill": "ops-doc",
@@ -613,14 +565,6 @@ NW.skilltree = {
        "skill": "ts-incident",
        "stage": "一次対応",
        "lab": "ops-alert-first-response"
-      },
-      {
-       "gap": "無線の一次切り分け（SSID・電波・認証のどこで止まるか）",
-       "ref": "CCNA 2.6〜2.9",
-       "short": "無線の一次対応",
-       "stage": "どこで止まるか",
-       "after": [],
-       "band": "A"
       }
      ]
     },
@@ -636,16 +580,8 @@ NW.skilltree = {
        "rel": 1
       },
       {
-       "gap": "ファイル転送（TFTP・SCP）、OS バージョンとライセンスの確認",
-       "ref": "CCNA 4.9",
-       "short": "ファイル転送・OS",
-       "stage": "転送と版",
-       "after": [],
-       "band": "D"
-      },
-      {
        "skill": "ops-lifecycle",
-       "stage": "交換",
+       "stage": "交換・OS の版と転送",
        "lab": "ops-rma-replace"
       }
      ]
@@ -715,14 +651,7 @@ NW.skilltree = {
        "rel": 1
       },
       {
-       "gap": "SVI・L3 スイッチでの VLAN 間ルーティング",
-       "ref": "CCNA 2.1",
-       "short": "SVI・L3 SW",
-       "after": [
-        "l2-vlan",
-        "rt-principle"
-       ],
-       "band": "B"
+       "skill": "rt-svi"
       }
      ],
      "short": "拠点・フロアの構築"
@@ -986,12 +915,8 @@ NW.skilltree = {
        "lab": "ops-uplink-move-procedure"
       },
       {
-       "gap": "パラメータシート（Lv1 読む・Lv2 埋めてコンフィグを作る・Lv3 項目を決める）",
-       "ref": "NW スペシャリスト 2-2・3-1、日本の SIer の実務",
-       "short": "パラメータシート",
-       "stage": "埋めて作る",
-       "after": [],
-       "band": "E"
+       "skill": "design-param",
+       "stage": "埋めて作る"
       },
       {
        "gap": "初期設定（ホスト名・管理 IP・SSH・AAA と RADIUS による管理ログイン・NTP・syslog）",
@@ -1048,12 +973,8 @@ NW.skilltree = {
        "rel": 1
       },
       {
-       "gap": "SVI・L3 スイッチでの VLAN 間ルーティング",
-       "ref": "CCNA 2.1",
-       "short": "SVI・L3 SW",
-       "stage": "組む",
-       "after": [],
-       "band": "A"
+       "skill": "rt-svi",
+       "stage": "組む"
       },
       {
        "skill": "svc-dhcp",
@@ -1717,12 +1638,8 @@ NW.skilltree = {
      "name": "設計書",
      "nodes": [
       {
-       "gap": "パラメータシート（Lv1 読む・Lv2 埋めてコンフィグを作る・Lv3 項目を決める）",
-       "ref": "NW スペシャリスト 2-2・3-1、日本の SIer の実務",
-       "short": "パラメータシート",
-       "stage": "項目を決める",
-       "after": [],
-       "band": "E"
+       "skill": "design-param",
+       "stage": "項目を決める"
       },
       {
        "skill": "ops-doc",
@@ -1877,7 +1794,6 @@ NW.skilltree = {
   }
  ],
  "pre": {
-  "base-model": [],
   "l1-media": [
    "base-model"
   ],
@@ -2072,6 +1988,31 @@ NW.skilltree = {
    "l2-stack",
    "rt-bgp-peer",
    "sec-vpn"
+  ],
+  "l2-access-dev": [
+   "l2-vlan"
+  ],
+  "l2-discovery": [
+   "l1-media"
+  ],
+  "ts-host": [
+   "ip-subnet"
+  ],
+  "rt-svi": [
+   "l2-vlan",
+   "rt-principle"
+  ],
+  "ip-addr": [
+   "ip-binary"
+  ],
+  "base-l4": [
+   "base-model"
+  ],
+  "base-icmp": [
+   "rt-principle"
+  ],
+  "design-param": [
+   "ops-change"
   ]
  }
 };

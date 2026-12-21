@@ -512,7 +512,7 @@
     result: '一致すれば、メーカーが配布したものと同じファイルです。一致しなければ再転送し、そのファイルでは起動しません。',
     check: '<code>verify /md5 flash:ファイル名</code> の最後の行の値と、ダウンロードページの MD5 を比べます。',
   } }]);
-  after('ops-lifecycle', '冗長ペアの OS 更新', { h: '使用例: 更新後の確認と台帳', fig: useLc, memo: 'ops-lifecycle:5', body: {
+  after('ops-lifecycle', '冗長ペアの OS 更新', { h: '使用例: 更新後の確認と台帳', fig: useLc, memo: 'ops-lifecycle:7', body: {
     need: 'コアスイッチ CORE1 / CORE2 の OS を 17.6.4 から 17.9.5 に更新し、台帳と実機の値をそろえます。',
     what: '片系ずつ更新した後、<code>show version</code> でバージョンと起動したイメージ、<code>show inventory</code> で機種とシリアル番号を確かめ、台帳の OS の欄を更新します。',
     result: '台帳に、機種・シリアル番号・OS・保守期限・EoL が実機と同じ値で残ります。次の RMA や保守期限の確認で、この台帳を使います。',
