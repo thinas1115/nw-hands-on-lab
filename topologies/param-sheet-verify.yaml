@@ -1,0 +1,14 @@
+nwdsl: "0.1"
+network: {name: param-sheet-verify}
+sites: [{id: osk, name: 大阪拠点}]
+devices:
+  - {id: DS1, site: osk, role: l3switch, interfaces: [{name: Gi1/0/12}]}
+  - {id: SW-OSK-01, site: osk, role: l2switch, platform: 構築直後, interfaces: [{name: Gi1/0/48}, {name: Gi1/0/5}, {name: Gi1/0/7}]}
+  - {id: 席 5 番, site: osk, role: client, interfaces: [{name: eth0}]}
+  - {id: 席 7 番, site: osk, role: client, interfaces: [{name: eth0}]}
+links:
+  - {type: lan-cable, endpoints: ["DS1:Gi1/0/12", "SW-OSK-01:Gi1/0/48"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SW-OSK-01:Gi1/0/5", "席 5 番:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SW-OSK-01:Gi1/0/7", "席 7 番:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "利用者の席は Gi1/0/1〜24 のうち照合する 2 つだけ記載"}

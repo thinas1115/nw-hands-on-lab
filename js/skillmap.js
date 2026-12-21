@@ -92,6 +92,16 @@
   ];
 
   const labMap = {
+    'cli-console-first-check': ['base-cli', 'ops-change'],
+    'cdp-diagram-check': ['l2-discovery', 'ops-change', 'ops-doc'],
+    'mask-and-network': ['ip-binary', 'ip-subnet', 'ts-host'],
+    'voice-vlan-seat-move': ['l2-access-dev', 'l2-vlan', 'l2-discovery'],
+    'address-kind-triage': ['ip-addr', 'svc-dhcp', 'ts-method'],
+    'pc-static-dns': ['ts-host', 'svc-dns'],
+    'svi-vlan-not-created': ['rt-svi', 'l2-vlan'],
+    'tcp-port-two-servers': ['base-l4', 'sec-fw', 'ts-method'],
+    'traceroute-loop-report': ['base-icmp', 'rt-static', 'ts-method'],
+    'param-sheet-verify': ['design-param', 'l2-trunk', 'l2-access-dev'],
     'l2-access-vlan': ['l2-vlan', 'ts-method', 'svc-dhcp'],
     'l2-trunk-allowed': ['l2-trunk', 'ops-change', 'ts-method'],
     'l2-default-gateway': ['l2-arp', 'ts-method'],

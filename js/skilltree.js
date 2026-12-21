@@ -187,10 +187,12 @@ NW.skilltree = {
        "lab": "post-check-compare"
       },
       {
-       "skill": "base-cli"
+       "skill": "base-cli",
+       "lab": "cli-console-first-check"
       },
       {
-       "skill": "l2-access-dev"
+       "skill": "l2-access-dev",
+       "lab": "voice-vlan-seat-move"
       }
      ],
      "short": "ポートの VLAN 変更"
@@ -279,10 +281,12 @@ NW.skilltree = {
        "lab": "l2-portsec-errdisable"
       },
       {
-       "skill": "l2-discovery"
+       "skill": "l2-discovery",
+       "lab": "cdp-diagram-check"
       },
       {
-       "skill": "ts-host"
+       "skill": "ts-host",
+       "lab": "pc-static-dns"
       },
       {
        "skill": "svc-wlan"
@@ -328,7 +332,8 @@ NW.skilltree = {
      "nodes": [
       {
        "skill": "base-cli",
-       "stage": "接続と show"
+       "stage": "接続と show",
+       "lab": "cli-console-first-check"
       }
      ]
     },
@@ -348,7 +353,8 @@ NW.skilltree = {
       },
       {
        "skill": "l2-discovery",
-       "stage": "構成図と照合"
+       "stage": "構成図と照合",
+       "lab": "cdp-diagram-check"
       }
      ]
     },
@@ -359,7 +365,8 @@ NW.skilltree = {
      "nodes": [
       {
        "skill": "ip-binary",
-       "stage": "変換"
+       "stage": "変換",
+       "lab": "mask-and-network"
       }
      ]
     },
@@ -380,7 +387,8 @@ NW.skilltree = {
       },
       {
        "skill": "l2-access-dev",
-       "stage": "端末に合わせる"
+       "stage": "端末に合わせる",
+       "lab": "voice-vlan-seat-move"
       },
       {
        "skill": "l2-stp",
@@ -411,11 +419,13 @@ NW.skilltree = {
       },
       {
        "skill": "ip-addr",
-       "stage": "RFC 1918"
+       "stage": "RFC 1918",
+       "lab": "address-kind-triage"
       },
       {
        "skill": "ts-host",
-       "stage": "端末側で確かめる"
+       "stage": "端末側で確かめる",
+       "lab": "pc-static-dns"
       }
      ]
     },
@@ -450,7 +460,8 @@ NW.skilltree = {
      "nodes": [
       {
        "skill": "rt-svi",
-       "stage": "Vlan IF を読む"
+       "stage": "Vlan IF を読む",
+       "lab": "svi-vlan-not-created"
       },
       {
        "skill": "l2-trunk",
@@ -471,11 +482,13 @@ NW.skilltree = {
      "nodes": [
       {
        "skill": "base-l4",
-       "stage": "番号"
+       "stage": "番号",
+       "lab": "tcp-port-two-servers"
       },
       {
        "skill": "base-icmp",
-       "stage": "TTL"
+       "stage": "TTL",
+       "lab": "traceroute-loop-report"
       },
       {
        "skill": "svc-dhcp",
@@ -541,7 +554,8 @@ NW.skilltree = {
       },
       {
        "skill": "design-param",
-       "stage": "読む"
+       "stage": "読む",
+       "lab": "param-sheet-verify"
       },
       {
        "skill": "ops-doc",

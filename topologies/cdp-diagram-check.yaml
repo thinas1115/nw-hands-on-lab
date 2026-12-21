@@ -1,0 +1,14 @@
+nwdsl: "0.1"
+network: {name: cdp-diagram-check, description: 構成図の記載}
+sites: [{id: osk, name: 大阪拠点}]
+devices:
+  - {id: DS1, site: osk, role: l3switch, interfaces: [{name: Gi1/0/12}]}
+  - {id: DS2, site: osk, role: l3switch, interfaces: [{name: Gi1/0/12}]}
+  - {id: SW-OSK-01, site: osk, role: l2switch, interfaces: [{name: Gi1/0/48}, {name: Gi1/0/47}, {name: Gi1/0/10}]}
+  - {id: AP-OSK-01, site: osk, role: ap, interfaces: [{name: Gi0}]}
+links:
+  - {type: lan-cable, endpoints: ["DS1:Gi1/0/12", "SW-OSK-01:Gi1/0/48"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["DS2:Gi1/0/12", "SW-OSK-01:Gi1/0/47"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SW-OSK-01:Gi1/0/10", "AP-OSK-01:Gi0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 構成図（作業前の記載）, layers: [lan-cable], note: "この図のとおりか、CDP で確かめる"}
