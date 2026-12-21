@@ -820,8 +820,8 @@
   }
 
   // ---------- スキルツリー ----------
-  // データは js/skilltree.js、配置は js/treelayout.js。幹＝推奨の道順（Lv1 → Lv3 の仕事を順に並べたもの）、枝＝仕事に要るスキル。
-  // 開放: 幹の最初の仕事は最初から開いている。仕事のスキル（課題のあるもの）をすべて終えると、次の仕事が開く。
+  // データは js/skilltree.js、配置は js/treelayout.js。幹＝推奨の学ぶ順（Lv1 → Lv3 の学ぶ段）、枝＝段で学ぶスキル、◆＝その段まで終えると任される仕事。
+  // 開放: 幹の最初の段は最初から開いている。段のスキル（課題のあるもの）をすべて終えると、次の段が開く。
   //       サブのノードは、元になるメインのノードを終えると開く。開いていないノードは名前を伏せる（「先も表示」で出す）。
   // ノードの状態: done 完了 / open 進める / locked 前提のスキルがまだ / empty 課題なし / gap スキル表になし / hidden 未開放。
   // 前提スキルのうち、課題で測れないもの（その Lv までのメインに課題のあるノードがないもの）は、そろっている扱いにする。
@@ -833,32 +833,49 @@
     const need = (n, lv) => (T.pre[n.skill] || []).filter(q => measurable(q, lv) && !got.has(q));
     const base = (n, lv) => n.gap ? 'gap' : !n.lab ? 'empty' : labDone(n.lab) ? 'done' : need(n, lv).length ? 'locked' : 'open';
     const jobDone = j => j.nodes.every(v => !v.n.lab || labDone(v.n.lab));
+    const hasLab = j => j.nodes.some(v => v.n.lab);
+    // 開いた段: 幹の順に、前の段を終えたもの。順番を飛ばして課題を終えた段も開いた扱いにする（完了したノードが未開放の段に出ないように）
     const open = new Set(); G.jobs.every(j => { open.add(j); return jobDone(j); });
+    G.jobs.forEach(j => { if (j.nodes.some(v => v.n.lab && labDone(v.n.lab))) open.add(j); });
     const st = v => { const s = base(v.n, v.lv); if (s === 'done' || showAll) return s;
       if (v.group) return v.root && base(v.root.n, v.root.lv) === 'done' ? s : 'hidden';
       return open.has(v.job) ? s : 'hidden'; };
-    const jst = j => jobDone(j) ? 'done' : open.has(j) ? 'cur' : 'hidden';
+    // 課題のない段は、終えた扱いで次へ進めるが、完了（緑）では示さない
+    const jst = j => !open.has(j) ? 'hidden' : !hasLab(j) ? 'pass' : jobDone(j) ? 'done' : 'cur';
     const prevJob = j => G.jobs[G.jobs.indexOf(j) - 1];
-    return { st, need, jst, jobDone, prevJob, showAll };
+    const sOpen = j => open.has(j);
+    return { st, need, jst, jobDone, prevJob, showAll, sOpen };
   }
   function treeSvg(G, S) {
     const cx = v => v.x + v.w / 2;
     const label = v => v.n.gap ? v.n.short : (NW.skilltree.short[v.n.skill] || NW.skillIndex[v.n.skill].name);
-    const fit = (str, px, max) => { const w = [...str].reduce((a, c) => a + (c.charCodeAt(0) < 0x2000 ? 0.6 : 1) * px, 0); return w > max ? ` textLength="${max}" lengthAdjust="spacingAndGlyphs"` : ''; };
     const orth = (x1, y1, x2, y2, ym) => { if (Math.abs(x1 - x2) < 1) return `M${x1},${y1} V${y2}`; const r = Math.min(6, Math.abs(x2 - x1) / 2), sx = x2 > x1 ? 1 : -1;
       return `M${x1},${y1} V${ym - r} Q${x1},${ym} ${x1 + sx * r},${ym} H${x2 - sx * r} Q${x2},${ym} ${x2},${ym + r} V${y2}`; };
-    const node = v => { const s = S.st(v), nx = S.next && S.next === v, sub = !!v.group, fs = sub ? 11 : 12, hid = s === 'hidden' && !sub, t = hid ? '' : (s === 'done' ? '✓ ' : '') + label(v);
-      return `<g class="st-v ${s}${nx ? ' next' : ''}${sub ? ' subv' : ''}" data-id="${v.id}" tabindex="0" role="button" aria-label="${hid ? '未開放' : esc(label(v))}"><rect x="${v.x}" y="${v.y}" width="${v.w}" height="${v.h}" rx="${sub ? v.h / 2 : 5}"/>${t ? `<text x="${cx(v)}" y="${v.y + v.h / 2 + fs * 0.36}" class="st-l"${fit(t, fs, v.w - 12)}>${esc(t)}</text>` : ''}</g>`; };
+    // 名前は字形を縮めない。1 行に入らないときは「・」や空白の位置で 2 行に分ける
+    const em = str => [...str].reduce((a, c) => a + (c.charCodeAt(0) < 0x2000 ? 0.6 : 1), 0);
+    const lines = (str, px, max) => { if (em(str) * px <= max) return [str];
+      const cs = [...str]; let best = null;
+      cs.forEach((c, i) => { if (i && /[・ /と]/.test(c)) { const k = c === 'と' ? i + 1 : c === ' ' ? i : i + 1, a = cs.slice(0, k).join('').trim(), b = cs.slice(k).join('').trim(), m = Math.max(em(a), em(b)); if (a && b && (!best || m < best.m)) best = { a, b, m }; } });
+      if (!best) { const k = Math.ceil(cs.length / 2); best = { a: cs.slice(0, k).join(''), b: cs.slice(k).join('') }; }
+      return [best.a, best.b]; };
+    const label2 = (v, t, cls, px, ck) => { const max = v.w - 10, one = ck + t, p2 = px - 1.5;
+      const tx = (str, y, f) => `<text x="${cx(v)}" y="${y}" class="${cls}"${f !== px ? ` style="font-size:${f}px"` : ''}>${esc(str)}</text>`;
+      if (em(one) * px <= max) return tx(one, v.y + v.h / 2 + px * 0.36, px);
+      if (em(one) * p2 <= max) return tx(one, v.y + v.h / 2 + p2 * 0.36, p2);
+      const ls = lines(t, p2, max - (ck ? p2 : 0));
+      return tx(ck + ls[0], v.y + v.h / 2 - p2 * 0.2, p2) + tx(ls[1] || '', v.y + v.h / 2 + p2 * 0.95, p2); };
+    const node = v => { const s = S.st(v), nx = S.next && S.next === v, sub = !!v.group, hid = s === 'hidden' && (!sub || !S.sOpen(v.root.job)), t = hid ? '' : label(v), ck = s === 'done' ? '✓ ' : '';
+      return `<g class="st-v ${s}${nx ? ' next' : ''}${sub ? ' subv' : ''}" data-id="${v.id}" tabindex="0" role="button" aria-label="${hid ? '未開放' : esc(label(v))}"><rect x="${v.x}" y="${v.y}" width="${v.w}" height="${v.h}" rx="${sub ? v.h / 2 : 5}"/>${t ? label2(v, t, 'st-l', sub ? 11 : 12.5, ck) : ''}</g>`; };
     const TX = G.TX, BX = G.LW - 10;
     let o = `<svg class="st-svg" viewBox="0 0 ${G.width} ${G.height}" width="${G.width}" height="${G.height}" role="img" aria-label="スキルツリー">`;
-    G.bands.forEach((b, i) => { o += (i % 2 ? `<rect x="${b.x}" y="0" width="${b.w}" height="${G.height}" class="st-band"/>` : '') + `<text x="${b.x + b.w / 2}" y="22" class="st-bandh">${esc(b.name)}</text>`; });
+    G.bands.forEach((b, i) => { o += i % 2 ? `<rect x="${b.x}" y="0" width="${b.w}" height="${G.height}" class="st-band"/>` : ''; });
     // 幹: 開いた所までは濃く、先は薄く
     const pts = [G.start.y + G.start.h];
     const reach = G.jobs.filter(j => S.jst(j) !== 'hidden'), last = reach[reach.length - 1];
     o += `<line x1="${TX}" x2="${TX}" y1="${pts[0]}" y2="${G.jobs[G.jobs.length - 1].y}" class="st-trunk"/>`;
     if (last) o += `<line x1="${TX}" x2="${TX}" y1="${pts[0]}" y2="${last.y}" class="st-trunk on"/>`;
-    G.regions.forEach(r => { const done = G.jobs.filter(j => j.lv === r.L.lv).every(S.jobDone);
-      o += `<line x1="${TX + 24}" x2="${G.width}" y1="${r.y0 + 4}" y2="${r.y0 + 4}" class="st-lvline"/><rect x="${TX - 20}" y="${r.y0 + 12}" width="40" height="22" rx="11" class="st-lvp${done ? ' done' : ''}"/><text x="${TX}" y="${r.y0 + 27}" class="st-lvt">Lv${r.L.lv}</text><text x="${TX + 28}" y="${r.y0 + 27}" class="st-lvh">${esc(r.L.persona)}</text>`; });
+    G.regions.forEach(r => { const done = G.jobs.filter(j => j.lv === r.L.lv).every(j => S.jst(j) === 'done' || S.jst(j) === 'pass');
+      o += `<line x1="${TX + 24}" x2="${G.width}" y1="${r.y0 + 4}" y2="${r.y0 + 4}" class="st-lvline"/><rect x="${TX - 20}" y="${r.y0 + 12}" width="40" height="22" rx="11" class="st-lvp${done ? ' done' : ''}"/><text x="${TX}" y="${r.y0 + 27}" class="st-lvt">Lv${r.L.lv}</text>` + G.bands.map(b => `<text x="${b.x + b.w / 2}" y="${r.y0 + 27}" class="st-bandh">${esc(b.name)}</text>`).join(''); });
     // 枝: 仕事の節から右へ。行が複数あるときは、節の右で縦に分けてから各行へ
     G.jobs.forEach(j => { const s = S.jst(j), cls = `st-br ${s}`;
       const maxX = r => Math.max(...j.nodes.filter(v => v.row === r).map(v => v.x + v.w / 2), BX);
@@ -876,20 +893,22 @@
     G.sub.forEach(v => { if (!v.parents[0]) return; const p = v.parents[0], s = S.st(v);
       o += `<path class="st-e sub${s === 'done' ? ' ok' : s === 'hidden' ? ' dim' : ''}" data-a="${p.id}" data-b="${v.id}" d="${subPath(p, v)}"/>`; });
     o += `<rect x="${G.start.x}" y="${G.start.y}" width="${G.start.w}" height="${G.start.h}" rx="12" class="st-start"/><text x="${G.start.x + G.start.w / 2}" y="${G.start.y + 16}" class="st-startt" text-anchor="middle">START</text>`;
-    // 仕事の節（幹の上の丸）と名前
+    // 学ぶ段の節（幹の上の丸）と名前、任される仕事の目印（◆）
     G.jobs.forEach(j => { const s = S.jst(j);
-      o += `<g class="st-job ${s}" data-job="${j.id}" tabindex="0" role="button" aria-label="${esc(j.short)}"><circle cx="${TX}" cy="${j.y}" r="${s === 'cur' ? 8 : 6.5}"/>${s === 'done' ? `<path d="M${TX - 3.5},${j.y} l2.5,2.6 l4.6,-5" class="st-jck"/>` : ''}<rect x="${TX + 12}" y="${j.y - 11}" width="${BX - TX - 18}" height="22" class="st-jhit"/><text x="${TX + 16}" y="${j.y + 4.5}" class="st-jt">${esc(j.short)}</text></g>`; });
+      o += `<g class="st-job ${s}" data-job="${j.id}" tabindex="0" role="button" aria-label="${esc(j.short)}"><circle cx="${TX}" cy="${j.y}" r="${s === 'cur' ? 8 : 6.5}"/>${s === 'done' ? `<path d="M${TX - 3.5},${j.y} l2.5,2.6 l4.6,-5" class="st-jck"/>` : ''}<rect x="${TX + 12}" y="${j.y - 11}" width="${BX - TX - 18}" height="22" class="st-jhit"/><text x="${TX + 16}" y="${j.y + 4.5}" class="st-jt"><tspan class="st-jno">${esc(j.no)}</tspan> ${esc(j.short)}</text></g>`;
+      j.marks.forEach((m, i) => { const my = j.markY[i], ok = s === 'done' || s === 'pass';
+        o += `<g class="st-mark${ok ? ' done' : s === 'hidden' ? ' hidden' : ''}"><path d="M${TX},${my - 6} l6,6 l-6,6 l-6,-6 z"/><text x="${TX + 16}" y="${my + 4}">${esc(m.short)}</text></g>`; }); });
     G.main.concat(G.sub).forEach(v => o += node(v));
     return o + '</svg>';
   }
   function treeDetail(v, S) {
     const s = S.st(v), n = v.n, isNext = S.next === v;
     if (s === 'hidden') {
-      const why = v.group ? `「${esc(NW.skilltree.short[v.root.n.skill] || v.root.k)}」（Lv${v.root.lv}）を終えると開きます。` : `幹の前の仕事「${esc(S.prevJob(v.job).short)}」のスキルをすべて終えると開きます。`;
+      const why = v.group ? `「${esc(NW.skilltree.short[v.root.n.skill] || v.root.k)}」（Lv${v.root.lv}）を終えると開きます。` : `幹の前の段「${esc(S.prevJob(v.job).no)} ${esc(S.prevJob(v.job).short)}」のスキルをすべて終えると開きます。`;
       return `<button class="st-x" aria-label="閉じる">×</button><span class="st-badge hidden">未開放</span><div class="small st-where">${why}</div>`;
     }
     const name = n.gap ? n.gap : NW.skillIndex[n.skill].name;
-    const where = v.group ? `サブツリー「${esc(v.group.name)}」（Lv${v.lv}）${v.root ? `・${esc(NW.skilltree.short[v.root.n.skill] || v.root.k)}（Lv${v.root.lv}）から分かれる` : ''}` : `Lv${v.lv}・使う仕事: ${v.jobs.map(esc).join(' / ')}`;
+    const where = v.group ? `サブツリー「${esc(v.group.name)}」（Lv${v.lv}）${v.root ? `・${esc(NW.skilltree.short[v.root.n.skill] || v.root.k)}（Lv${v.root.lv}）から分かれる` : ''}` : `Lv${v.lv}・${esc(v.job.no)} ${esc(v.job.name)}`;
     const stTxt = isNext ? '次の 1 歩' : { done: '完了', open: '進める', locked: '前提がまだ', empty: '空・課題なし', gap: '空・スキル表になし' }[s];
     const l = n.lab && NW.labs.find(x => x.id === n.lab);
     const need = s === 'locked' ? `<div class="small">先に終える前提: ${S.need(n, v.lv).map(q => esc(NW.skillIndex[q].name)).join('、')}</div>` : '';
@@ -900,35 +919,38 @@
   }
   function jobDetail(j, S) {
     const s = S.jst(j), xs = j.nodes.filter(v => v.n.lab), d = xs.filter(v => S.st(v) === 'done').length;
-    const msg = s === 'done' ? 'この仕事のスキルはすべて終えています。' : s === 'cur' ? `課題のあるスキル ${xs.length} 個のうち ${d} 個を終えています。すべて終えると、幹の次の仕事が開きます。` : `幹の前の仕事「${esc(S.prevJob(j).short)}」のスキルをすべて終えると開きます。`;
-    return `<button class="st-x" aria-label="閉じる">×</button><span class="st-badge ${s === 'cur' ? 'open' : s}">${{ done: '完了', cur: '進行中', hidden: '未開放' }[s]}</span><h3>${esc(j.name)}</h3><div class="small st-where">Lv${j.lv} の仕事</div><div class="small">${msg}</div>`;
+    const msg = s === 'pass' ? 'この段のスキルにはまだ課題がありません。教材を読んで次の段へ進んでください。' : s === 'done' ? 'この段のスキルはすべて終えています。' : s === 'cur' ? `課題のあるスキル ${xs.length} 個のうち ${d} 個を終えています。すべて終えると、幹の次の段が開きます。` : `幹の前の段「${esc(S.prevJob(j).no)} ${esc(S.prevJob(j).short)}」のスキルをすべて終えると開きます。`;
+    const mk = j.marks.length ? `<div class="small st-where">◆ この段まで終えると任される仕事: ${j.marks.map(m => esc(m.name)).join(' / ')}</div>` : '';
+    return `<button class="st-x" aria-label="閉じる">×</button><span class="st-badge ${s === 'cur' ? 'open' : s}">${{ done: '完了', cur: '学んでいる段', hidden: '未開放', pass: '課題なし' }[s]}</span><h3>${esc(j.no)} ${esc(j.name)}</h3><div class="small st-where">Lv${j.lv} の学ぶ段</div><div class="small">${msg}</div>${mk}`;
   }
   function renderTree() {
     const T = NW.skilltree, G = NW.treeLayout(T);
     let showAll = false, S;
-    const lvCnt = lv => { const xs = G.main.filter(v => v.lv === lv && v.n.lab); return { d: xs.filter(v => P.labs[v.n.lab]?.done).length, n: xs.length }; };
+    // 数えるのは課題（同じ課題が複数の段に出ても 1 本）
+    const lvCnt = lv => { const xs = [...new Set(G.main.filter(v => v.lv === lv && v.n.lab).map(v => v.n.lab))]; return { d: xs.filter(id => P.labs[id]?.done).length, n: xs.length }; };
     const lvs = T.levels.map(L => Object.assign({ L }, lvCnt(L.lv)));
     const cur = lvs.find(x => x.d < x.n) || lvs[lvs.length - 1];
     const pct = x => x.n ? Math.round(100 * x.d / x.n) : 0;
     $app.innerHTML = `<h1>スキルツリー</h1>
-      <p class="lead">左の太い線が推奨の道順（幹）です。幹の仕事のスキルを終えると、次の仕事が開きます。小さい丸はサブ（余力がある人向け）で、元のスキルを終えると開きます。</p>
-      <ol class="st-track">${lvs.map(x => `<li class="${x.d === x.n ? 'full' : x === cur ? 'cur' : ''}"><span class="st-dot">Lv${x.L.lv}</span><span class="st-tn">${esc(x.L.persona)}</span><span class="st-bar"><i style="width:${pct(x)}%"></i></span><span class="small">${x.d === x.n ? '到達' : `${x.d} / ${x.n}`}</span></li>`).join('')}</ol>
+      <p class="lead">左の太い線が推奨の学ぶ順（幹）です。段のスキルを終えると、次の段が開きます。◆ はその段まで終えると任される仕事です。破線でつながる角の丸い小さいノードはサブ（余力がある人向け）で、元のスキルを終えると開きます。</p>
+      <ol class="st-track">${lvs.map(x => `<li class="${x.d === x.n ? 'full' : x === cur ? 'cur' : ''}"><span class="st-dot">Lv${x.L.lv}</span><span class="st-tn">${esc(x.L.persona)}</span><span class="st-bar"><i style="width:${pct(x)}%"></i></span><span class="small">${x.d === x.n ? '到達' : `課題 ${x.d} / ${x.n}`}</span></li>`).join('')}</ol>
       <details class="st-persona"><summary>各 Lv の人材像</summary><p class="small">${esc(T.env)}</p>
         <table class="st-ptab"><thead><tr><th>Lv</th><th>人材像</th><th>任される仕事</th><th>まだ任せないこと</th></tr></thead><tbody>${T.levels.map(L => `<tr><th>Lv${L.lv}</th><td>${esc(L.persona)}</td><td>${esc(L.jobs)}</td><td>${esc(L.out)}</td></tr>`).join('')}<tr class="beyond"><th>${esc(T.beyond.name)}</th><td>${esc(T.beyond.persona)}</td><td>${esc(T.beyond.jobs)}</td><td>${esc(T.beyond.note)}</td></tr></tbody></table></details>
       <p class="st-nextbar" id="stNext" hidden></p>
-      <div class="st-legend small"><span><i class="lg done"></i>完了</span><span><i class="lg next"></i>次の 1 歩</span><span><i class="lg open"></i>進める</span><span><i class="lg locked"></i>前提がまだ</span><span><i class="lg empty"></i>空</span><span><i class="lg hidden"></i>未開放</span><label class="st-all"><input type="checkbox" id="stAll"> 先も表示</label></div>
+      <div class="st-legend small"><span><i class="lg done"></i>完了</span><span><i class="lg next"></i>次の 1 歩</span><span><i class="lg open"></i>進める</span><span><i class="lg locked"></i>前提がまだ</span><span><i class="lg empty"></i>課題なし</span><span><i class="lg hidden"></i>未開放</span><span><i class="lg subv"></i>サブ</span><label class="st-all"><input type="checkbox" id="stAll"> 先も表示</label></div>
       <div class="st-scroll" id="stScroll"></div>
-      <p class="small st-foot">置き場所が決まっていない不足: ${T.loose.map(n => `${esc(n.gap)}（${esc(n.ref)}）`).join('、')}<br>旧版の表示: <a href="#/roadmap">ロードマップ</a>（全課題を役割 × レベルの順路で並べた一覧）・<a href="#/skills">スキルマップ</a>（分野ごとのスキルと役割別の到達）</p>`;
+      <p class="small st-foot">旧版の表示: <a href="#/roadmap">ロードマップ</a>（全課題を役割 × レベルの順路で並べた一覧）・<a href="#/skills">スキルマップ</a>（分野ごとのスキルと役割別の到達）</p>`;
     const box = document.getElementById('stScroll');
     const byId = {}; G.main.concat(G.sub).forEach(v => byId[v.id] = v);
     const byJob = {}; G.jobs.forEach(j => byJob[j.id] = j);
     let svg, pop;
     const clear = () => { svg.querySelectorAll('.sel,.pre').forEach(e => e.classList.remove('sel', 'pre')); svg.querySelectorAll('.st-e.path').forEach(e => e.classList.remove('path')); };
     const close = () => { pop.hidden = true; clear(); };
-    const place = (x, y, w) => { const pw = 300, right = x + w + 10; pop.style.left = (right + pw > G.width ? Math.max(4, x - pw - 10) : right) + 'px'; pop.style.top = Math.max(4, y - 6) + 'px'; };
+    // 吹き出しは押したノードの真下に出す（同じ行の隣のノードを隠さない）
+    const place = (x, y, h) => { pop.style.left = Math.max(4, Math.min(x, G.width - 304)) + 'px'; pop.style.top = (y + h + 6) + 'px'; };
     const show = (html, x, y, w) => { pop.innerHTML = html; pop.hidden = false; pop.querySelector('.st-x').onclick = close; place(x, y, w); };
     const select = v => {
-      clear(); show(treeDetail(v, S), v.x, v.y, v.w);
+      clear(); show(treeDetail(v, S), v.x, v.y, v.h);
       svg.querySelector(`[data-id="${CSS.escape(v.id)}"]`).classList.add('sel');
       // 前提のノードを青枠で示す（サブは元までの破線も青に）
       if (S.st(v) !== 'hidden') (v.parents || []).forEach(p => { const e = svg.querySelector(`[data-id="${CSS.escape(p.id)}"]`); if (e) e.classList.add('pre'); });
@@ -942,7 +964,7 @@
       svg = box.querySelector('.st-svg'); pop = document.getElementById('stPop');
       const on = (g, f) => { g.onclick = f; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; };
       svg.querySelectorAll('.st-v').forEach(g => on(g, () => select(byId[g.dataset.id])));
-      svg.querySelectorAll('.st-job').forEach(g => on(g, () => { const j = byJob[g.dataset.job]; clear(); g.classList.add('sel'); show(jobDetail(j, S), G.LW - 20, j.y - 11, 0); }));
+      svg.querySelectorAll('.st-job').forEach(g => on(g, () => { const j = byJob[g.dataset.job]; clear(); g.classList.add('sel'); show(jobDetail(j, S), G.TX + 12, j.y - 11, 22); }));
       const nb = document.getElementById('stNext'), nl = S.next && NW.labs.find(x => x.id === S.next.n.lab);
       nb.innerHTML = nl ? `<span class="st-badge nx">次の 1 歩</span><b>${esc(NW.skillIndex[S.next.n.skill].name)}</b><a href="#/lab/${nl.id}">${esc(nl.title)} →</a>` : '';
       nb.hidden = !nl;

@@ -178,7 +178,7 @@ NW.skilltree = {
        "ref": "CCNA 2.4",
        "short": "CLI・show",
        "after": [],
-       "band": "E"
+       "band": "D"
       },
       {
        "gap": "端末に合わせたアクセスポート設定（PoE・音声 VLAN・AP）",
@@ -291,7 +291,7 @@ NW.skilltree = {
        "after": [
         "ts-method"
        ],
-       "band": "E"
+       "band": "D"
       },
       {
        "gap": "無線クライアントの一次切り分け（SSID・電波・認証）",
@@ -300,7 +300,7 @@ NW.skilltree = {
        "after": [
         "svc-dhcp"
        ],
-       "band": "A"
+       "band": "C"
       }
      ],
      "short": "1 台の範囲の切り分け"
@@ -323,7 +323,363 @@ NW.skilltree = {
      "short": "故障機の入れ替え"
     }
    ],
-   "subs": []
+   "subs": [],
+   "steps": [
+    {
+     "id": "1-1",
+     "short": "レイヤ",
+     "name": "レイヤとカプセル化",
+     "nodes": [
+      {
+       "skill": "base-model",
+       "stage": "層の役割"
+      }
+     ]
+    },
+    {
+     "id": "1-2",
+     "short": "機器の操作",
+     "name": "機器への接続と操作",
+     "nodes": [
+      {
+       "gap": "コンソール・SSH での接続、作業ログ、CLI のモードと show の読み方",
+       "ref": "CCNA 2.4・ITN 2",
+       "short": "CLI・接続",
+       "stage": "接続と show",
+       "after": [],
+       "band": "E"
+      }
+     ]
+    },
+    {
+     "id": "1-3",
+     "short": "物理層",
+     "name": "物理層",
+     "nodes": [
+      {
+       "skill": "l1-media",
+       "stage": "種類とリンク",
+       "lab": "l1-fiber-txrx-swap"
+      },
+      {
+       "skill": "l1-duplex",
+       "stage": "status を読む"
+      },
+      {
+       "gap": "CDP / LLDP で隣接機器と構成図を照合する",
+       "ref": "CCNA 2.3",
+       "short": "CDP・LLDP",
+       "stage": "構成図と照合",
+       "after": [],
+       "band": "A"
+      }
+     ]
+    },
+    {
+     "id": "1-4",
+     "short": "2 進数",
+     "name": "2 進数と 16 進数",
+     "nodes": [
+      {
+       "gap": "2 進数・16 進数の変換",
+       "ref": "ITN 5",
+       "short": "2 進数",
+       "stage": "変換",
+       "after": [],
+       "band": "B"
+      }
+     ]
+    },
+    {
+     "id": "1-5",
+     "short": "L2 スイッチ",
+     "name": "Ethernet と L2 スイッチ",
+     "nodes": [
+      {
+       "skill": "l2-arp",
+       "stage": "MAC 学習",
+       "lab": "l2-default-gateway"
+      },
+      {
+       "skill": "l2-vlan",
+       "stage": "アクセスポート",
+       "lab": "l2-access-vlan"
+      },
+      {
+       "gap": "端末に合わせたアクセスポート設定（PoE・音声 VLAN・AP）",
+       "ref": "CCNA 2.2",
+       "short": "PoE・音声 VLAN",
+       "stage": "端末に合わせる",
+       "after": [],
+       "band": "A"
+      },
+      {
+       "skill": "l2-stp",
+       "stage": "ループと BPDU Guard",
+       "lab": "ops-alert-first-response",
+       "rel": 1
+      },
+      {
+       "skill": "l2-sec",
+       "stage": "err-disable の復旧",
+       "lab": "l2-portsec-errdisable"
+      },
+      {
+       "skill": "sec-nac",
+       "stage": "認証の状態を読む"
+      }
+     ]
+    },
+    {
+     "id": "1-6",
+     "short": "IPv4",
+     "name": "IPv4 とサブネット",
+     "nodes": [
+      {
+       "skill": "ip-subnet",
+       "stage": "計算と VLAN の対応",
+       "lab": "design-branch-ip-plan"
+      },
+      {
+       "gap": "プライベートアドレス（RFC 1918）とグローバルアドレス",
+       "ref": "CCNA 1.7",
+       "short": "アドレスの種類",
+       "stage": "RFC 1918",
+       "after": [],
+       "band": "B"
+      },
+      {
+       "gap": "デフォルトゲートウェイと端末 OS 側の確認（ipconfig・ip addr・nslookup）",
+       "ref": "CCNA 1.10",
+       "short": "ゲートウェイと端末",
+       "stage": "端末側で確かめる",
+       "after": [],
+       "band": "E"
+      }
+     ]
+    },
+    {
+     "id": "1-7",
+     "short": "ルーティング",
+     "name": "ルーティング（スタティックを設定して経路表を読む）",
+     "nodes": [
+      {
+       "skill": "rt-principle",
+       "stage": "経路表を読む",
+       "lab": "pc-traceroute-isolate",
+       "rel": 1
+      },
+      {
+       "skill": "rt-static",
+       "stage": "手順書どおり設定",
+       "lab": "pc-traceroute-isolate",
+       "rel": 1
+      },
+      {
+       "skill": "rt-ospf-adj",
+       "stage": "O の経路と隣接を読む",
+       "lab": "build-ospf-from-sheet"
+      }
+     ]
+    },
+    {
+     "id": "1-8",
+     "short": "構成を読む",
+     "name": "拠点スイッチの構成を読む",
+     "nodes": [
+      {
+       "gap": "SVI・L3 スイッチでの VLAN 間ルーティング",
+       "ref": "CCNA 2.1",
+       "short": "SVI・L3 SW",
+       "stage": "Vlan IF を読む",
+       "after": [],
+       "band": "A"
+      },
+      {
+       "skill": "l2-trunk",
+       "stage": "許可 VLAN を読む",
+       "lab": "ops-branch-build",
+       "rel": 1
+      },
+      {
+       "skill": "l2-lag",
+       "stage": "状態を読む"
+      }
+     ]
+    },
+    {
+     "id": "1-9",
+     "short": "TCP・DHCP・DNS",
+     "name": "トランスポートとアプリ",
+     "nodes": [
+      {
+       "gap": "TCP/UDP とポート番号",
+       "ref": "CCNA 1.5",
+       "short": "TCP/UDP・ポート",
+       "stage": "番号",
+       "after": [],
+       "band": "C"
+      },
+      {
+       "gap": "ICMP（ping・traceroute と TTL）",
+       "ref": "ITN 13",
+       "short": "ICMP・traceroute",
+       "stage": "TTL",
+       "after": [],
+       "band": "E"
+      },
+      {
+       "skill": "svc-dhcp",
+       "stage": "取得とリレーを読む",
+       "lab": "l2-access-vlan",
+       "rel": 1
+      },
+      {
+       "skill": "svc-dns",
+       "stage": "名前解決",
+       "lab": "dns-stale-cache"
+      }
+     ]
+    },
+    {
+     "id": "1-10",
+     "short": "ACL を読む",
+     "name": "ACL の基本",
+     "nodes": [
+      {
+       "skill": "sec-acl",
+       "stage": "ヒットと方向を読む"
+      }
+     ]
+    },
+    {
+     "id": "1-11",
+     "short": "無線 LAN",
+     "name": "無線 LAN の基本",
+     "nodes": [
+      {
+       "skill": "svc-wlan",
+       "stage": "SSID・帯域・AP と WLC"
+      }
+     ]
+    },
+    {
+     "id": "1-12",
+     "short": "運用の基本",
+     "name": "運用の基本",
+     "nodes": [
+      {
+       "skill": "svc-ntp",
+       "stage": "時刻",
+       "lab": "ntp-log-timestamp"
+      },
+      {
+       "skill": "ops-log",
+       "stage": "読む",
+       "lab": "ntp-log-timestamp",
+       "rel": 1
+      },
+      {
+       "skill": "ops-monitor",
+       "stage": "アラートを読む",
+       "lab": "ops-alert-first-response",
+       "rel": 1
+      },
+      {
+       "skill": "ops-change",
+       "stage": "手順書どおりに実施",
+       "lab": "post-check-compare"
+      },
+      {
+       "gap": "パラメータシート（Lv1 読む・Lv2 埋めてコンフィグを作る・Lv3 項目を決める）",
+       "ref": "NW スペシャリスト 2-2・3-1、日本の SIer の実務",
+       "short": "パラメータシート",
+       "stage": "読む",
+       "after": [],
+       "band": "E"
+      },
+      {
+       "skill": "ops-doc",
+       "stage": "記録と連絡",
+       "lab": "ops-alert-first-response",
+       "rel": 1
+      }
+     ]
+    },
+    {
+     "id": "1-13",
+     "short": "一次対応",
+     "name": "切り分けと一次対応",
+     "nodes": [
+      {
+       "skill": "ts-method",
+       "stage": "層ごと",
+       "lab": "pc-traceroute-isolate"
+      },
+      {
+       "skill": "ts-incident",
+       "stage": "一次対応",
+       "lab": "ops-alert-first-response"
+      },
+      {
+       "gap": "無線の一次切り分け（SSID・電波・認証のどこで止まるか）",
+       "ref": "CCNA 2.6〜2.9",
+       "short": "無線の一次対応",
+       "stage": "どこで止まるか",
+       "after": [],
+       "band": "A"
+      }
+     ]
+    },
+    {
+     "id": "1-14",
+     "short": "機器の交換",
+     "name": "機器の交換",
+     "nodes": [
+      {
+       "skill": "ops-config",
+       "stage": "戻す",
+       "lab": "ops-rma-replace",
+       "rel": 1
+      },
+      {
+       "gap": "ファイル転送（TFTP・SCP）、OS バージョンとライセンスの確認",
+       "ref": "CCNA 4.9",
+       "short": "ファイル転送・OS",
+       "stage": "転送と版",
+       "after": [],
+       "band": "D"
+      },
+      {
+       "skill": "ops-lifecycle",
+       "stage": "交換",
+       "lab": "ops-rma-replace"
+      }
+     ]
+    }
+   ],
+   "marks": [
+    {
+     "name": "手順書どおりにポートの VLAN を変え、作業前後を確認する",
+     "after": "1-12",
+     "short": "ポートの VLAN 変更"
+    },
+    {
+     "name": "監視アラートを受け、影響を見て連絡する",
+     "after": "1-13",
+     "short": "アラートの一次対応"
+    },
+    {
+     "name": "「つながらない」を 1 台の範囲で切り分ける",
+     "after": "1-13",
+     "short": "1 台の範囲の切り分け"
+    },
+    {
+     "name": "故障機を代替機に入れ替える",
+     "after": "1-14",
+     "short": "故障機の入れ替え"
+    }
+   ]
   },
   {
    "lv": 2,
@@ -373,7 +729,7 @@ NW.skilltree = {
         "l2-vlan",
         "rt-principle"
        ],
-       "band": "A"
+       "band": "B"
       }
      ],
      "short": "拠点・フロアの構築"
@@ -537,7 +893,7 @@ NW.skilltree = {
        "after": [
         "ops-capture"
        ],
-       "band": "E"
+       "band": "D"
       }
      ],
      "short": "二次切り分け"
@@ -585,13 +941,18 @@ NW.skilltree = {
      ]
     },
     {
-     "name": "認証（802.1X）",
-     "persona": "社内 LAN への接続を 802.1X で絞れる人",
-     "why": "導入している企業が限られ、端末側の管理部門と組む仕事",
+     "name": "端末接続の制御",
+     "persona": "802.1X のない拠点や暗号化まで含めて、端末の接続を絞れる人",
+     "why": "端末の接続制御はメインの 802.1X・MAC 認証で扱う。Port Security は 802.1X のない古い拠点などに残る程度",
      "nodes": [
       {
-       "skill": "sec-nac",
-       "lab": "dot1x-radius-key"
+       "gap": "Port Security（MAC アドレスの数・固定）",
+       "ref": "CCNA 5.7",
+       "short": "Port Security",
+       "after": [
+        "l2-sec"
+       ],
+       "band": "A"
       },
       {
        "gap": "MACsec・TrustSec",
@@ -605,20 +966,9 @@ NW.skilltree = {
      ]
     },
     {
-     "name": "IPv6",
-     "persona": "社内への IPv6 導入を扱える人",
-     "why": "社内 LAN は IPv4 のままの企業が多い。インターネット回線が IPoE（IPv6）の拠点では Lv2 でも必要になる",
-     "nodes": [
-      {
-       "skill": "ip-v6",
-       "lab": "ipv6-ra-missing"
-      }
-     ]
-    },
-    {
      "name": "無線・LB",
      "persona": "無線の設計やサーバ側の負荷分散を任せられる人",
-     "why": "チャネル設計や AP 台数の設計は専任かベンダーが担う。無線の一次切り分けは Lv1 のメインに置く",
+     "why": "メインの Lv1 で無線の基本と一次切り分けを扱う。チャネル設計や AP 台数の設計は専任かベンダーが担う",
      "nodes": [
       {
        "skill": "svc-wlan",
@@ -629,6 +979,363 @@ NW.skilltree = {
        "lab": "lb-healthcheck-design"
       }
      ]
+    }
+   ],
+   "steps": [
+    {
+     "id": "2-1",
+     "short": "初期設定と手順書",
+     "name": "作業の型と初期設定",
+     "nodes": [
+      {
+       "skill": "ops-change",
+       "stage": "手順書と切り戻しを書く",
+       "lab": "ops-uplink-move-procedure"
+      },
+      {
+       "gap": "パラメータシート（Lv1 読む・Lv2 埋めてコンフィグを作る・Lv3 項目を決める）",
+       "ref": "NW スペシャリスト 2-2・3-1、日本の SIer の実務",
+       "short": "パラメータシート",
+       "stage": "埋めて作る",
+       "after": [],
+       "band": "E"
+      },
+      {
+       "gap": "初期設定（ホスト名・管理 IP・SSH・AAA と RADIUS による管理ログイン・NTP・syslog）",
+       "ref": "CCNA 4.8・5.3",
+       "short": "初期設定",
+       "stage": "キッティング",
+       "after": [],
+       "band": "D"
+      }
+     ]
+    },
+    {
+     "id": "2-2",
+     "short": "スイッチの構築",
+     "name": "スイッチの構築",
+     "nodes": [
+      {
+       "skill": "l2-trunk",
+       "stage": "組む",
+       "lab": "l2-trunk-allowed"
+      },
+      {
+       "skill": "l2-stp",
+       "stage": "設計",
+       "lab": "l2-mac-flap-loop"
+      },
+      {
+       "skill": "l2-lag",
+       "stage": "組む",
+       "lab": "lag-member-suspended"
+      },
+      {
+       "skill": "l1-counters",
+       "stage": "読解",
+       "lab": "l2-duplex-mismatch",
+       "rel": 1
+      },
+      {
+       "skill": "l1-duplex",
+       "stage": "不一致の切り分け",
+       "lab": "l2-duplex-mismatch"
+      }
+     ]
+    },
+    {
+     "id": "2-3",
+     "short": "ゲートウェイ",
+     "name": "VLAN 間ルーティングとゲートウェイ",
+     "nodes": [
+      {
+       "skill": "ip-plan",
+       "stage": "拠点の計画",
+       "lab": "ospf-area-design",
+       "rel": 1
+      },
+      {
+       "gap": "SVI・L3 スイッチでの VLAN 間ルーティング",
+       "ref": "CCNA 2.1",
+       "short": "SVI・L3 SW",
+       "stage": "組む",
+       "after": [],
+       "band": "A"
+      },
+      {
+       "skill": "svc-dhcp",
+       "stage": "リレーを組む",
+       "lab": "dhcp-relay-missing"
+      },
+      {
+       "skill": "ha-fhrp",
+       "stage": "組む",
+       "lab": "hsrp-preempt-missing"
+      }
+     ]
+    },
+    {
+     "id": "2-4",
+     "short": "ルーティング構築",
+     "name": "ルーティングの構築",
+     "nodes": [
+      {
+       "skill": "rt-static",
+       "stage": "戻り経路・フローティング",
+       "lab": "rt-static-return"
+      },
+      {
+       "skill": "rt-ospf-adj",
+       "stage": "組む",
+       "lab": "ospf-passive-default"
+      }
+     ]
+    },
+    {
+     "id": "2-5",
+     "short": "ACL と NAT",
+     "name": "ACL と NAT を書く",
+     "nodes": [
+      {
+       "skill": "sec-acl",
+       "stage": "書いて適用",
+       "lab": "acl-guest-dns"
+      },
+      {
+       "skill": "sec-nat",
+       "stage": "組む",
+       "lab": "nat-inside-missing"
+      }
+     ]
+    },
+    {
+     "id": "2-6",
+     "short": "IPv6",
+     "name": "IPv6 の基本",
+     "nodes": [
+      {
+       "skill": "ip-v6",
+       "stage": "アドレスと SLAAC",
+       "lab": "ipv6-ra-missing"
+      }
+     ]
+    },
+    {
+     "id": "2-7",
+     "short": "インターネット出口",
+     "name": "インターネット出口",
+     "nodes": [
+      {
+       "gap": "インターネット回線と ISP 接続の種類（フレッツの PPPoE・IPoE（DS-Lite・MAP-E）、固定 IP サービス）",
+       "ref": "日本の企業網の実務",
+       "short": "回線・ISP 接続",
+       "stage": "PPPoE・IPoE・固定 IP",
+       "after": [],
+       "band": "C"
+      },
+      {
+       "gap": "MTU と TCP MSS の調整（PPPoE・IPsec・GRE）",
+       "ref": "日本の企業網の実務",
+       "short": "MTU・MSS",
+       "stage": "PPPoE",
+       "after": [],
+       "band": "C"
+      },
+      {
+       "skill": "sec-fw",
+       "stage": "ポリシーを読み書き"
+      },
+      {
+       "skill": "rt-bgp-peer",
+       "stage": "ISP と eBGP",
+       "lab": "bgp-ibgp-update-source"
+      },
+      {
+       "skill": "rt-redist",
+       "stage": "デフォルトを流す・フィルタ"
+      },
+      {
+       "skill": "ha-track",
+       "stage": "回線切替",
+       "lab": "hsrp-track-failover"
+      }
+     ]
+    },
+    {
+     "id": "2-8",
+     "short": "拠点間 WAN",
+     "name": "本社と拠点をつなぐ WAN",
+     "nodes": [
+      {
+       "gap": "閉域網（IP-VPN・広域イーサネット）とキャリアとの経路",
+       "ref": "CCNA 1.2・ENSA 7、日本の企業網の実務",
+       "short": "閉域網 WAN",
+       "stage": "キャリアとの経路",
+       "after": [],
+       "band": "B"
+      },
+      {
+       "skill": "sec-vpn",
+       "stage": "インターネット VPN",
+       "lab": "ipsec-phase1-mismatch"
+      },
+      {
+       "gap": "トンネル（GRE・VTI）で VPN 越しに OSPF を通す",
+       "ref": "ENCOR 2.2",
+       "short": "GRE・VTI",
+       "stage": "OSPF を通す",
+       "after": [],
+       "band": "B"
+      }
+     ]
+    },
+    {
+     "id": "2-9",
+     "short": "品質と管理",
+     "name": "品質と管理の仕上げ",
+     "nodes": [
+      {
+       "skill": "svc-qos",
+       "stage": "マーキングの確認",
+       "lab": "design-wan-bandwidth",
+       "rel": 1
+      },
+      {
+       "skill": "sec-harden",
+       "stage": "VTY・不要サービス",
+       "lab": "ssh-hardening"
+      },
+      {
+       "skill": "sec-nac",
+       "stage": "802.1X を設定",
+       "lab": "dot1x-radius-key"
+      },
+      {
+       "skill": "ops-monitor",
+       "stage": "SNMP を設定",
+       "lab": "snmp-monitor-design"
+      },
+      {
+       "skill": "ops-log",
+       "stage": "設定",
+       "lab": "test-nfr-ops-security-exec",
+       "rel": 1
+      },
+      {
+       "skill": "ops-config",
+       "stage": "バックアップ・差分",
+       "lab": "archive-diff-rollback"
+      },
+      {
+       "gap": "機器の OS 更新（事前確認・切り戻し）",
+       "ref": "NW スペシャリスト 4-2",
+       "short": "OS 更新",
+       "stage": "手順と切り戻し",
+       "after": [],
+       "band": "D"
+      },
+      {
+       "gap": "構成台帳・資産の管理",
+       "ref": "NW スペシャリスト 4-1",
+       "short": "構成台帳",
+       "stage": "更新",
+       "after": [],
+       "band": "D"
+      }
+     ]
+    },
+    {
+     "id": "2-10",
+     "short": "二次切り分け",
+     "name": "二次切り分け",
+     "nodes": [
+      {
+       "gap": "SPAN / RSPAN でキャプチャを取る",
+       "ref": "ENCOR 4.5",
+       "short": "SPAN",
+       "stage": "取り方",
+       "after": [],
+       "band": "E"
+      },
+      {
+       "skill": "ops-capture",
+       "stage": "読む",
+       "lab": "capture-arp-duplicate-ip"
+      },
+      {
+       "skill": "ts-logs",
+       "stage": "突き合わせ",
+       "lab": "l2-mac-flap-loop",
+       "rel": 1
+      },
+      {
+       "skill": "ts-complex",
+       "stage": "複数原因",
+       "lab": "l2-newfloor-noip"
+      }
+     ]
+    },
+    {
+     "id": "2-11",
+     "short": "構築後の試験",
+     "name": "構築後の試験",
+     "nodes": [
+      {
+       "gap": "単体試験・結合試験の項目",
+       "ref": "日本の SIer の実務",
+       "short": "単体・結合試験",
+       "stage": "項目",
+       "after": [],
+       "band": "E"
+      },
+      {
+       "skill": "test-perf",
+       "stage": "実施",
+       "lab": "iperf-wan-acceptance"
+      },
+      {
+       "skill": "test-opsec",
+       "stage": "実施",
+       "lab": "test-nfr-ops-security-exec"
+      }
+     ]
+    }
+   ],
+   "marks": [
+    {
+     "name": "拠点・フロアを構築する",
+     "after": "2-3",
+     "short": "拠点・フロアの構築"
+    },
+    {
+     "name": "インターネット出口を持つ",
+     "after": "2-7",
+     "short": "インターネット出口"
+    },
+    {
+     "name": "本社と拠点を経路でつなぐ",
+     "after": "2-8",
+     "short": "本社と拠点の経路"
+    },
+    {
+     "name": "管理アクセスと監視を整える",
+     "after": "2-9",
+     "short": "管理アクセスと監視"
+    },
+    {
+     "name": "変更作業の手順書を作って実施する",
+     "after": "2-9",
+     "short": "変更の手順書と実施"
+    },
+    {
+     "name": "複数台にまたがる障害を二次切り分けする",
+     "after": "2-10",
+     "short": "二次切り分け"
+    },
+    {
+     "name": "構築後の試験をする（単体・結合・運用）",
+     "after": "2-11",
+     "short": "構築後の試験"
     }
    ]
   },
@@ -803,19 +1510,24 @@ NW.skilltree = {
    "subs": [
     {
      "name": "経路制御の応用",
-     "persona": "統合や移行で複数のルーティングをつなぐ人",
-     "why": "再配布は移行や会社統合のときに出る。EIGRP は既存網に残っていることがあり、OSPF への移行で再配布と組み合わせる",
+     "persona": "既存網に残る EIGRP や映像配信の網を扱える人",
+     "why": "再配布の設計はメインの Lv3 で扱う。EIGRP は既存網に残っていることがあり OSPF への移行で使う。マルチキャストは映像配信や一部の業務システムに限られる",
      "nodes": [
-      {
-       "skill": "rt-redist",
-       "lab": "redist-route-map"
-      },
       {
        "gap": "EIGRP（既存網の運用と OSPF への移行）",
        "ref": "ENCOR 3.2",
        "short": "EIGRP",
        "after": [
         "rt-redist"
+       ],
+       "band": "B"
+      },
+      {
+       "gap": "マルチキャスト（IGMP・PIM）",
+       "ref": "ENCOR 3.3",
+       "short": "マルチキャスト",
+       "after": [
+        "rt-ospf-adj"
        ],
        "band": "B"
       }
@@ -897,22 +1609,6 @@ NW.skilltree = {
      ]
     },
     {
-     "name": "マルチキャスト",
-     "persona": "映像配信や一斉配信の網を扱える人",
-     "why": "企業網では映像配信や一部の業務システムに限られる",
-     "nodes": [
-      {
-       "gap": "マルチキャスト（IGMP・PIM）",
-       "ref": "ENCOR 3.3",
-       "short": "マルチキャスト",
-       "after": [
-        "rt-ospf-adj"
-       ],
-       "band": "B"
-      }
-     ]
-    },
-    {
      "name": "リード（移行）",
      "persona": "移行全体をまとめる人",
      "why": "Lv3 の人材像の範囲外。その先の役割であるリードへの入口",
@@ -922,6 +1618,208 @@ NW.skilltree = {
        "lab": "carrier-l3vpn-migration"
       }
      ]
+    }
+   ],
+   "steps": [
+    {
+     "id": "3-1",
+     "short": "経路と冗長の設計",
+     "name": "経路と冗長の設計",
+     "nodes": [
+      {
+       "skill": "rt-ospf-design",
+       "stage": "エリア・集約",
+       "lab": "build-ospf-template-review"
+      },
+      {
+       "skill": "rt-redist",
+       "stage": "どこで何を流すか",
+       "lab": "redist-route-map"
+      },
+      {
+       "skill": "ha-converge",
+       "stage": "BFD・タイマ",
+       "lab": "bfd-convergence-design"
+      },
+      {
+       "skill": "ha-fhrp",
+       "stage": "設計",
+       "lab": "design-ha-core"
+      }
+     ]
+    },
+    {
+     "id": "3-2",
+     "short": "境界の設計",
+     "name": "境界の設計",
+     "nodes": [
+      {
+       "skill": "sec-acl",
+       "stage": "設計",
+       "lab": "final-branch-smb",
+       "rel": 1
+      },
+      {
+       "skill": "sec-fw",
+       "stage": "ゾーン・非対称",
+       "lab": "fw-asymmetric-return"
+      },
+      {
+       "skill": "rt-bgp-policy",
+       "stage": "LP・AS-PATH",
+       "lab": "bgp-second-isp-no-advert"
+      },
+      {
+       "gap": "クラウド・SaaS 向け出口の設計（ローカルブレイクアウト・プロキシ）",
+       "ref": "NW スペシャリスト 2-1・2-2",
+       "short": "SaaS 出口",
+       "stage": "ブレイクアウト",
+       "after": [],
+       "band": "C"
+      }
+     ]
+    },
+    {
+     "id": "3-3",
+     "short": "要件と品質",
+     "name": "要件と品質",
+     "nodes": [
+      {
+       "skill": "req-nfr",
+       "stage": "非機能要件",
+       "lab": "test-nfr-performance",
+       "rel": 1
+      },
+      {
+       "skill": "svc-qos",
+       "stage": "設計",
+       "lab": "qos-voice-policy"
+      }
+     ]
+    },
+    {
+     "id": "3-4",
+     "short": "設計書",
+     "name": "設計書",
+     "nodes": [
+      {
+       "gap": "パラメータシート（Lv1 読む・Lv2 埋めてコンフィグを作る・Lv3 項目を決める）",
+       "ref": "NW スペシャリスト 2-2・3-1、日本の SIer の実務",
+       "short": "パラメータシート",
+       "stage": "項目を決める",
+       "after": [],
+       "band": "E"
+      },
+      {
+       "skill": "ops-doc",
+       "stage": "設計書・報告書",
+       "lab": "ops-incident-report"
+      }
+     ]
+    },
+    {
+     "id": "3-5",
+     "short": "試験の設計",
+     "name": "試験の設計",
+     "nodes": [
+      {
+       "skill": "test-coverage",
+       "stage": "網羅",
+       "lab": "test-plan-from-requirements"
+      },
+      {
+       "skill": "test-ha",
+       "stage": "切替試験",
+       "lab": "test-failover-plan"
+      },
+      {
+       "skill": "test-perf",
+       "stage": "設計",
+       "lab": "test-nfr-performance"
+      }
+     ]
+    },
+    {
+     "id": "3-6",
+     "short": "難しい障害",
+     "name": "難しい障害",
+     "nodes": [
+      {
+       "skill": "ops-capture",
+       "stage": "プロトコルを追う",
+       "lab": "nat-sip-alg-capture"
+      },
+      {
+       "skill": "base-model",
+       "stage": "レイヤをまたぐ原因",
+       "lab": "capture-tcp-mtu-blackhole"
+      },
+      {
+       "skill": "ts-complex",
+       "stage": "複合障害",
+       "lab": "final-branch-smb"
+      },
+      {
+       "gap": "セキュリティインシデントの対応（不正通信の調査・遮断・報告）",
+       "ref": "NW スペシャリスト 4-3",
+       "short": "セキュリティ事案",
+       "stage": "対応",
+       "after": [],
+       "band": "C"
+      }
+     ]
+    },
+    {
+     "id": "3-7",
+     "short": "レビュー",
+     "name": "レビュー",
+     "nodes": [
+      {
+       "skill": "ops-change",
+       "stage": "レビュー",
+       "lab": "test-procedure-review"
+      },
+      {
+       "gap": "設計書・パラメータシートのレビュー",
+       "ref": "NW スペシャリスト 3-1",
+       "short": "設計レビュー",
+       "stage": "設計",
+       "after": [],
+       "band": "E"
+      }
+     ]
+    }
+   ],
+   "marks": [
+    {
+     "name": "FW・NAT・経路をまたいで設計する",
+     "after": "3-2",
+     "short": "FW・NAT・経路の設計"
+    },
+    {
+     "name": "音声・会議の品質を設計する",
+     "after": "3-3",
+     "short": "音声の品質設計"
+    },
+    {
+     "name": "冗長構成全体を設計し、切替試験をする",
+     "after": "3-5",
+     "short": "冗長設計と切替試験"
+    },
+    {
+     "name": "性能試験を設計する",
+     "after": "3-5",
+     "short": "性能試験の設計"
+    },
+    {
+     "name": "難しい障害の原因を突き止め、報告する",
+     "after": "3-6",
+     "short": "難しい障害と報告"
+    },
+    {
+     "name": "他人の設計・手順・テンプレートをレビューする",
+     "after": "3-7",
+     "short": "設計・手順のレビュー"
     }
    ]
   }
