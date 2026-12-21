@@ -1,0 +1,16 @@
+nwdsl: "0.1"
+network: {name: acl-hit-direction-read}
+sites: [{id: hq, name: 本社}]
+devices:
+  - id: L3SW1
+    site: hq
+    role: l3switch
+    interfaces: [{name: Vlan10, ipv4: 10.1.10.1/24, segment: v10}, {name: Vlan20, ipv4: 10.1.20.1/24, segment: v20}]
+  - {id: PC-15, site: hq, role: client, interfaces: [{name: eth0, ipv4: 10.1.10.15/24, segment: v10}]}
+  - {id: 勤怠, site: hq, role: server, platform: 旧, interfaces: [{name: eth0, ipv4: 10.1.20.20/24, segment: v20}]}
+  - {id: KINTAI2, site: hq, role: server, platform: 新, interfaces: [{name: eth0, ipv4: 10.1.20.30/24, segment: v20}]}
+segments:
+  - {id: v10, site: hq, name: 総務部 VLAN 10, ipv4: 10.1.10.0/24}
+  - {id: v20, site: hq, name: サーバ VLAN 20, ipv4: 10.1.20.0/24}
+views:
+  - {id: logical, title: 論理構成, layers: [logical], show_l3: all, note: "Vlan20 に ACL TO-SRV が付いている（方向は CLI で確かめる）"}

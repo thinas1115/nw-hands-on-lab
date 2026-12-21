@@ -1,0 +1,19 @@
+nwdsl: "0.1"
+network: {name: wlan-client-triage}
+sites: [{id: hq, name: 本社 4F}]
+devices:
+  - {id: SW-4F, site: hq, role: l2switch, interfaces: [{name: Gi1/0/1}, {name: Gi1/0/2}, {name: Gi1/0/3}]}
+  - {id: AP-4F-01, site: hq, role: ap, platform: 東, interfaces: [{name: Gi0}, {name: wlan0}]}
+  - {id: AP-4F-02, site: hq, role: ap, interfaces: [{name: Gi0}, {name: wlan0}]}
+  - {id: AP-4F-03, site: hq, role: ap, platform: 会議室 A, interfaces: [{name: Gi0}, {name: wlan0}]}
+  - {id: PC-W01, site: hq, role: client, platform: 倉庫の奥, interfaces: [{name: wlan0}]}
+  - {id: PC-W02, site: hq, role: client, interfaces: [{name: wlan0}]}
+  - {id: PC-W03, site: hq, role: client, interfaces: [{name: wlan0}]}
+links:
+  - {type: lan-cable, endpoints: ["SW-4F:Gi1/0/1", "AP-4F-01:Gi0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SW-4F:Gi1/0/2", "AP-4F-02:Gi0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SW-4F:Gi1/0/3", "AP-4F-03:Gi0"], speed: 1G, media: UTP Cat6}
+  - {type: wireless, endpoints: ["AP-4F-02:wlan0", "PC-W02:wlan0"]}
+  - {type: wireless, endpoints: ["AP-4F-03:wlan0", "PC-W03:wlan0"]}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wireless], note: "SSID CORP-WLAN。PC-W01 はどの AP にも接続していない。WLC・RADIUS・DHCP は本社の別の場所"}

@@ -1,0 +1,12 @@
+nwdsl: "0.1"
+network: {name: duplex-status-read}
+sites: [{id: hq, name: 本社 総務部}]
+devices:
+  - {id: SW-SOM-01, site: hq, role: l2switch, platform: "speed auto / duplex auto", interfaces: [{name: Gi1/0/10}, {name: Gi1/0/9}]}
+  - {id: PRN-02, site: hq, role: client, platform: "100M / 全二重 固定", interfaces: [{name: eth0}]}
+  - {id: SOM-PC-09, site: hq, role: client, interfaces: [{name: eth0}]}
+links:
+  - {type: lan-cable, endpoints: ["SW-SOM-01:Gi1/0/10", "PRN-02:eth0"], speed: 100M, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["SW-SOM-01:Gi1/0/9", "SOM-PC-09:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "速度は今リンクしている値。アップリンクは省略"}

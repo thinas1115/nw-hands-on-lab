@@ -1,0 +1,29 @@
+nwdsl: "0.1"
+network: {name: layer-headers-router}
+sites: [{id: br, name: 拠点}, {id: hq, name: 本社}]
+devices:
+  - {id: PC-21, site: br, role: client, interfaces: [{name: eth0, ipv4: 10.20.1.21/24, segment: br}]}
+  - id: BR-R1
+    site: br
+    role: router
+    interfaces: [{name: Gi0/0, ipv4: 10.20.1.1/24, segment: br}, {name: Gi0/1, ipv4: 172.16.0.1/30}]
+  - id: HQ-R1
+    site: hq
+    role: router
+    interfaces: [{name: Gi0/1, ipv4: 172.16.0.2/30}, {name: Gi0/2, ipv4: 10.0.20.1/24, segment: srv}]
+  - {id: WEB01, site: hq, role: server, interfaces: [{name: eth0, ipv4: 10.0.20.10/24, segment: srv}]}
+segments:
+  - {id: br, site: br, name: 拠点 LAN, ipv4: 10.20.1.0/24}
+  - {id: srv, site: hq, name: サーバ, ipv4: 10.0.20.0/24}
+clouds: [{id: wan, name: WAN, kind: wan}]
+circuits:
+  - {id: c-br, provider: キャリア, service: 広域イーサネット, bandwidth: 100M}
+  - {id: c-hq, provider: キャリア, service: 広域イーサネット, bandwidth: 1G}
+links:
+  - {type: lan-cable, endpoints: ["PC-21:eth0", "BR-R1:Gi0/0"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR-R1:Gi0/1", wan], circuit: c-br}
+  - {type: wan-circuit, endpoints: ["HQ-R1:Gi0/1", wan], circuit: c-hq}
+  - {type: lan-cable, endpoints: ["HQ-R1:Gi0/2", "WEB01:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "キャプチャ点 A = PC-21 の NIC、B = BR-R1 Gi0/1 のミラー"}
+  - {id: logical, title: 論理構成 (サブネット), layers: [logical], show_l3: all, note: "BR-R1 と HQ-R1 の間は 172.16.0.0/30"}
