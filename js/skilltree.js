@@ -101,7 +101,10 @@ NW.skilltree = {
   "wan-closed": "B",
   "rt-tunnel": "B",
   "sec-saas": "C",
-  "ts-secinc": "C"
+  "ts-secinc": "C",
+  "rt-eigrp": "B",
+  "rt-mcast": "B",
+  "wan-sdwan": "B"
  },
  "short": {
   "base-model": "OSI モデル",
@@ -178,7 +181,10 @@ NW.skilltree = {
   "wan-closed": "閉域網 WAN",
   "rt-tunnel": "GRE・VTI",
   "sec-saas": "SaaS 出口",
-  "ts-secinc": "セキュリティ事案"
+  "ts-secinc": "セキュリティ事案",
+  "rt-eigrp": "EIGRP",
+  "rt-mcast": "マルチキャスト",
+  "wan-sdwan": "SD-WAN"
  },
  "levels": [
   {
@@ -875,13 +881,7 @@ NW.skilltree = {
        "lab": "pbr-guest-isp2"
       },
       {
-       "gap": "SD-WAN",
-       "ref": "ENCOR 1.2、NW スペシャリスト 2-2",
-       "short": "SD-WAN",
-       "after": [
-        "sec-vpn"
-       ],
-       "band": "B"
+       "skill": "wan-sdwan"
       }
      ]
     },
@@ -1459,22 +1459,10 @@ NW.skilltree = {
      "why": "再配布の設計はメインの Lv3 で扱う。EIGRP は既存網に残っていることがあり OSPF への移行で使う。マルチキャストは映像配信や一部の業務システムに限られる",
      "nodes": [
       {
-       "gap": "EIGRP（既存網の運用と OSPF への移行）",
-       "ref": "ENCOR 3.2",
-       "short": "EIGRP",
-       "after": [
-        "rt-redist"
-       ],
-       "band": "B"
+       "skill": "rt-eigrp"
       },
       {
-       "gap": "マルチキャスト（IGMP・PIM）",
-       "ref": "ENCOR 3.3",
-       "short": "マルチキャスト",
-       "after": [
-        "rt-ospf-adj"
-       ],
-       "band": "B"
+       "skill": "rt-mcast"
       }
      ]
     },
@@ -2022,6 +2010,15 @@ NW.skilltree = {
   "ts-secinc": [
    "sec-fw",
    "l2-arp"
+  ],
+  "rt-eigrp": [
+   "rt-redist"
+  ],
+  "rt-mcast": [
+   "rt-ospf-adj"
+  ],
+  "wan-sdwan": [
+   "sec-vpn"
   ]
  }
 };
