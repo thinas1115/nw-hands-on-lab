@@ -13,7 +13,7 @@
   }
   function badge(type) { const t = NW.types[type]; return `<span class="badge ${t.cls}">${t.label}</span>`; }
   // Lv と作業の種類（例: Lv2・構築。リードの課題は「リード」だけ）。Issue #125
-  function lvBadge(l) { return `<span class="badge lv" title="${esc(NW.lvName(l.lv) + ': ' + NW.lvDef(l.lv).persona)}">${esc(NW.labTag(l))}</span>`; }
+  function lvBadge(l) { return `<span class="badge lv" title="${NW.isLead(l) ? 'リードの課題（Lv1〜3 の外）' : esc(NW.lvName(l.lv) + ': ' + NW.lvDef(l.lv).persona)}">${esc(NW.labTag(l))}</span>`; }
 
   // ---------- Home ----------
   // 種別の名前が作業の種類と同じ（設計の課題で種別も設計）ときは、バッジと同じ語を 2 回出さない
@@ -33,7 +33,7 @@
     const nx = nextLab();
     const lp = lvProgress();
     let html = `<h1>ロードマップ</h1><p class="small old-note">旧版の表示です。推奨の道順は <a href="#/tree">スキルツリー</a> にまとめ直しました。</p>
-      <p class="lead">全 ${total} 課題を Lv の順（Lv1 → Lv2 → Lv3 → その先のリード）に並べ、同じ Lv の中は作業の種類（運用・構築・設計）で分けています。Lv の段はスキルツリーの人材像と同じです。</p>
+      <p class="lead">全 ${total} 課題を Lv の順（Lv1 → Lv2 → Lv3）に並べ、同じ Lv の中は作業の種類（運用・構築・設計）で分けています。Lv の段はスキルツリーの人材像と同じです。</p>
       <div class="card home-top">
         <div class="ht-prog"><div class="ht-label">全体の進み具合</div>
           <div class="ht-num"><b>${done}</b> / ${total} 課題</div>
@@ -45,7 +45,8 @@
           : '<div class="ht-next"><div class="ht-title">全課題を完了しました</div></div>'}
       </div>
       <details class="legend-box"><summary>Lv・作業の種類・種別の見方</summary>
-        <table class="t"><tr><th>Lv</th><th>人材像</th><th>任される仕事</th></tr>${NW.lvList.map(n => `<tr><td class="nw"><b>${esc(NW.lvName(n))}</b></td><td>${esc(NW.lvDef(n).persona)}</td><td class="small">${esc(NW.lvDef(n).jobs)}</td></tr>`).join('')}</table>
+        <table class="t lv-def"><tr><th>Lv</th><th>人材像と任される仕事</th></tr>${NW.lvList.map(n => `<tr><td class="nw"><b>${esc(NW.lvName(n))}</b></td><td><b>${esc(NW.lvDef(n).persona)}</b><div class="small">${esc(NW.lvDef(n).jobs)}</div></td></tr>`).join('')}</table>
+        <p class="small">リードの課題（要件・方式・移行・障害の指揮）は Lv に入れず、一覧の最後にまとめています。</p>
         <table class="t"><tr><th>作業の種類</th><th>やること</th></tr>${NW.kindOrder.map(k => `<tr><td class="nw"><b>${esc(NW.kinds[k].name)}</b></td><td>${esc(NW.kinds[k].desc)}</td></tr>`).join('')}</table>
         <table class="t"><tr><th>種別</th><th>やること</th></tr>
           <tr><td>${typeMark('design')}</td><td>要件から構成・設定値を決める</td></tr>
@@ -73,13 +74,20 @@
       html += `<section class="stage" id="lv-${n}"><div class="stage-head"><h2>${esc(NW.lvName(n))}</h2>
         <span class="bar" style="width:90px"><i style="width:${d / all.length * 100}%"></i></span><span class="pct">${d}/${all.length}</span></div>
         <div class="stage-desc">${esc(NW.lvDef(n).persona)}</div>`;
-      const groups = n === 4 ? [[null, labs]] : NW.kindOrder.map(k => [k, labs.filter(l => l.kind === k)]).filter(g => g[1].length);
+      const groups = NW.kindOrder.map(k => [k, labs.filter(l => l.kind === k)]).filter(g => g[1].length);
       for (const [k, xs] of groups) {
         if (k) html += `<h3 class="kind-h">${esc(NW.kinds[k].name)}<span class="small">${esc(NW.roles[k].levels[n].can)}</span></h3>`;
         html += `<div class="lab-grid">${xs.map(l => labCard(l, true)).join('')}</div>`;
       }
       html += `</section>`;
     });
+    // リードの課題は Lv の外の別枠（Lv・作業の種類で絞り込んでいるときは出さない）
+    { const all = NW.labs.filter(NW.isLead), labs = all.filter(match);
+      if (labs.length) { const d = all.filter(l => P.labs[l.id]?.done).length;
+        html += `<section class="stage" id="lead"><div class="stage-head"><h2>リードの課題</h2>
+          <span class="bar" style="width:90px"><i style="width:${d / all.length * 100}%"></i></span><span class="pct">${d}/${all.length}</span></div>
+          <div class="stage-desc">Lv1〜3 の外の、要件・方式・移行・障害の指揮の課題です。スキルツリーと Lv には入れていません。</div>
+          <div class="lab-grid">${labs.map(l => labCard(l, true)).join('')}</div></section>`; } }
     html += `<div class="row"><button class="ghost" id="resetAll">進捗をすべてリセット</button></div>`;
     $app.innerHTML = html;
     document.querySelectorAll('.filters .chip').forEach(b => b.onclick = () => {
@@ -103,7 +111,7 @@
     $app.innerHTML = `
       <div class="small"><a href="#/roadmap">ロードマップ</a> › ${esc(NW.labTag(lab))}</div>
       <h1>${sameName(lab) ? '' : badge(lab.type) + ' '}${lvBadge(lab)} ${esc(lab.title)}</h1>
-      <div class="small lv-note">${esc(NW.lvName(lab.lv))}の目安: ${esc(NW.lvDef(lab.lv).persona)}${NW.kindAt(lab) ? `。${esc(NW.kinds[lab.kind].name)}では、${esc(NW.kindAt(lab))}` : ''} <a href="#/guide#levels">Lv と作業の種類</a></div>
+      <div class="small lv-note">${NW.isLead(lab) ? 'リードの課題: Lv1〜3 の外の、要件・方式・移行・障害の指揮の課題です。' : `${esc(NW.lvName(lab.lv))}の目安: ${esc(NW.lvDef(lab.lv).persona)}${NW.kindAt(lab) ? `。${esc(NW.kinds[lab.kind].name)}では、${esc(NW.kindAt(lab))}` : ''}`} <a href="#/guide#levels">Lv と作業の種類</a></div>
       <div class="lab-meta">${lab.time ? `<div class="small">所要時間の目安 ${esc(lab.time)}</div>` : ''}${(() => {
         const main = lab.skill && NW.skillIndex[lab.skill], rel = (lab.skillIds || []).filter(id => id !== lab.skill && NW.skillIndex[id]);
         const tags = `<dl class="lab-skills">`
@@ -509,7 +517,7 @@
     ['ops', '運用', '監視・一次対応・障害の切り分けで見る値と判断'],
     ['build', '構築', '設定値の根拠、投入前後の確認、試験の実施方法'],
     ['design', '設計', '方式の比較と、値・構成の決め方'],
-    ['lead', 'リード', 'Lv3 の先の段。要件・移行・体制・指揮の判断'],
+    ['lead', 'リード', '要件・移行・体制・指揮の判断（Lv の外の課題）'],
   ];
   // 節は fig（1 枚）＋ body か、parts（[{fig, body, cfg}]）で図と説明の組を順に並べる
   const learnPart = x => `<div class="${x.fig ? 'learn-grid' : ''}">${x.fig ? `<div class="learn-fig">${x.fig}</div>` : ''}<div class="learn-text">${x.body || ''}${learnCfg(x.cfg)}</div></div>`;
@@ -527,7 +535,7 @@
     if (!sk || !L0) { $app.innerHTML = '<p>教材が見つかりません。 <a href="#/learn">教材の一覧へ</a></p>'; return; }
     const all = learnSkills(), idx = all.indexOf(sk), prev = all[idx - 1], next = all[idx + 1];
     // 作業の種類のタブ（運用・構築・設計）とリードのタブでは、その種類（リードは Lv）の課題のうちこのスキルを扱うものだけを出す
-    const inTab = l => tab === 'lead' ? l.lv === 4 : NW.kinds[tab] ? l.kind === tab : true;
+    const inTab = l => tab === 'lead' ? NW.isLead(l) : NW.kinds[tab] ? l.kind === tab : true;
     const labs = NW.labs.filter(l => (l.skillIds || []).includes(id) && inTab(l));
     const drills = Object.entries(NW.drillSkills || {}).filter(([, v]) => v.includes(id)).map(([k]) => NW.drills.find(d => d.id === k)).filter(Boolean);
     const done = labs.filter(l => P.labs[l.id]?.done).length;
@@ -580,9 +588,9 @@
       <ul><li>選択式・複数選択・数値入力のほか、<b>表に記入</b>（行ごとに自動採点）、<b>並べ替え</b>（手順の順番）、<b>記述</b>（設計のまとめ。キーワードで観点を自動判定し、模範解答と見比べて足りない観点を自分でチェック）があります。</li>
       <li>ロードマップは Lv・作業の種類・種別・進捗で絞り込めます（複数選択可）。</li></ul>
       <h3 id="levels">Lv と作業の種類</h3>
-      <p class="small">課題は Lv を 1 つと、作業の種類（運用・構築・設計）を 1 つ持ちます。Lv の段はスキルツリーの人材像と同じで、1 = 手順や指示どおりにできる、2 = 一人で任せられる、3 = 他人の作業をレビューし、難しい案件を引き受けられる、です。リードは Lv3 の先の段で、要件・方式・移行・障害指揮の課題が入ります。障害対応は運用に含めています。測るスキルは課題カードの先頭のタグです。</p>
-      <table class="lv-table"><tr><th>Lv</th><th>人材像</th><th>任される仕事</th></tr>
-      ${NW.lvList.map(n => `<tr><td class="nw"><span class="badge lv">${esc(NW.lvName(n))}</span></td><td>${esc(NW.lvDef(n).persona)}</td><td>${esc(NW.lvDef(n).jobs)}</td></tr>`).join('')}
+      <p class="small">課題は Lv を 1 つと、作業の種類（運用・構築・設計）を 1 つ持ちます。Lv は Lv1〜Lv3 の 3 段で、スキルツリーの人材像と同じです。障害対応は運用に含めています。測るスキルは課題カードの先頭のタグです。リードの課題（要件・方式・移行・障害の指揮）は Lv に入れず、ロードマップの最後にまとめています。</p>
+      <table class="t lv-def"><tr><th>Lv</th><th>人材像と任される仕事</th></tr>
+      ${NW.lvList.map(n => `<tr><td class="nw"><span class="badge lv">${esc(NW.lvName(n))}</span></td><td><b>${esc(NW.lvDef(n).persona)}</b><br><span class="small">${esc(NW.lvDef(n).jobs)}</span></td></tr>`).join('')}
       </table>
       <table class="lv-table"><tr><th>作業の種類</th><th>Lv1 の目安</th><th>Lv2 の目安</th><th>Lv3 の目安</th></tr>
       ${NW.kindOrder.map(k => `<tr><td><b>${esc(NW.kinds[k].name)}</b><br><span class="small">${esc(NW.kinds[k].desc)}</span></td>${[1, 2, 3].map(n => `<td>${esc(NW.roles[k].levels[n].can)}</td>`).join('')}</tr>`).join('')}
@@ -630,23 +638,16 @@
   }
 
   // ---------- Skill map ----------
-  // スキル × Lv。課題は測るスキルを 1 つ持つ（lab.skill）。Lv n に到達 = Lv1〜n の課題をすべて完了（リードは Lv3 の先）。
+  // スキル × Lv。課題は測るスキルを 1 つ持つ（lab.skill）。Lv n に到達 = Lv1〜n の課題をすべて完了（リードの課題は Lv の外）。
   // スキルごとも同じ考え方で、そのスキルを測る課題だけで見る。
-  // スキル詳細: Lv（行）× 作業の種類（列）のマスに、そのスキルを測る課題を置く。リードの行は 1 マス
+  // スキル詳細: Lv ごとに、そのスキルを測る課題を 1 行ずつ並べる（作業の種類は行頭の札）。リードの課題は最後に別枠
   function lvGrid(skId, labs) {
     const T = (NW.learnTab || {})[skId] || {};
-    const head = NW.kindOrder.map(k => {
-      const xs = labs.filter(l => l.kind === k), d = xs.filter(l => P.labs[l.id]?.done).length;
-      return `<div class="rg-h"><b>${esc(NW.kinds[k].name)}</b><span class="small">${xs.length ? `${d} / ${xs.length} 完了` : '課題なし'}</span>${T[k] ? `<a class="small" href="#/learn/${skId}/${k}">教材の${esc(NW.kinds[k].name)}タブ</a>` : ''}</div>`;
-    }).join('');
-    const cell = xs => xs.map(l => { const dn = P.labs[l.id]?.done; return `<a class="rg-lab${dn ? ' done' : ''}" href="#/lab/${l.id}"><span>${dn ? '<span class="tick">✓</span>' : ''}${esc(l.title)}</span><span class="rg-t"><span class="nw">${esc(NW.types[l.type].label)}</span>${l.time ? '・<span class="nw">' + esc(l.time) + '</span>' : ''}</span></a>`; }).join('');
-    const sel = P.skillLv;
-    const rows = NW.lvList.map(n => {
-      const lh = `<div class="rg-lv${sel === n ? ' cur' : ''}"><b>${esc(NW.lvName(n))}</b><span class="small">${esc(NW.lvDef(n).persona)}</span>${n === 4 && T.lead ? `<a class="small" href="#/learn/${skId}/lead">教材のリードタブ</a>` : ''}</div>`;
-      if (n === 4) { const xs = labs.filter(l => l.lv === 4); return lh + `<div class="rg-c rg-span${xs.length ? '' : ' empty'}${sel === n ? ' cur' : ''}">${cell(xs)}</div>`; }
-      return lh + NW.kindOrder.map(k => { const xs = labs.filter(l => l.lv === n && l.kind === k); return `<div class="rg-c${xs.length ? '' : ' empty'}${sel === n ? ' cur' : ''}">${cell(xs)}</div>`; }).join('');
-    }).join('');
-    return `<div class="role-grid lv-grid"><div class="rg-corner"></div>${head}${rows}</div>`;
+    const item = l => { const dn = P.labs[l.id]?.done; return `<li class="${dn ? 'done' : ''}"><span class="tmark">${l.kind ? esc(NW.kinds[l.kind].name) : 'リード'}</span><a href="#/lab/${l.id}">${esc(l.title)}</a><span class="small">${esc(NW.types[l.type].label)}${l.time ? '・' + esc(l.time) : ''}</span>${dn ? '<span class="donemark">✓ 完了</span>' : ''}</li>`; };
+    const rows = NW.lvList.map(n => { const xs = labs.filter(l => l.lv === n); return `<div class="sl-row${P.skillLv === n ? ' cur' : ''}"><div class="sl-lv">${esc(NW.lvName(n))}</div>${xs.length ? `<ul>${xs.map(item).join('')}</ul>` : '<div class="small sl-none">課題なし</div>'}</div>`; }).join('');
+    const lead = labs.filter(NW.isLead);
+    const tabs = NW.kindOrder.concat('lead').filter(k => T[k]).map(k => `<a href="#/learn/${skId}/${k}">${k === 'lead' ? 'リード' : esc(NW.kinds[k].name)}</a>`);
+    return `<div class="sl">${rows}${lead.length ? `<div class="sl-row lead"><div class="sl-lv">リードの課題</div><ul>${lead.map(item).join('')}</ul></div>` : ''}</div>${tabs.length ? `<div class="small sl-tabs">教材の作業ごとのタブ: ${tabs.join('・')}</div>` : ''}`;
   }
   // 到達した Lv: Lv1 から順に、その Lv までの課題をすべて完了した一番上の Lv（0 = 未到達）
   function reached(labs) {
@@ -735,7 +736,7 @@
     const nx = nextLab(), demo = NW.labs.find(l => l.id === DEMO_LAB) || NW.labs[0];
     const skills = learnSkills();
     // Lv × 作業の種類の課題数
-    const cnt = (n, k) => NW.labs.filter(l => l.lv === n && (n === 4 || l.kind === k)).length;
+    const cnt = (n, k) => NW.labs.filter(l => l.lv === n && l.kind === k).length;
     const topo = (window.NW_TOPOLOGIES || {})[demo.id];
     const cont = nx && done ? `<a class="tp-cont" href="#/lab/${nx.id}"><span class="tp-cont-l">続きから</span><b>${esc(nx.title)}</b><span class="small">${esc(NW.labTag(nx))}・${esc(NW.types[nx.type].label)}・完了 ${done} / ${total}</span><span class="tp-arrow">→</span></a>` : '';
     $app.innerHTML = `<div class="tp">
@@ -767,12 +768,13 @@
 
       <section class="tp-sec">
         <h2>Lv と作業の種類</h2>
-        <p class="small">課題は Lv（Lv1〜Lv3、その先のリード）と、作業の種類（運用・構築・設計）を持ちます。Lv はスキルツリーの人材像の段で、1 は手順や指示どおりにできる、2 は一人で任せられる、3 は他人の作業をレビューし難しい案件を引き受けられる、の目安です。数字を押すと、その組み合わせで絞り込んだ一覧を開きます。</p>
+        <p class="small">課題は Lv（Lv1〜Lv3）と、作業の種類（運用・構築・設計）を持ちます。Lv はスキルツリーの人材像の段で、1 は手順や指示どおりにできる、2 は一人で任せられる、3 は他人の作業をレビューし難しい案件を引き受けられる、の目安です。数字を押すと、その組み合わせで絞り込んだ一覧を開きます。</p>
         <div class="tp-matrix-wrap"><table class="tp-matrix tp-role">
           <thead><tr><th></th>${NW.kindOrder.map(k => `<th>${esc(NW.kinds[k].name)}</th>`).join('')}</tr></thead>
           <tbody>${NW.lvList.map(n => `<tr><th><b>${esc(NW.lvName(n))}</b><div class="small">${esc(NW.lvDef(n).persona)}</div></th>
-            ${n === 4 ? `<td colspan="${NW.kindOrder.length}"><div class="tp-rc"><button class="tp-cell" data-n="4">${cnt(4)}</button></div><div class="small">${esc(NW.lvDef(4).jobs)}</div></td>` : NW.kindOrder.map(k => { const c = cnt(n, k); return `<td><div class="tp-rc">${c ? `<button class="tp-cell" data-n="${n}" data-k="${k}">${c}</button>` : '<span class="tp-zero">–</span>'}</div><div class="small">${esc(NW.roles[k].levels[n].can)}</div></td>`; }).join('')}</tr>`).join('')}</tbody>
+            ${NW.kindOrder.map(k => { const c = cnt(n, k); return `<td><div class="tp-rc">${c ? `<button class="tp-cell" data-n="${n}" data-k="${k}">${c}</button>` : '<span class="tp-zero">–</span>'}</div><div class="small">${esc(NW.roles[k].levels[n].can)}</div></td>`; }).join('')}</tr>`).join('')}</tbody>
         </table></div>
+        <p class="small">ほかに、Lv の外の<a href="#/roadmap" id="tpLead">リードの課題</a>（要件・方式・移行・障害の指揮）が ${NW.labs.filter(NW.isLead).length} 本あります。</p>
       </section>
 
       <section class="tp-sec">
@@ -789,8 +791,9 @@
         ソースは <a href="https://github.com/thinas1115/nw-hands-on-lab">GitHub</a>。</footer>
     </div>`;
     $app.querySelectorAll('.tp-cell').forEach(b => b.onclick = () => {
-      P.filter = { lv: [+b.dataset.n], kind: b.dataset.k ? [b.dataset.k] : [], type: [], st: [] }; save(); location.hash = '#/roadmap';
+      P.filter = { lv: [+b.dataset.n], kind: [b.dataset.k], type: [], st: [] }; save(); location.hash = '#/roadmap';
     });
+    document.getElementById('tpLead').onclick = () => { P.filter = { lv: [], kind: [], type: [], st: [] }; save(); setTimeout(() => document.getElementById('lead')?.scrollIntoView(), 50); };
     setupDemoTerm(demo);
   }
   // トップのお試しターミナル。課題の進捗には記録しない
@@ -948,7 +951,7 @@
       <p class="lead">左の太い線が推奨の学ぶ順（幹）です。段のスキルを終えると、次の段が開きます。◆ はその段まで終えると任される仕事です。破線でつながる角の丸い小さいノードはサブ（余力がある人向け）で、元のスキルを終えると開きます。</p>
       <ol class="st-track">${lvs.map(x => `<li class="${x.d === x.n ? 'full' : x === cur ? 'cur' : ''}"><span class="st-dot">Lv${x.L.lv}</span><span class="st-tn">${esc(x.L.persona)}</span><span class="st-bar"><i style="width:${pct(x)}%"></i></span><span class="small">${x.d === x.n ? '到達' : `課題 ${x.d} / ${x.n}`}</span></li>`).join('')}</ol>
       <details class="st-persona"><summary>各 Lv の人材像</summary><p class="small">${esc(T.env)}</p>
-        <table class="st-ptab"><thead><tr><th>Lv</th><th>人材像</th><th>任される仕事</th><th>まだ任せないこと</th></tr></thead><tbody>${T.levels.map(L => `<tr><th>Lv${L.lv}</th><td>${esc(L.persona)}</td><td>${esc(L.jobs)}</td><td>${esc(L.out)}</td></tr>`).join('')}<tr class="beyond"><th>${esc(T.beyond.name)}</th><td>${esc(T.beyond.persona)}</td><td>${esc(T.beyond.jobs)}</td><td>${esc(T.beyond.note)}</td></tr></tbody></table></details>
+        <table class="st-ptab"><thead><tr><th>Lv</th><th>人材像</th><th>任される仕事</th><th>まだ任せないこと</th></tr></thead><tbody>${T.levels.map(L => `<tr><th>Lv${L.lv}</th><td>${esc(L.persona)}</td><td>${esc(L.jobs)}</td><td>${esc(L.out)}</td></tr>`).join('')}</tbody></table></details>
       <p class="st-nextbar" id="stNext" hidden></p>
       <div class="st-legend small"><span><i class="lg done"></i>完了</span><span><i class="lg next"></i>次の 1 歩</span><span><i class="lg open"></i>進める</span><span><i class="lg locked"></i>前提がまだ</span><span><i class="lg empty"></i>課題なし</span><span><i class="lg hidden"></i>未開放</span><span><i class="lg subv"></i>サブ</span><label class="st-all"><input type="checkbox" id="stAll"> 先も表示</label></div>
       <div class="st-scroll" id="stScroll"></div>

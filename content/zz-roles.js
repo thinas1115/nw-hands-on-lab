@@ -119,7 +119,8 @@
   }
 })();
 // Lv は 1 本（Issue #125）。上の表の [役割, レベル] を、Lv と作業の種類のタグとして読む。
-//   Lv: 1〜3 はスキルツリーの人材像の段（js/skilltree.js の levels）、リードの課題は Lv3 の先の段「リード」（l.lv = 4）
+//   Lv: 1〜3 はスキルツリーの人材像の段（js/skilltree.js の levels）。
+//   リードの課題は Lv に入れず、別枠「リードの課題」にする（並び順のため内部では l.lv = 4、NW.lvList には入れない）
 //   作業の種類（l.kind）: ops=運用（障害対応を含む）/ build=構築 / design=設計。リードの課題は種類を持たない
 (function () {
   NW.kinds = {
@@ -128,7 +129,8 @@
     design: { name: '設計', desc: '詳細設計と試験設計。構成・設定値・試験を決める' },
   };
   NW.kindOrder = ['ops', 'build', 'design'];
-  NW.lvList = [1, 2, 3, 4];
+  NW.lvList = [1, 2, 3];
+  NW.isLead = l => l.lv === 4;
   NW.lvName = n => n === 4 ? 'リード' : 'Lv' + n;
   // 各 Lv の人材像（スキルツリーと同じもの）
   NW.lvDef = n => { const T = NW.skilltree; if (n === 4) return { persona: T.beyond.persona, jobs: T.beyond.jobs, out: '' }; const L = T.levels.find(x => x.lv === n); return { persona: L.persona, jobs: L.jobs, out: L.out }; };
