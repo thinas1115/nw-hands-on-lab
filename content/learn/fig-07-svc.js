@@ -264,7 +264,7 @@
     check: 'WLC の <code>show wireless client mac-address &lt;MAC&gt; detail</code> の Policy Manager State（RUN で接続完了）、端末のイベントログを見ます。',
   } });
   tag('svc-wlan', 'WLC とローミング', 'svc-wlan:5');
-  after('svc-wlan', 'WLC とローミング', { h: '使用例: フロアの AP と SSID', fig: useWlan, memo: 'svc-wlan:6', body: {
+  after('svc-wlan', 'WLC とローミング', { h: '使用例: フロアの AP と SSID', fig: useWlan, memo: 'svc-wlan:7', body: {
     need: 'オフィスの 1 フロアを AP 6 台で覆い、社員用とゲスト用を別の VLAN に分けます。',
     what: '5 GHz 帯のチャネル 36・40・44・48・149・153 を、隣り合う AP が別になるように割り当てます。SSID CORP は 802.1X で VLAN 10、GUEST はパスフレーズで VLAN 99 にします。',
     result: '隣り合う AP が干渉しにくくなり、端末は席を移動すると電波の強い AP に移ります。社員とゲストの通信は VLAN で分かれます。',
