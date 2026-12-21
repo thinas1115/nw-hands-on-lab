@@ -140,9 +140,7 @@
     ${t(20, 252, ['両側の show interfaces を並べて、片側に CRC、反対側に late collision があればデュプレックス不一致をまず疑います。', '直すときは両側を auto にそろえる（または両側を同じ値で固定）。片側だけ変えると一時的に切れます。'], { size: 12 })}`, '不一致のときに出る症状');
 
   // ---------------------------------------------------------------- IF カウンタ
-  const ifA = termAt(20, 0, 11);  // 引き出し線は指す行の高さから出す
-  const showint = svg(720, 330, `
-    ${term(20, 0, 470, [
+  const ifLines = [
       '#SW1# show interfaces Gi1/0/5',
       'GigabitEthernet1/0/5 is up, line protocol is up',
       '  Full-duplex, 1000Mb/s, media type is 10/100/1000BaseTX',
@@ -154,15 +152,25 @@
       '     0 output errors, 0 collisions, 0 interface resets',
       '     0 late collision, 0 deferred',
       '  Last clearing of "show interface" counters 1d02h',
-    ], { size: 11 })}
-    ${callout(470, ifA.row(1), 500, 24, '① up / up なら L1・L2 は動いている', { size: 11 })}
-    ${callout(470, ifA.row(2), 500, 54, '② 速度とデュプレックス', { size: 11 })}
-    ${callout(470, ifA.row(5), 500, 100, '③ 受信側の品質エラー', { size: 11, bold: true, fill: C.red })}
-    ${t(504, 116, 'CRC = FCS が合わないフレームを受信', { size: 11, fill: C.red })}
-    ${callout(470, ifA.row(7), 500, 146, '④ 送信キューでの廃棄', { size: 11, bold: true })}
-    ${t(504, 162, '出口が混んでいる（輻輳）', { size: 11 })}
-    ${callout(470, ifA.row(9), 500, 190, '⑤ 半二重のときだけ増える', { size: 11 })}
-    ${callout(470, ifA.row(11), 500, 216, '⑥ いつから数えた値か', { size: 11, bold: true })}
+  ];
+  const ifA = termAt(20, 0, 11);
+  // [行, 下線の開始列, 終了列, 説明, 書式, 補足]
+  const ifMarks = [
+    [1, 28, 47, '① up / up なら L1・L2 は動いている', {}],
+    [2, 2, 23, '② 速度とデュプレックス', {}],
+    [5, 5, 32, '③ 受信側の品質エラー', { bold: true, fill: C.red }, 'CRC = FCS が合わないフレームを受信'],
+    [7, 5, 30, '④ 送信キューでの廃棄（出口の輻輳）', { bold: true }],
+    [8, 22, 34, '⑤ 半二重のときだけ増える', {}],
+    [10, 36, 50, '⑥ いつから数えた値か', { bold: true }],
+  ];
+  const showint = svg(720, 330, `
+    ${term(20, 0, 470, ifLines, { size: 11 })}
+    ${ifMarks.map(([row, c0, c1, label, o, sub]) => {
+      // 指す語に下線を引き、線は行の文字の終わりから同じ高さで右の説明へ（斜めにしない）
+      const y = ifA.row(row), u = ifA.row(row) + 9, end = ifA.col(ifLines[row].replace(/^[#!]/, '').length) + 6;
+      return `<line x1="${ifA.col(c0)}" y1="${u}" x2="${ifA.col(c1)}" y2="${u}" stroke="${o.fill || '#94a3b8'}" stroke-width="1.5"/>`
+        + callout(end, y, 500, y, label, { size: 11, ...o }) + (sub ? t(504, y + 18, sub, { size: 11, fill: o.fill || C.sub }) : '');
+    }).join('')}
     ${note(20, 230, 680, ['カウンタは機器の起動時（または clear counters した時）からの合計です。', '「2380 CRC」だけでは、昔のものか今増えているのか分かりません。', '!必ず時間をおいて 2 回取り、増えた分（増分）で判断します。', 'Input の値は「このポートで受けた」側の問題、Output の値は「このポートから出す」側の問題です。'])}`, 'show interfaces の読みどころ');
 
   const errtab = svg(720, 275, `
