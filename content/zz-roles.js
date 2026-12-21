@@ -118,10 +118,26 @@
     if (!(l.skillIds || []).includes(l.skill)) l.skillIds = [l.skill].concat(l.skillIds || []);
   }
 })();
-// 推奨の進め方の順に並べ替える（同じ役割 × レベルの中は元の順）
+// Lv は 1 本（Issue #125）。上の表の [役割, レベル] を、Lv と作業の種類のタグとして読む。
+//   Lv: 1〜3 はスキルツリーの人材像の段（js/skilltree.js の levels）、リードの課題は Lv3 の先の段「リード」（l.lv = 4）
+//   作業の種類（l.kind）: ops=運用（障害対応を含む）/ build=構築 / design=設計。リードの課題は種類を持たない
 (function () {
-  const idx = l => { const i = NW.route.indexOf(l.role + l.rlv); return i < 0 ? 99 : i; };
+  NW.kinds = {
+    ops: { name: '運用', desc: '監視・定型変更・障害対応。動いているネットワークを止めずに保つ' },
+    build: { name: '構築', desc: '設定の投入と変更作業。設計を設定と手順に落とす' },
+    design: { name: '設計', desc: '詳細設計と試験設計。構成・設定値・試験を決める' },
+  };
+  NW.kindOrder = ['ops', 'build', 'design'];
+  NW.lvList = [1, 2, 3, 4];
+  NW.lvName = n => n === 4 ? 'リード' : 'Lv' + n;
+  // 各 Lv の人材像（スキルツリーと同じもの）
+  NW.lvDef = n => { const T = NW.skilltree; if (n === 4) return { persona: T.beyond.persona, jobs: T.beyond.jobs, out: '' }; const L = T.levels.find(x => x.lv === n); return { persona: L.persona, jobs: L.jobs, out: L.out }; };
+  // 種類ごとの、その Lv での目安（旧「役割 × レベル」の定義文を使う）
+  NW.kindAt = l => l.kind && NW.roles[l.kind] ? NW.roles[l.kind].levels[l.lv].can : '';
+  NW.labTag = l => l.lv === 4 ? 'リード' : `${NW.lvName(l.lv)}・${NW.kinds[l.kind].name}`;
+  for (const l of NW.labs) { if (!l.role) continue; l.lv = l.role === 'lead' ? 4 : l.rlv; l.kind = l.role === 'lead' ? null : l.role; }
+  // 並び順: Lv → 作業の種類（運用・構築・設計）→ 元の順
+  const ko = l => l.kind ? NW.kindOrder.indexOf(l.kind) : 9;
   const orig = new Map(NW.labs.map((l, i) => [l, i]));
-  NW.labs.sort((a, b) => idx(a) - idx(b) || orig.get(a) - orig.get(b));
-  NW.cellName = k => `${NW.roles[k.slice(0, -1)].name} ${k.slice(-1)}`;
+  NW.labs.sort((a, b) => (a.lv || 9) - (b.lv || 9) || ko(a) - ko(b) || orig.get(a) - orig.get(b));
 })();
