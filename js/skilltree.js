@@ -6,41 +6,85 @@ window.NW = window.NW || {};
 NW.skilltree = {
  "bands": [
   [
+   "E",
+   "切り分け・作業・試験"
+  ],
+  [
    "A",
-   "物理・L2"
+   "拠点 LAN"
   ],
   [
    "B",
-   "IP・ルーティング・冗長"
+   "本社・拠点間の経路"
   ],
   [
    "C",
-   "セキュリティ・サービス"
+   "インターネット出口"
   ],
   [
    "D",
-   "運用・切り分け"
-  ],
-  [
-   "E",
-   "設計・試験"
+   "管理・監視"
   ]
  ],
  "band": {
-  "base": "A",
-  "l1": "A",
-  "l2": "A",
-  "ip": "B",
-  "rt": "B",
-  "ha": "B",
-  "sec": "C",
-  "svc": "C",
-  "ops": "D",
-  "ts": "D",
-  "req": "E",
-  "test": "E",
-  "mig": "E",
-  "dc": "E"
+  "l1-media": "A",
+  "l1-duplex": "A",
+  "l1-counters": "A",
+  "l2-vlan": "A",
+  "l2-trunk": "A",
+  "l2-arp": "A",
+  "l2-stp": "A",
+  "l2-lag": "A",
+  "l2-sec": "A",
+  "l2-stack": "A",
+  "ha-fhrp": "A",
+  "svc-dhcp": "A",
+  "svc-wlan": "A",
+  "sec-nac": "A",
+  "dc-cloud": "A",
+  "ip-subnet": "B",
+  "rt-principle": "B",
+  "ip-plan": "B",
+  "ip-v6": "B",
+  "rt-static": "B",
+  "rt-ospf-adj": "B",
+  "rt-ospf-design": "B",
+  "ha-converge": "B",
+  "sec-vpn": "B",
+  "rt-redist": "B",
+  "rt-pbr": "B",
+  "rt-vrf": "B",
+  "svc-qos": "B",
+  "sec-nat": "C",
+  "sec-acl": "C",
+  "sec-fw": "C",
+  "rt-bgp-peer": "C",
+  "rt-bgp-policy": "C",
+  "ha-track": "C",
+  "svc-dns": "C",
+  "svc-lb": "C",
+  "ops-monitor": "D",
+  "ops-log": "D",
+  "svc-ntp": "D",
+  "sec-harden": "D",
+  "ops-config": "D",
+  "ops-lifecycle": "D",
+  "ops-auto": "D",
+  "ops-flow": "D",
+  "base-model": "E",
+  "ts-method": "E",
+  "ts-incident": "E",
+  "ts-logs": "E",
+  "ts-complex": "E",
+  "ops-change": "E",
+  "ops-doc": "E",
+  "ops-capture": "E",
+  "req-nfr": "E",
+  "test-coverage": "E",
+  "test-perf": "E",
+  "test-ha": "E",
+  "test-opsec": "E",
+  "mig-design": "E"
  },
  "short": {
   "base-model": "OSI モデル",
@@ -127,7 +171,7 @@ NW.skilltree = {
        "ref": "CCNA 2.4",
        "short": "CLI・show",
        "after": [],
-       "band": "D"
+       "band": "E"
       },
       {
        "gap": "端末に合わせたアクセスポート設定（PoE・音声 VLAN・AP）",
@@ -238,7 +282,7 @@ NW.skilltree = {
        "after": [
         "ts-method"
        ],
-       "band": "D"
+       "band": "E"
       },
       {
        "gap": "無線クライアントの一次切り分け（SSID・電波・認証）",
@@ -247,7 +291,7 @@ NW.skilltree = {
        "after": [
         "svc-dhcp"
        ],
-       "band": "C"
+       "band": "A"
       }
      ]
     },
@@ -318,7 +362,7 @@ NW.skilltree = {
         "l2-vlan",
         "rt-principle"
        ],
-       "band": "B"
+       "band": "A"
       }
      ]
     },
@@ -477,7 +521,7 @@ NW.skilltree = {
        "after": [
         "ops-capture"
        ],
-       "band": "D"
+       "band": "E"
       }
      ]
     },
@@ -518,7 +562,7 @@ NW.skilltree = {
        "after": [
         "sec-vpn"
        ],
-       "band": "C"
+       "band": "B"
       }
      ]
     },
@@ -538,7 +582,7 @@ NW.skilltree = {
        "after": [
         "sec-nac"
        ],
-       "band": "C"
+       "band": "A"
       }
      ]
     },
@@ -772,7 +816,7 @@ NW.skilltree = {
        "after": [
         "l2-stack"
        ],
-       "band": "E"
+       "band": "A"
       },
       {
        "gap": "VXLAN・EVPN",
@@ -781,7 +825,7 @@ NW.skilltree = {
        "after": [
         "l2-stack"
        ],
-       "band": "E"
+       "band": "A"
       }
      ]
     },
