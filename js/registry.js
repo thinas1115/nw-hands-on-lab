@@ -3,19 +3,40 @@ window.NW = {
   labs: [],
   addLabs(list) { this.labs.push(...list); },
   // 解説（content/zz-debrief-*.js）。全課題で同じ構成にそろえる
-  debriefHtml(o) {
+  // 解説の表示。図（setDebriefFigs）を先頭に置き、設問は答えの 1 文だけを出して理由は折りたたむ。
+  // 現場での進め方は手順の流れ図（ol.flow）、文章での説明・よくある誤り・関連コマンドは最後に折りたたむ
+  debriefHtml(lab) {
+    const o = lab.debriefSrc, figs = lab.debriefFigs || [];
     const li = a => a.map(x => `<li>${x}</li>`).join('');
-    return `<h3>なぜそうなるか</h3>${o.why}`
-      + `<h3>設問の解説</h3><ol class="qa">${li(o.qa)}</ol>`
-      + `<h3>現場での進め方と判断基準</h3>${o.field}`
-      + `<h3>よくある誤り・見落とし</h3><ul>${li(o.pit)}</ul>`
-      + `<h3>関連コマンド・規格</h3>${o.ref}`;
+    // 先頭の 1 文（タグの開閉がそろう「。」まで）と残りに分ける
+    const first = x => { let i = -1; for (;;) { i = x.indexOf('。', i + 1); if (i < 0) return [x, '']; const h = x.slice(0, i + 1);
+      if ((h.match(/<[a-z]/g) || []).length === (h.match(/<\//g) || []).length) return [h, x.slice(i + 1).trim()]; } };
+    const qa = o.qa.map(q => { const [a, b] = first(q); return `<li><div class="qa-key">${a}</div>${b ? `<details class="qa-why"><summary>理由</summary><div>${b}</div></details>` : ''}</li>`; }).join('');
+    // 手順の見出し: 「L1: …」「まず範囲を絞る: …」のように先頭 24 字以内に「:」があれば、その前を見出しにする
+    const flow = o.field.replace(/<ol>/g, '<ol class="flow">').replace(/<li>([\s\S]*?)<\/li>/g, (m, x) => {
+      const k = x.search(/[:：]\s/); return k > 0 && k <= 24 && !/<code/.test(x.slice(0, k)) ? `<li><b class="flow-h">${x.slice(0, k)}</b>${x.slice(k + 1)}</li>` : `<li>${x}</li>`; });
+    const figHtml = figs.map(f => `<figure class="db-fig">${f.h ? `<figcaption>${f.h}</figcaption>` : ''}${f.fig}</figure>`).join('');
+    return (figs.length ? `<h3>図で見る</h3>${figHtml}` : `<h3>なぜそうなるか</h3>${o.why}`)
+      + `<h3>設問の解説</h3><ol class="qa">${qa}</ol>`
+      + `<h3>現場での進め方と判断基準</h3>${flow}`
+      + `<details class="db-more"><summary>${figs.length ? '文章での説明・' : ''}よくある誤り・関連コマンド</summary>`
+      + (figs.length ? `<h4>なぜそうなるか</h4>${o.why}` : '')
+      + `<h4>よくある誤り・見落とし</h4><ul>${li(o.pit)}</ul>`
+      + `<h4>関連コマンド・規格</h4>${o.ref}</details>`;
   },
   setDebriefs(map) {
     for (const [id, o] of Object.entries(map)) {
       const lab = this.labs.find(l => l.id === id);
       if (!lab) { console.error('debrief: unknown lab', id); continue; }
-      lab.debrief = this.debriefHtml(o);
+      lab.debriefSrc = o;
+    }
+  },
+  // 解説の図: NW.setDebriefFigs({ 課題ID: [{ h?, fig }] })。fig は NW.K / NW.DF で描いた SVG
+  setDebriefFigs(map) {
+    for (const [id, figs] of Object.entries(map)) {
+      const lab = this.labs.find(l => l.id === id);
+      if (!lab) { console.error('debrief fig: unknown lab', id); continue; }
+      lab.debriefFigs = (lab.debriefFigs || []).concat(figs);
     }
   },
   stages: [
