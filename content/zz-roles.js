@@ -45,6 +45,9 @@
     'os-upgrade-boot-system': ['ops', 2, 'ops-lifecycle'],
     'ledger-update-after-rma': ['ops', 2, 'ops-doc'],
     'span-source-direction': ['ops', 2, 'ops-capture'],
+    'breakout-fw-exchange-deny': ['ops', 3, 'sec-saas'],
+    'c2-host-trace-isolate': ['ops', 3, 'ts-secinc'],
+    'param-sheet-review-pair': ['design', 3, 'design-param'],
     // 運用 2: 複数機器にまたがる障害を show とログで切り分け、原因の機器と設定を特定
     'acl-guest-dns': ['ops', 2, 'sec-acl'],
     'archive-diff-rollback': ['ops', 2, 'ops-config'],

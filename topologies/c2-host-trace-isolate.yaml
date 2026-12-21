@@ -1,0 +1,23 @@
+nwdsl: "0.1"
+network: {name: c2-host-trace-isolate}
+sites: [{id: hq, name: 本社}]
+devices:
+  - id: FW01
+    site: hq
+    role: firewall
+    platform: "PAT 203.0.113.10"
+    interfaces: [{name: outside}, {name: inside}]
+  - {id: CORE1, site: hq, role: l3switch, interfaces: [{name: Gi1/0/1}, {name: Gi1/0/22}, {name: Gi1/0/23}, {name: Gi1/0/24}]}
+  - {id: ACC-1F, site: hq, role: l2switch, interfaces: [{name: Gi1/0/49}]}
+  - {id: ACC-2F, site: hq, role: l2switch, interfaces: [{name: Gi1/0/49}]}
+  - {id: ACC-3F, site: hq, role: l2switch, interfaces: [{name: Gi1/0/49}]}
+clouds: [{id: inet, name: インターネット, kind: internet}]
+circuits: [{id: c1, provider: ISP, service: インターネット, bandwidth: 1G}]
+links:
+  - {type: wan-circuit, endpoints: ["FW01:outside", inet], circuit: c1}
+  - {type: lan-cable, endpoints: ["FW01:inside", "CORE1:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["CORE1:Gi1/0/22", "ACC-1F:Gi1/0/49"], speed: 10G, media: 10GBASE-SR}
+  - {type: lan-cable, endpoints: ["CORE1:Gi1/0/23", "ACC-2F:Gi1/0/49"], speed: 10G, media: 10GBASE-SR}
+  - {type: lan-cable, endpoints: ["CORE1:Gi1/0/24", "ACC-3F:Gi1/0/49"], speed: 10G, media: 10GBASE-SR}
+views:
+  - {id: physical, title: 物理構成, layers: [wan-circuit, lan-cable], order: declared, note: "各フロアの端末は省略。C2 サーバ 198.51.100.66 はインターネットの先"}

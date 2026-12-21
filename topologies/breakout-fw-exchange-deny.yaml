@@ -1,0 +1,25 @@
+nwdsl: "0.1"
+network: {name: breakout-fw-exchange-deny}
+sites: [{id: br, name: 拠点 BR12}, {id: hq, name: 本社}]
+devices:
+  - {id: PC-21, site: br, role: client, interfaces: [{name: eth0, ipv4: 10.12.0.21/24, segment: lan}]}
+  - id: BR12-FW
+    site: br
+    role: firewall
+    platform: "inside に ACL INSIDE_IN (in)"
+    interfaces: [{name: inside, ipv4: 10.12.0.1/24, segment: lan}, {name: outside}, {name: wan}]
+  - {id: PROXY, site: hq, role: server, platform: "proxy.example.jp:8080", interfaces: [{name: eth0}]}
+segments:
+  - {id: lan, site: br, name: 拠点 LAN, ipv4: 10.12.0.0/24}
+clouds: [{id: inet, name: "インターネット（Microsoft 365）", kind: internet}, {id: wan, name: WAN, kind: wan}]
+circuits:
+  - {id: c1, provider: フレッツ光 + ISP, service: PPPoE, bandwidth: 1G}
+  - {id: c2, provider: キャリア, service: WAN, bandwidth: 100M}
+  - {id: c3, provider: キャリア, service: WAN, bandwidth: 1G}
+links:
+  - {type: lan-cable, endpoints: ["PC-21:eth0", "BR12-FW:inside"], speed: 1G, media: UTP Cat6}
+  - {type: wan-circuit, endpoints: ["BR12-FW:outside", inet], circuit: c1}
+  - {type: wan-circuit, endpoints: ["BR12-FW:wan", wan], circuit: c2}
+  - {type: wan-circuit, endpoints: ["PROXY:eth0", wan], circuit: c3}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "拠点のスイッチ、本社の FW は省略。Microsoft 365 は拠点の PPPoE から、ほかの Web は WAN から本社のプロキシへ"}
