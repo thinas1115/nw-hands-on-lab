@@ -2,7 +2,7 @@
 // 幹: 左端を START から下へ通る 1 本の線。Lv1 → Lv2 → Lv3 の仕事を推奨の順に並べた道順で、仕事ごとに節を置く。
 // 枝: 仕事の節から右へ伸びる線。その仕事で初めて要るメインのスキルが、分野の帯（bands）の中に並ぶ。
 //     前提のスキルが同じ Lv の後の仕事にしかないときは、前提のほうを先の仕事に繰り上げる（道順どおりに進めば前提が先に来る）。
-// サブ: 各 Lv の仕事の下に、自分の帯へ小さいノードで置き、元になるメインのノードから細い破線を引く。
+// サブ: 元になるメインのノードがある仕事のすぐ下に、元の真下から小さいノードで置き、細い破線でつなぐ。
 (function () {
   const NW = window.NW;
   const W = 90, H = 28, SW = 86, SH = 22, GX = 8, ROW = 40, TX = 26, LW = 190, TOP = 40;
@@ -43,6 +43,19 @@
     const bandW = 2 * (W + GX) + 10;
     const bandX = {}; let x0 = LW; bands.forEach(b => { bandX[b] = x0; x0 += bandW; });
     const width = x0 + 4;
+    // サブ: 元（前提になるメインのノード）は、同じ節のサブがあればそれ、なければその Lv までで一番近いメイン
+    const sv = [];
+    T.levels.forEach(L => L.subs.forEach(s => s.nodes.forEach(n => sv.push({ id: key(n) + '@s' + L.lv, k: key(n), n, lv: L.lv, group: s, band: bandOf(n), stages: [], jobs: [], parents: [], w: SW, h: SH }))));
+    sv.forEach(v => {
+      const sib = preOf(v.n).map(q => sv.find(o => o.k === q && o.group === v.group)).find(Boolean);
+      if (sib) { v.parents = [sib]; return; }
+      const ms = preOf(v.n).map(q => latest(q, v.lv)).filter(Boolean).sort((a, b) => b.lv - a.lv);
+      if (ms[0]) v.parents = [ms[0]];
+    });
+    const root = v => v.parents[0] && v.parents[0].group ? root(v.parents[0]) : v.parents[0];
+    sv.forEach(v => v.root = root(v));
+    // 横の位置の枠（帯ごとに 2 つ）
+    const slots = []; bands.forEach(b => slots.push(bandX[b] + 5, bandX[b] + 5 + W + GX));
     let y = TOP;
     const regions = [];
     for (const L of T.levels) {
@@ -56,27 +69,25 @@
         });
         j.y = y + H / 2; j.rows = rows; j.rowY = [...Array(rows)].map((_, r) => y + r * ROW + H / 2);
         y += rows * ROW + 12;
-      });
-      // サブ: 自分の帯に置く。元（前提になるメインのノード）は、同じ節のサブがあればそれ、なければ一番近いメイン
-      const sv = [];
-      L.subs.forEach(s => s.nodes.forEach(n => sv.push({ id: key(n) + '@s' + L.lv, k: key(n), n, lv: L.lv, group: s, band: bandOf(n), stages: [], jobs: [], parents: [], w: SW, h: SH })));
-      sv.forEach(v => {
-        const sib = preOf(v.n).map(q => sv.find(o => o.k === q && o.group === v.group)).find(Boolean);
-        if (sib) { v.parents = [sib]; return; }
-        const ms = preOf(v.n).map(q => latest(q, L.lv)).filter(Boolean).sort((a, b) => b.lv - a.lv || b.y - a.y);
-        if (ms[0]) v.parents = [ms[0]];
-      });
-      const root = v => v.parents[0] && v.parents[0].group ? root(v.parents[0]) : v.parents[0];
-      if (sv.length) {
-        y += 4;
-        let rows = 0;
-        bands.forEach(b => {
-          const xs = sv.filter(v => v.band === b).sort((a, c) => (root(a) ? root(a).x : 0) - (root(c) ? root(c).x : 0) || !!a.parents[0]?.group - !!c.parents[0]?.group);
-          xs.forEach((v, i) => { v.x = bandX[b] + 5 + (i % 2) * (W + GX) + (W - SW) / 2; v.y = y + 14 + Math.floor(i / 2) * (SH + 18); v.root = root(v); sub.push(v); });
-          rows = Math.max(rows, Math.ceil(xs.length / 2));
+        // この仕事のノードから分かれるサブは、仕事のすぐ下に、元のノードの真下から右へ並べる（サブのサブは同じ行の右隣）
+        const roots = j.nodes.filter(p => sv.some(v => v.root === p)).sort((a, b) => a.x - b.x);
+        if (!roots.length) return;
+        const used = []; // 行ごとの使った枠
+        roots.forEach(p => {
+          const chain = []; const add = x => { chain.push(x); sv.filter(c => c.parents[0] === x).forEach(add); };
+          sv.filter(v => v.parents[0] === p).forEach(add);
+          const s0 = slots.indexOf(p.x);
+          for (let r = 0; ; r++) {
+            used[r] = used[r] || new Set();
+            const start = Math.min(s0, slots.length - chain.length);
+            const idx = chain.map((_, i) => start + i);
+            if (idx.some(i => used[r].has(i))) continue;
+            idx.forEach((i, k) => { used[r].add(i); const v = chain[k]; v.x = slots[i] + (W - SW) / 2; v.y = y + r * (SH + 12); sub.push(v); });
+            break;
+          }
         });
-        y += 14 + rows * (SH + 18) + 4;
-      }
+        y += used.length * (SH + 12) + 8;
+      });
       regions.push({ L, y0, y1: y });
       y += 8;
     }

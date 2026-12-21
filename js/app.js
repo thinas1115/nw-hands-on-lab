@@ -847,7 +847,7 @@
     const fit = (str, px, max) => { const w = [...str].reduce((a, c) => a + (c.charCodeAt(0) < 0x2000 ? 0.6 : 1) * px, 0); return w > max ? ` textLength="${max}" lengthAdjust="spacingAndGlyphs"` : ''; };
     const orth = (x1, y1, x2, y2, ym) => { if (Math.abs(x1 - x2) < 1) return `M${x1},${y1} V${y2}`; const r = Math.min(6, Math.abs(x2 - x1) / 2), sx = x2 > x1 ? 1 : -1;
       return `M${x1},${y1} V${ym - r} Q${x1},${ym} ${x1 + sx * r},${ym} H${x2 - sx * r} Q${x2},${ym} ${x2},${ym + r} V${y2}`; };
-    const node = v => { const s = S.st(v), nx = S.next && S.next === v, sub = !!v.group, fs = sub ? 11 : 12, hid = s === 'hidden', t = hid ? '' : (s === 'done' ? '✓ ' : '') + label(v);
+    const node = v => { const s = S.st(v), nx = S.next && S.next === v, sub = !!v.group, fs = sub ? 11 : 12, hid = s === 'hidden' && !sub, t = hid ? '' : (s === 'done' ? '✓ ' : '') + label(v);
       return `<g class="st-v ${s}${nx ? ' next' : ''}${sub ? ' subv' : ''}" data-id="${v.id}" tabindex="0" role="button" aria-label="${hid ? '未開放' : esc(label(v))}"><rect x="${v.x}" y="${v.y}" width="${v.w}" height="${v.h}" rx="${sub ? v.h / 2 : 5}"/>${t ? `<text x="${cx(v)}" y="${v.y + v.h / 2 + fs * 0.36}" class="st-l"${fit(t, fs, v.w - 12)}>${esc(t)}</text>` : ''}</g>`; };
     const TX = G.TX, BX = G.LW - 10;
     let o = `<svg class="st-svg" viewBox="0 0 ${G.width} ${G.height}" width="${G.width}" height="${G.height}" role="img" aria-label="スキルツリー">`;
@@ -864,8 +864,17 @@
       const maxX = r => Math.max(...j.nodes.filter(v => v.row === r).map(v => v.x + v.w / 2), BX);
       if (j.rows > 1) o += `<line x1="${BX}" x2="${BX}" y1="${j.rowY[0]}" y2="${j.rowY[j.rows - 1]}" class="${cls}"/>`;
       j.rowY.forEach((yy, r) => o += `<line x1="${BX}" x2="${maxX(r)}" y1="${yy}" y2="${yy}" class="${cls}"/>`); });
-    G.sub.forEach(v => { if (S.st(v) === 'hidden' || !v.parents[0]) return; const p = v.parents[0];
-      o += `<path class="st-e sub${S.st(v) === 'done' ? ' ok' : ''}" data-a="${p.id}" data-b="${v.id}" d="${orth(cx(p), p.y + p.h, cx(v), v.y, v.y - 7)}"/>`; });
+    // 元とサブの間に別のノードがあるときは、元の列の左のすき間を通して下ろす
+    const subPath = (p, v) => {
+      if (Math.abs(p.y - v.y) < 1) return `M${p.x + p.w},${p.y + p.h / 2} H${v.x}`;
+      const block = G.main.some(m => m !== p && m.x < cx(p) && m.x + m.w > cx(p) && m.y > p.y && m.y < v.y);
+      if (!block) return orth(cx(p), p.y + p.h, cx(v), v.y, v.y - 6);
+      const gx = p.x - 5, y1 = p.y + p.h + 6;
+      return `M${cx(p)},${p.y + p.h} V${y1} H${gx} V${v.y - 6} H${cx(v)} V${v.y}`;
+    };
+    // サブの枝: 開く前も、どのメインのノードから分かれるかは薄い破線で見せる
+    G.sub.forEach(v => { if (!v.parents[0]) return; const p = v.parents[0], s = S.st(v);
+      o += `<path class="st-e sub${s === 'done' ? ' ok' : s === 'hidden' ? ' dim' : ''}" data-a="${p.id}" data-b="${v.id}" d="${subPath(p, v)}"/>`; });
     o += `<rect x="${G.start.x}" y="${G.start.y}" width="${G.start.w}" height="${G.start.h}" rx="12" class="st-start"/><text x="${G.start.x + G.start.w / 2}" y="${G.start.y + 16}" class="st-startt" text-anchor="middle">START</text>`;
     // 仕事の節（幹の上の丸）と名前
     G.jobs.forEach(j => { const s = S.jst(j);

@@ -452,6 +452,9 @@ dl.lab-skills .ls-learn{margin-left:10px;font-size:12px}
 .st-e{fill:none;stroke:#cfd4db;stroke-width:2.2}
 .st-e.ok{stroke:var(--ok);stroke-width:2.6}
 .st-e.sub{stroke:#aab1bc;stroke-width:1.1;stroke-dasharray:4 3}
+.st-e.sub.dim{stroke:#d5dae1}
+.st-subh{font-size:12px;fill:var(--muted)}
+.st-v.subv.hidden rect{fill:#fff;stroke:#c3c9d3;stroke-width:1;stroke-dasharray:3 3}.st-v.subv.hidden .st-l{fill:#9aa3b2}
 .st-e.path{stroke:var(--accent);stroke-width:2.8}
 .st-e.sub.path{stroke-width:1.8}
 .st-start{fill:var(--ink)}.st-startt{fill:#fff;font-size:12px;font-weight:700;letter-spacing:.12em}
