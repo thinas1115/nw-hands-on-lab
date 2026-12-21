@@ -299,7 +299,7 @@ details > summary.section-title { cursor: pointer; }
 .learn-cmds th{background:#f1f5f9}
 .learn-cmds td:first-child{white-space:nowrap}
 .learn-vt-wrap{overflow-x:auto}
-.learn-vt{border-collapse:collapse;width:100%;min-width:1000px;font-size:13.5px}
+.learn-vt{border-collapse:collapse;width:100%;min-width:1150px;font-size:13.5px}
 .learn-vt th,.learn-vt td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 .learn-vt th{background:#f1f5f9;white-space:nowrap}
 .learn-vt td:first-child,.learn-vt td:nth-child(2),.learn-vt td:nth-child(3){white-space:nowrap}
@@ -309,6 +309,9 @@ details > summary.section-title { cursor: pointer; }
 .learn-vt.kinds{min-width:760px}
 .learn-vt.kinds td:nth-child(3){white-space:normal}
 .learn-vt.kinds td:nth-child(4){min-width:0}
+.learn-vt.src td{white-space:normal}.learn-vt.src td:first-child{white-space:nowrap}
+.learn-vt.book td:nth-child(2){white-space:normal}
+.learn-src{font-size:13px;color:#475569;margin:8px 0 0}
 .learn-pit li{margin-bottom:6px}
 .learn-nav{margin-top:18px;font-size:14px}
 @media (max-width:1100px){.learn-grid{grid-template-columns:1fr}.learn-cmds td:first-child{white-space:normal}}
