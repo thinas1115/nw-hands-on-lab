@@ -48,13 +48,14 @@
     ], { rh: 28, size: 11, hl: i => i >= 1 && i <= 4 ? 'r' : null })}
     ${t(20, 284, '番号が小さいほど重大。logging trap 6 なら 0〜6 をサーバへ送ります（7 の debug は送らない）。', { size: 12 })}`, 'syslog の重大度');
 
+  // 引き出し線は指す語の位置から出す（等幅 12px は 1 文字 7.2px、文字は x=30 から）
   const logline = svg(720, 230, `
     ${box(20, 20, 680, 40, '', { c: 'w' })}
     ${t(30, 45, 'Dec 18 10:15:02.311 JST: %LINK-3-UPDOWN: Interface Gi1/0/24, changed state to down', { size: 12, mono: true })}
-    ${callout(120, 60, 60, 110, '① 時刻（NTP で合わせる）', { size: 11, bold: true })}
-    ${callout(300, 60, 250, 140, '② 機能-重大度-種類', { size: 11, bold: true })}
+    ${callout(30 + 9.5 * 7.2, 60, 60, 110, '① 時刻（NTP で合わせる）', { size: 11, bold: true })}
+    ${callout(30 + 32 * 7.2, 60, 250, 140, '② 機能-重大度-種類', { size: 11, bold: true })}
     ${t(254, 158, 'LINK（物理）の 3（errors）で UPDOWN', { size: 11, fill: C.sub })}
-    ${callout(520, 60, 480, 110, '③ 本文', { size: 11, bold: true })}
+    ${callout(30 + 61.5 * 7.2, 60, 480, 110, '③ 本文', { size: 11, bold: true })}
     ${note(20, 176, 680, ['同じ時刻の前後に、相手側の機器や STP・ルーティングのログが出ていないかを並べて見ます。'])}`, 'ログ 1 行の読み方');
 
   const store = svg(720, 270, `

@@ -1,6 +1,6 @@
 // 教材: 基礎・物理層
 (function () {
-  const { svg, steps, t, box, line, arrow, wire, num, note, dev, pkt, table, term, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
+  const { svg, steps, t, box, line, arrow, wire, num, note, dev, pkt, table, term, termAt, callout, zone, bar, ok, ng, panels, side, C } = NW.K;
 
   // ---------------------------------------------------------------- OSI / TCP-IP
   const layers = [
@@ -140,6 +140,7 @@
     ${t(20, 252, ['両側の show interfaces を並べて、片側に CRC、反対側に late collision があればデュプレックス不一致をまず疑います。', '直すときは両側を auto にそろえる（または両側を同じ値で固定）。片側だけ変えると一時的に切れます。'], { size: 12 })}`, '不一致のときに出る症状');
 
   // ---------------------------------------------------------------- IF カウンタ
+  const ifA = termAt(20, 0, 11);  // 引き出し線は指す行の高さから出す
   const showint = svg(720, 330, `
     ${term(20, 0, 470, [
       '#SW1# show interfaces Gi1/0/5',
@@ -154,14 +155,14 @@
       '     0 late collision, 0 deferred',
       '  Last clearing of "show interface" counters 1d02h',
     ], { size: 11 })}
-    ${callout(470, 24, 500, 24, '① up / up なら L1・L2 は動いている', { size: 11 })}
-    ${callout(470, 41, 500, 54, '② 速度とデュプレックス', { size: 11 })}
-    ${callout(470, 109, 500, 100, '③ 受信側の品質エラー', { size: 11, bold: true, fill: C.red })}
+    ${callout(470, ifA.row(1), 500, 24, '① up / up なら L1・L2 は動いている', { size: 11 })}
+    ${callout(470, ifA.row(2), 500, 54, '② 速度とデュプレックス', { size: 11 })}
+    ${callout(470, ifA.row(5), 500, 100, '③ 受信側の品質エラー', { size: 11, bold: true, fill: C.red })}
     ${t(504, 116, 'CRC = FCS が合わないフレームを受信', { size: 11, fill: C.red })}
-    ${callout(470, 143, 500, 146, '④ 送信キューでの廃棄', { size: 11, bold: true })}
+    ${callout(470, ifA.row(7), 500, 146, '④ 送信キューでの廃棄', { size: 11, bold: true })}
     ${t(504, 162, '出口が混んでいる（輻輳）', { size: 11 })}
-    ${callout(470, 177, 500, 190, '⑤ 半二重のときだけ増える', { size: 11 })}
-    ${callout(470, 194, 500, 216, '⑥ いつから数えた値か', { size: 11, bold: true })}
+    ${callout(470, ifA.row(9), 500, 190, '⑤ 半二重のときだけ増える', { size: 11 })}
+    ${callout(470, ifA.row(11), 500, 216, '⑥ いつから数えた値か', { size: 11, bold: true })}
     ${note(20, 230, 680, ['カウンタは機器の起動時（または clear counters した時）からの合計です。', '「2380 CRC」だけでは、昔のものか今増えているのか分かりません。', '!必ず時間をおいて 2 回取り、増えた分（増分）で判断します。', 'Input の値は「このポートで受けた」側の問題、Output の値は「このポートから出す」側の問題です。'])}`, 'show interfaces の読みどころ');
 
   const errtab = svg(720, 275, `

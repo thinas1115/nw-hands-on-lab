@@ -19,6 +19,10 @@
   const defs = `<defs>${[['r', C.red], ['g', C.green], ['b', C.blue], ['k', C.sub], ['a', C.amber], ['p', C.purple], ['t', C.teal]].map(([k, c]) =>
     `<marker id="lk-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')}</defs>`;
 
+  // 等幅の 1 文字の幅（font-size に対する比）。Consolas（約 0.55）と Courier New（0.6）で幅が違い、
+  // 引き出し線の起点が OS でずれるので、英数字だけの行は textLength で 0.6 にそろえる
+  const MONO = 0.6;
+  const monoLen = (s, size) => /^[\x20-\x7e]+$/.test(s) ? ` textLength="${+(s.length * MONO * size).toFixed(1)}" lengthAdjust="spacing"` : '';
   // テキスト。s が配列なら複数行（lh 行間）。先頭が ! の行は赤、先頭が * の行は太字。
   function t(x, y, s, o = {}) {
     const size = o.size || 12, lh = o.lh || Math.round(size * 1.5);
@@ -27,7 +31,13 @@
       let fill = o.fill || C.ink, bold = o.bold, str = String(l);
       if (str.startsWith('!')) { fill = C.red; str = str.slice(1); }
       if (str.startsWith('*')) { bold = true; str = str.slice(1); }
-      return `<text x="${x}" y="${y + i * lh}" font-size="${size}"${o.anchor ? ` text-anchor="${o.anchor}"` : ''}${bold ? ' font-weight="700"' : ''}${o.mono ? ' font-family="Consolas,\'Courier New\',monospace"' : ''} fill="${fill}"${o.halo === false ? '' : ' stroke="#fff" stroke-width="6" stroke-linejoin="round" paint-order="stroke"'}${o.mono ? ' xml:space="preserve"' : ''}>${esc(str)}</text>`;
+      const ml = o.mono ? monoLen(str, size) : '';
+      const el = (paint) => `<text x="${x}" y="${y + i * lh}" font-size="${size}"${o.anchor ? ` text-anchor="${o.anchor}"` : ''}${bold ? ' font-weight="700"' : ''}${o.mono ? ' font-family="Consolas,\'Courier New\',monospace"' : ''} ${paint}${o.mono ? ' xml:space="preserve"' + ml : ''}>${esc(str)}</text>`;
+      const halo = ' stroke="#fff" stroke-width="6" stroke-linejoin="round"';
+      if (o.halo === false) return el(`fill="${fill}"`);
+      // textLength で字間を広げると 1 文字ずつ描かれ、paint-order の縁取りが隣の文字を消すので、縁取りと文字を分けて描く
+      if (ml) return el(`fill="#fff"${halo}`) + el(`fill="${fill}"`);
+      return el(`fill="${fill}"${halo} paint-order="stroke"`);
     }).join('');
   }
   // 図全体。title を渡すと上に見出し（高さ 34 を足す）
@@ -78,7 +88,7 @@
     return arrow(x1 + ux * a - uy * off, y1 + uy * a + ux * off, ex, ey, Object.assign({}, o, { off: o.loff })) + (o.ng ? ng(ex + ux * 13, ey + uy * 13 + 6) : '');
   }
   // 丸数字
-  const num = (x, y, n, c = 'b') => `<circle cx="${x}" cy="${y}" r="10" fill="${tone(c)[0]}"/>${t(x, y + 4, String(n), { size: 12, anchor: 'middle', bold: true, fill: '#fff' })}`;
+  const num = (x, y, n, c = 'b') => `<circle cx="${x}" cy="${y}" r="10" fill="${tone(c)[0]}"/>${t(x, y + 4, String(n), { size: 12, anchor: 'middle', bold: true, fill: '#fff', halo: false })}`;
   // 説明枠（行の配列から高さを自動計算）
   // 図の説明文。灰色（既定）は枠を付けず文字だけ。黄・赤など意味のある色のときだけ枠で囲む
   const note = (x, y, w, lines, c = 'k') => { const [s, f] = tone(c); const L = [].concat(lines); return (c === 'k' ? `<rect class="k-note" x="${x}" y="${y}" width="${w}" height="${L.length * 19 + 14}" fill="none"/>` : `<rect x="${x}" y="${y}" width="${w}" height="${L.length * 19 + 14}" rx="6" fill="${f}" stroke="${s}"/>`) + t(x + (c === 'k' ? 2 : 12), y + 22, L, { size: 12, lh: 19, halo: c !== 'k' ? false : undefined }); };
@@ -184,10 +194,12 @@
     return `<rect x="${x}" y="${y}" width="${w}" height="${L.length * lh + 16}" rx="5" fill="#0f172a"/>` + L.map((l, i) => {
       let fill = '#e2e8f0', s = l;
       if (s.startsWith('#')) { fill = '#86efac'; s = s.slice(1); } else if (s.startsWith('!')) { fill = '#fde047'; s = s.slice(1); }
-      return `<text x="${x + 10}" y="${y + 20 + i * lh}" font-size="${o.size || 12}" font-family="Consolas,'Courier New',monospace" fill="${fill}" xml:space="preserve">${esc(s)}</text>`;
+      return `<text x="${x + 10}" y="${y + 20 + i * lh}" font-size="${o.size || 12}" font-family="Consolas,'Courier New',monospace" fill="${fill}" xml:space="preserve"${monoLen(s, o.size || 12)}>${esc(s)}</text>`;
     }).join('');
   }
   const termH = n => n * 17 + 16;
+  // term の中の位置。col(n) は n 文字目の左端の x、row(i) は i 行目の文字の縦の中央の y。引き出し線の起点に使う
+  const termAt = (x, y, size = 12) => ({ col: n => x + 10 + n * MONO * size, row: i => y + 20 + i * 17 - size * 0.35 });
   // 吹き出し付きラベル（点線の引き出し線）
   const callout = (x1, y1, x2, y2, label, o = {}) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C.gray}" stroke-dasharray="3 2"/>` + t(x2 + (o.dx ?? 4), y2 + (o.dy ?? 4), label, { size: o.size || 11, fill: o.fill || C.ink, bold: o.bold, anchor: o.anchor });
   // 囲み（点線の枠で範囲を示す）
@@ -283,7 +295,7 @@
       ti.remove(); svgEl.setAttribute('viewBox', `0 ${top} ${w} ${h - top}`); svgEl.removeAttribute('data-top');
     });
   });
-  NW.K = { C, flowV, dropDupTitle, fitHalo, wrap, wrapLines, cmpFig, bits, panels, svg, steps, t, box, line, arrow, wire, side, num, note, noteH, dev, pkt, seq, table, term, termH, callout, zone, bar, ok, ng, esc };
+  NW.K = { C, flowV, dropDupTitle, fitHalo, wrap, wrapLines, cmpFig, bits, panels, svg, steps, t, box, line, arrow, wire, side, num, note, noteH, dev, pkt, seq, table, term, termH, termAt, callout, zone, bar, ok, ng, esc };
 
   // 教材の登録。NW.learn[skillId] = { lead, secs: [{ h, fig, body }], cmds, pitfalls, links }
   NW.learn = NW.learn || {};
