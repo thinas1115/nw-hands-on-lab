@@ -1,5 +1,5 @@
 // 課題の「役割 × レベル」と「測るスキル」（Issue: 役割とレベルの 2 軸への見直し）
-// [役割, レベル, 測るスキル]。役割: ops=運用（障害対応を含む）, build=構築, design=設計, lead=リード
+// [役割, レベル, 測るスキル]。役割: ops=運用（障害対応を含む）, build=構築, design=設計（旧リードの課題は 2026-12-21 に Lv3 へ入れた）
 (function () {
   const M = {
     // 運用 1: 手順どおりの定型変更・一次対応、機器 1 台で完結する障害
@@ -95,20 +95,20 @@
     'stack-mlag-design': ['design', 3, 'l2-stack'],
     'test-nfr-performance': ['design', 3, 'test-perf'],
     'test-plan-from-requirements': ['design', 3, 'test-coverage'],
-    // リード 1: 要件を数値にし、方式の候補を比べて採用案を決める
-    'design-wan-selection': ['lead', 1, 'sec-vpn'],
-    'design-basic-from-requirements': ['lead', 1, 'req-nfr'],
-    'design-wan-proposal-decision': ['lead', 1, 'req-nfr'],
-    'ipv6-dualstack-design': ['lead', 1, 'ip-v6'],
-    'test-nfr-availability': ['lead', 1, 'req-nfr'],
-    // リード 2: 外部組織が絡む方式と、移行の全体を決める
-    'bgp-multihoming-design': ['lead', 2, 'rt-bgp-policy'],
-    'carrier-l3vpn-migration': ['lead', 2, 'mig-design'],
-    'design-migration-core': ['lead', 2, 'mig-design'],
-    'nat-overlap-merge': ['lead', 2, 'sec-nat'],
-    // リード 3: 重大障害の指揮と、技術判断の最終責任
-    'ops-major-incident-command': ['lead', 3, 'ts-incident'],
-    'lead-cutover-go-nogo': ['lead', 3, 'mig-design'],
+    // 旧リードの課題（2026-12-21 に Lv3 へ）: 要件からの基本設計と方式の比較
+    'design-wan-selection': ['design', 3, 'sec-vpn'],
+    'design-basic-from-requirements': ['design', 3, 'req-nfr'],
+    'design-wan-proposal-decision': ['design', 3, 'req-nfr'],
+    'ipv6-dualstack-design': ['design', 3, 'ip-v6'],
+    'test-nfr-availability': ['design', 3, 'req-nfr'],
+    // 旧リードの課題: 外部組織が絡む方式と、移行の設計
+    'bgp-multihoming-design': ['design', 3, 'rt-bgp-policy'],
+    'carrier-l3vpn-migration': ['design', 3, 'mig-design'],
+    'design-migration-core': ['design', 3, 'mig-design'],
+    'nat-overlap-merge': ['design', 3, 'sec-nat'],
+    // 旧リードの課題: 大きな障害の指揮と、切替の判定
+    'ops-major-incident-command': ['ops', 3, 'ts-incident'],
+    'lead-cutover-go-nogo': ['design', 3, 'mig-design'],
   };
   NW.labRoles = M;
   for (const l of NW.labs) {
@@ -120,8 +120,7 @@
 })();
 // Lv は 1 本（Issue #125）。上の表の [役割, レベル] を、Lv と作業の種類のタグとして読む。
 //   Lv: 1〜3 はスキルツリーの人材像の段（js/skilltree.js の levels）。
-//   リードの課題は Lv に入れず、別枠「リードの課題」にする（並び順のため内部では l.lv = 4、NW.lvList には入れない）
-//   作業の種類（l.kind）: ops=運用（障害対応を含む）/ build=構築 / design=設計。リードの課題は種類を持たない
+//   作業の種類（l.kind）: ops=運用（障害対応を含む）/ build=構築 / design=設計
 (function () {
   NW.kinds = {
     ops: { name: '運用', desc: '監視・定型変更・障害対応。動いているネットワークを止めずに保つ' },
@@ -130,16 +129,23 @@
   };
   NW.kindOrder = ['ops', 'build', 'design'];
   NW.lvList = [1, 2, 3];
-  NW.isLead = l => l.lv === 4;
-  NW.lvName = n => n === 4 ? 'リード' : 'Lv' + n;
+  NW.lvName = n => 'Lv' + n;
   // 各 Lv の人材像（スキルツリーと同じもの）
-  NW.lvDef = n => { const T = NW.skilltree; if (n === 4) return { persona: T.beyond.persona, jobs: T.beyond.jobs, out: '' }; const L = T.levels.find(x => x.lv === n); return { persona: L.persona, jobs: L.jobs, out: L.out }; };
+  NW.lvDef = n => { const L = NW.skilltree.levels.find(x => x.lv === n); return { persona: L.persona, jobs: L.jobs, out: L.out }; };
   // 種類ごとの、その Lv での目安（旧「役割 × レベル」の定義文を使う）
   NW.kindAt = l => l.kind && NW.roles[l.kind] ? NW.roles[l.kind].levels[l.lv].can : '';
-  NW.labTag = l => l.lv === 4 ? 'リード' : `${NW.lvName(l.lv)}・${NW.kinds[l.kind].name}`;
-  for (const l of NW.labs) { if (!l.role) continue; l.lv = l.role === 'lead' ? 4 : l.rlv; l.kind = l.role === 'lead' ? null : l.role; }
+  NW.labTag = l => `${NW.lvName(l.lv)}・${NW.kinds[l.kind].name}`;
+  for (const l of NW.labs) { if (!l.role) continue; l.lv = l.rlv; l.kind = l.role; }
+  // 旧リードのタブの節は、設計のタブ（障害対応は運用のタブ）の後ろに移す。旧 URL の /lead も同じ先へ読み替える
+  NW.leadTabTo = id => id === 'ts-incident' ? 'ops' : 'design';
+  for (const [id, T] of Object.entries(NW.learnTab || {})) {
+    if (!T.lead) continue;
+    const k = NW.leadTabTo(id), L = T.lead, D = T[k];
+    T[k] = D ? Object.assign({}, D, { secs: (D.secs || []).concat(L.secs || []), cmds: (D.cmds || []).concat(L.cmds || []), pitfalls: (D.pitfalls || []).concat(L.pitfalls || []) }) : L;
+    delete T.lead;
+  }
   // 並び順: Lv → 作業の種類（運用・構築・設計）→ 元の順
-  const ko = l => l.kind ? NW.kindOrder.indexOf(l.kind) : 9;
+  const ko = l => NW.kindOrder.indexOf(l.kind);
   const orig = new Map(NW.labs.map((l, i) => [l, i]));
   NW.labs.sort((a, b) => (a.lv || 9) - (b.lv || 9) || ko(a) - ko(b) || orig.get(a) - orig.get(b));
 })();

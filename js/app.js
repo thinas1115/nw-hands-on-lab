@@ -12,8 +12,8 @@
     document.getElementById('progressMini').textContent = `完了 ${d} / ${n} 課題`;
   }
   function badge(type) { const t = NW.types[type]; return `<span class="badge ${t.cls}">${t.label}</span>`; }
-  // Lv と作業の種類（例: Lv2・構築。リードの課題は「リード」だけ）。Issue #125
-  function lvBadge(l) { return `<span class="badge lv" title="${NW.isLead(l) ? 'リードの課題（Lv1〜3 の外）' : esc(NW.lvName(l.lv) + ': ' + NW.lvDef(l.lv).persona)}">${esc(NW.labTag(l))}</span>`; }
+  // Lv と作業の種類（例: Lv2・構築）。Issue #125
+  function lvBadge(l) { return `<span class="badge lv" title="${esc(NW.lvName(l.lv) + ': ' + NW.lvDef(l.lv).persona)}">${esc(NW.labTag(l))}</span>`; }
 
   // ---------- Home ----------
   // 種別の名前が作業の種類と同じ（設計の課題で種別も設計）ときは、バッジと同じ語を 2 回出さない
@@ -46,7 +46,6 @@
       </div>
       <details class="legend-box"><summary>Lv・作業の種類・種別の見方</summary>
         <table class="t lv-def"><tr><th>Lv</th><th>人材像と任される仕事</th></tr>${NW.lvList.map(n => `<tr><td class="nw"><b>${esc(NW.lvName(n))}</b></td><td><b>${esc(NW.lvDef(n).persona)}</b><div class="small">${esc(NW.lvDef(n).jobs)}</div></td></tr>`).join('')}</table>
-        <p class="small">リードの課題（要件・方式・移行・障害の指揮）は Lv に入れず、一覧の最後にまとめています。</p>
         <table class="t"><tr><th>作業の種類</th><th>やること</th></tr>${NW.kindOrder.map(k => `<tr><td class="nw"><b>${esc(NW.kinds[k].name)}</b></td><td>${esc(NW.kinds[k].desc)}</td></tr>`).join('')}</table>
         <table class="t"><tr><th>種別</th><th>やること</th></tr>
           <tr><td>${typeMark('design')}</td><td>要件から構成・設定値を決める</td></tr>
@@ -81,13 +80,6 @@
       }
       html += `</section>`;
     });
-    // リードの課題は Lv の外の別枠（Lv・作業の種類で絞り込んでいるときは出さない）
-    { const all = NW.labs.filter(NW.isLead), labs = all.filter(match);
-      if (labs.length) { const d = all.filter(l => P.labs[l.id]?.done).length;
-        html += `<section class="stage" id="lead"><div class="stage-head"><h2>リードの課題</h2>
-          <span class="bar" style="width:90px"><i style="width:${d / all.length * 100}%"></i></span><span class="pct">${d}/${all.length}</span></div>
-          <div class="stage-desc">Lv1〜3 の外の、要件・方式・移行・障害の指揮の課題です。スキルツリーと Lv には入れていません。</div>
-          <div class="lab-grid">${labs.map(l => labCard(l, true)).join('')}</div></section>`; } }
     html += `<div class="row"><button class="ghost" id="resetAll">進捗をすべてリセット</button></div>`;
     $app.innerHTML = html;
     document.querySelectorAll('.filters .chip').forEach(b => b.onclick = () => {
@@ -111,7 +103,7 @@
     $app.innerHTML = `
       <div class="small"><a href="#/roadmap">ロードマップ</a> › ${esc(NW.labTag(lab))}</div>
       <h1>${sameName(lab) ? '' : badge(lab.type) + ' '}${lvBadge(lab)} ${esc(lab.title)}</h1>
-      <div class="small lv-note">${NW.isLead(lab) ? 'リードの課題: Lv1〜3 の外の、要件・方式・移行・障害の指揮の課題です。' : `${esc(NW.lvName(lab.lv))}の目安: ${esc(NW.lvDef(lab.lv).persona)}${NW.kindAt(lab) ? `。${esc(NW.kinds[lab.kind].name)}では、${esc(NW.kindAt(lab))}` : ''}`} <a href="#/guide#levels">Lv と作業の種類</a></div>
+      <div class="small lv-note">${esc(NW.lvName(lab.lv))}の目安: ${esc(NW.lvDef(lab.lv).persona)}${NW.kindAt(lab) ? `。${esc(NW.kinds[lab.kind].name)}では、${esc(NW.kindAt(lab))}` : ''} <a href="#/guide#levels">Lv と作業の種類</a></div>
       <div class="lab-meta">${lab.time ? `<div class="small">所要時間の目安 ${esc(lab.time)}</div>` : ''}${(() => {
         const main = lab.skill && NW.skillIndex[lab.skill], rel = (lab.skillIds || []).filter(id => id !== lab.skill && NW.skillIndex[id]);
         const tags = `<dl class="lab-skills">`
@@ -510,14 +502,13 @@
     if (!deep || !deep.length) return '';
     return `<details class="learn-deep"><summary><span class="ld-tag">詳しく</span>${deep.map(d => esc(d.h)).join(' / ')}</summary>${deep.map(d => `<div class="ld-item"><h3>${esc(d.h)}</h3><div class="${d.fig ? 'learn-grid' : ''}">${d.fig ? `<div class="learn-fig">${d.fig}</div>` : ''}<div class="learn-text">${d.body || ''}${learnCfg(d.cfg)}</div></div></div>`).join('')}</details>`;
   }
-  // 教材のタブ。基本（NW.learn）と仕組み（共通）、作業の種類ごとのタブ（運用・構築・設計）とリードのタブ（NW.learnTab）。中身のあるタブだけ出す
+  // 教材のタブ。基本（NW.learn）と仕組み（共通）、作業の種類ごとのタブ（運用・構築・設計、NW.learnTab）。中身のあるタブだけ出す
   const LEARN_TABS = [
     ['base', '基本', '用語・構成・基本の設定と確認'],
     ['mech', '仕組み', 'パケット形式・状態遷移・処理の順番。どの作業でも前提になる内部の動き'],
     ['ops', '運用', '監視・一次対応・障害の切り分けで見る値と判断'],
     ['build', '構築', '設定値の根拠、投入前後の確認、試験の実施方法'],
     ['design', '設計', '方式の比較と、値・構成の決め方'],
-    ['lead', 'リード', '要件・移行・体制・指揮の判断（Lv の外の課題）'],
   ];
   // 節は fig（1 枚）＋ body か、parts（[{fig, body, cfg}]）で図と説明の組を順に並べる
   const learnPart = x => `<div class="${x.fig ? 'learn-grid' : ''}">${x.fig ? `<div class="learn-fig">${x.fig}</div>` : ''}<div class="learn-text">${x.body || ''}${learnCfg(x.cfg)}</div></div>`;
@@ -527,15 +518,15 @@
   }
   function renderLearn(id, tab) {
     const sk = NW.skillIndex[id], L0 = NW.learn && NW.learn[id], T = (NW.learnTab || {})[id] || {};
-    tab = { lv3: 'mech', lv4: 'design' }[tab] || tab;
+    tab = { lv3: 'mech', lv4: 'design', lead: NW.leadTabTo(id) }[tab] || tab;
     tab = tab && T[tab] ? tab : 'base';
     const L = tab === 'base' ? L0 : T[tab];
     const tabDef = LEARN_TABS.find(x => x[0] === tab);
     const tabs = `<div class="learn-tabs">${LEARN_TABS.filter(([k]) => k === 'base' || T[k]).map(([k, name, d]) => `<a href="#/learn/${id}${k === 'base' ? '' : '/' + k}" class="${k === tab ? 'on' : ''}" title="${esc(d)}">${name}</a>`).join('')}</div>`;
     if (!sk || !L0) { $app.innerHTML = '<p>教材が見つかりません。 <a href="#/learn">教材の一覧へ</a></p>'; return; }
     const all = learnSkills(), idx = all.indexOf(sk), prev = all[idx - 1], next = all[idx + 1];
-    // 作業の種類のタブ（運用・構築・設計）とリードのタブでは、その種類（リードは Lv）の課題のうちこのスキルを扱うものだけを出す
-    const inTab = l => tab === 'lead' ? NW.isLead(l) : NW.kinds[tab] ? l.kind === tab : true;
+    // 作業の種類のタブ（運用・構築・設計）では、その種類の課題のうちこのスキルを扱うものだけを出す
+    const inTab = l => NW.kinds[tab] ? l.kind === tab : true;
     const labs = NW.labs.filter(l => (l.skillIds || []).includes(id) && inTab(l));
     const drills = Object.entries(NW.drillSkills || {}).filter(([, v]) => v.includes(id)).map(([k]) => NW.drills.find(d => d.id === k)).filter(Boolean);
     const done = labs.filter(l => P.labs[l.id]?.done).length;
@@ -588,7 +579,7 @@
       <ul><li>選択式・複数選択・数値入力のほか、<b>表に記入</b>（行ごとに自動採点）、<b>並べ替え</b>（手順の順番）、<b>記述</b>（設計のまとめ。キーワードで観点を自動判定し、模範解答と見比べて足りない観点を自分でチェック）があります。</li>
       <li>ロードマップは Lv・作業の種類・種別・進捗で絞り込めます（複数選択可）。</li></ul>
       <h3 id="levels">Lv と作業の種類</h3>
-      <p class="small">課題は Lv を 1 つと、作業の種類（運用・構築・設計）を 1 つ持ちます。Lv は Lv1〜Lv3 の 3 段で、スキルツリーの人材像と同じです。障害対応は運用に含めています。測るスキルは課題カードの先頭のタグです。リードの課題（要件・方式・移行・障害の指揮）は Lv に入れず、ロードマップの最後にまとめています。</p>
+      <p class="small">課題は Lv を 1 つと、作業の種類（運用・構築・設計）を 1 つ持ちます。Lv は Lv1〜Lv3 の 3 段で、スキルツリーの人材像と同じです。障害対応は運用に含めています。測るスキルは課題カードの先頭のタグです。前の版でリードとしていた課題（要件からの基本設計、移行設計と切替の判定、大きな障害の指揮）は Lv3 に入れています。</p>
       <table class="t lv-def"><tr><th>Lv</th><th>人材像と任される仕事</th></tr>
       ${NW.lvList.map(n => `<tr><td class="nw"><span class="badge lv">${esc(NW.lvName(n))}</span></td><td><b>${esc(NW.lvDef(n).persona)}</b><br><span class="small">${esc(NW.lvDef(n).jobs)}</span></td></tr>`).join('')}
       </table>
@@ -638,16 +629,15 @@
   }
 
   // ---------- Skill map ----------
-  // スキル × Lv。課題は測るスキルを 1 つ持つ（lab.skill）。Lv n に到達 = Lv1〜n の課題をすべて完了（リードの課題は Lv の外）。
+  // スキル × Lv。課題は測るスキルを 1 つ持つ（lab.skill）。Lv n に到達 = Lv1〜n の課題をすべて完了。
   // スキルごとも同じ考え方で、そのスキルを測る課題だけで見る。
-  // スキル詳細: Lv ごとに、そのスキルを測る課題を 1 行ずつ並べる（作業の種類は行頭の札）。リードの課題は最後に別枠
+  // スキル詳細: Lv ごとに、そのスキルを測る課題を 1 行ずつ並べる（作業の種類は行頭の札）。
   function lvGrid(skId, labs) {
     const T = (NW.learnTab || {})[skId] || {};
-    const item = l => { const dn = P.labs[l.id]?.done; return `<li class="${dn ? 'done' : ''}"><span class="tmark">${l.kind ? esc(NW.kinds[l.kind].name) : 'リード'}</span><a href="#/lab/${l.id}">${esc(l.title)}</a><span class="small">${esc(NW.types[l.type].label)}${l.time ? '・' + esc(l.time) : ''}</span>${dn ? '<span class="donemark">✓ 完了</span>' : ''}</li>`; };
+    const item = l => { const dn = P.labs[l.id]?.done; return `<li class="${dn ? 'done' : ''}"><span class="tmark">${esc(NW.kinds[l.kind].name)}</span><a href="#/lab/${l.id}">${esc(l.title)}</a><span class="small">${esc(NW.types[l.type].label)}${l.time ? '・' + esc(l.time) : ''}</span>${dn ? '<span class="donemark">✓ 完了</span>' : ''}</li>`; };
     const rows = NW.lvList.map(n => { const xs = labs.filter(l => l.lv === n); return `<div class="sl-row${P.skillLv === n ? ' cur' : ''}"><div class="sl-lv">${esc(NW.lvName(n))}</div>${xs.length ? `<ul>${xs.map(item).join('')}</ul>` : '<div class="small sl-none">課題なし</div>'}</div>`; }).join('');
-    const lead = labs.filter(NW.isLead);
-    const tabs = NW.kindOrder.concat('lead').filter(k => T[k]).map(k => `<a href="#/learn/${skId}/${k}">${k === 'lead' ? 'リード' : esc(NW.kinds[k].name)}</a>`);
-    return `<div class="sl">${rows}${lead.length ? `<div class="sl-row lead"><div class="sl-lv">リードの課題</div><ul>${lead.map(item).join('')}</ul></div>` : ''}</div>${tabs.length ? `<div class="small sl-tabs">教材の作業ごとのタブ: ${tabs.join('・')}</div>` : ''}`;
+    const tabs = NW.kindOrder.filter(k => T[k]).map(k => `<a href="#/learn/${skId}/${k}">${esc(NW.kinds[k].name)}</a>`);
+    return `<div class="sl">${rows}</div>${tabs.length ? `<div class="small sl-tabs">教材の作業ごとのタブ: ${tabs.join('・')}</div>` : ''}`;
   }
   // 到達した Lv: Lv1 から順に、その Lv までの課題をすべて完了した一番上の Lv（0 = 未到達）
   function reached(labs) {
@@ -774,7 +764,6 @@
           <tbody>${NW.lvList.map(n => `<tr><th><b>${esc(NW.lvName(n))}</b><div class="small">${esc(NW.lvDef(n).persona)}</div></th>
             ${NW.kindOrder.map(k => { const c = cnt(n, k); return `<td><div class="tp-rc">${c ? `<button class="tp-cell" data-n="${n}" data-k="${k}">${c}</button>` : '<span class="tp-zero">–</span>'}</div><div class="small">${esc(NW.roles[k].levels[n].can)}</div></td>`; }).join('')}</tr>`).join('')}</tbody>
         </table></div>
-        <p class="small">ほかに、Lv の外の<a href="#/roadmap" id="tpLead">リードの課題</a>（要件・方式・移行・障害の指揮）が ${NW.labs.filter(NW.isLead).length} 本あります。</p>
       </section>
 
       <section class="tp-sec">
@@ -793,7 +782,6 @@
     $app.querySelectorAll('.tp-cell').forEach(b => b.onclick = () => {
       P.filter = { lv: [+b.dataset.n], kind: [b.dataset.k], type: [], st: [] }; save(); location.hash = '#/roadmap';
     });
-    document.getElementById('tpLead').onclick = () => { P.filter = { lv: [], kind: [], type: [], st: [] }; save(); setTimeout(() => document.getElementById('lead')?.scrollIntoView(), 50); };
     setupDemoTerm(demo);
   }
   // トップのお試しターミナル。課題の進捗には記録しない
