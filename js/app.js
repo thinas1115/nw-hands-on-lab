@@ -34,7 +34,7 @@
     const total = NW.labs.length, done = NW.labs.filter(l => P.labs[l.id]?.done).length;
     const nx = nextLab();
     const rp = roleProgress();
-    let html = `<h1>ロードマップ</h1>
+    let html = `<h1>ロードマップ</h1><p class="small old-note">旧版の表示です。推奨の道順は <a href="#/tree">スキルツリー</a> にまとめ直しました。</p>
       <p class="lead">全 ${total} 課題を「役割 × レベル」で分け、前の段の内容を前提にできる順（運用 1 → 構築 1 → 設計 1 → 運用 2 …）に並べています。役割は運用・構築・設計・リードの 4 つで、それぞれにレベル 1〜3 があります。</p>
       <div class="card home-top">
         <div class="ht-prog"><div class="ht-label">全体の進み具合</div>
@@ -672,7 +672,7 @@
     for (const sk of all) info[sk.id] = skillAt(sk, role);
     const nx = NW.labs.find(l => l.role === role && !P.labs[l.id]?.done);
     const nSk = r => all.filter(sk => NW.labs.some(l => l.skill === sk.id && l.role === r)).length;
-    let html = `<h1>スキルマップ</h1>
+    let html = `<h1>スキルマップ</h1><p class="small old-note">旧版の表示です。推奨の道順は <a href="#/tree">スキルツリー</a> にまとめ直しました。</p>
       <p class="lead">${NW.skillmap.length} 分野・${all.length} 項目のスキルを、役割（運用・構築・設計・リード）ごとに見ます。課題はそれぞれ「測るスキル」を 1 つ持ち、その役割でスキルを測る課題を全部終えると「習得」になります。</p>
       <div class="lv-reach">${rp.map(r => `<button class="lv-card ${r.r === role ? 'on' : ''} ${r.done === r.total ? 'full' : ''}" data-role="${r.r}">
           <div class="lv-name">${esc(r.name)}<span class="now">${r.lv ? 'レベル ' + r.lv + ' 到達' : '未到達'}</span></div>
@@ -819,6 +819,38 @@
     draw();
   }
 
+  // ---------- スキルツリー ----------
+  // データは js/skilltree.js。メインは各 Lv の人材像の仕事、サブは余力がある人向けの枝。空の節（課題なし・スキル表にない不足）も消さずに出す。
+  function treeNode(n) {
+    if (n.gap) return `<span class="st-node gap" title="スキル表にないスキル。根拠: ${esc(n.ref)}"><span class="st-n">${esc(n.gap)}</span><span class="st-s">空・スキル表になし（${esc(n.ref)}）</span></span>`;
+    const sk = NW.skillIndex[n.skill], name = sk ? sk.name : n.skill;
+    const st = n.stage ? `<span class="st-stage">${esc(n.stage)}</span>` : '';
+    if (!n.lab) return `<a class="st-node empty" href="#/skills/${n.skill}" title="このスキルを測る課題がまだありません"><span class="st-n">${esc(name)}${st}</span><span class="st-s">空・課題なし</span></a>`;
+    const l = NW.labs.find(x => x.id === n.lab), dn = P.labs[n.lab]?.done;
+    return `<a class="st-node${dn ? ' done' : ''}" href="#/lab/${n.lab}" title="${esc((n.rel ? '関連スキルとして扱う課題で代用: ' : '代表の課題: ') + l.title)}"><span class="st-n">${dn ? '<span class="tick">✓</span>' : ''}${esc(name)}${st}</span><span class="st-s">${esc(NW.cellName(RK(l)))}${n.rel ? '・関連課題で代用' : ''}</span></a>`;
+  }
+  function treeCount(nodes) { const xs = nodes.filter(n => n.lab); return { done: xs.filter(n => P.labs[n.lab]?.done).length, labs: xs.length, empty: nodes.length - xs.length }; }
+  function renderTree() {
+    const T = NW.skilltree;
+    let html = `<h1>スキルツリー</h1>
+      <p class="lead">各 Lv の終点の人材像と、その人が任される仕事をメインツリー（推奨）にしています。仕事ごとに必要なスキルを、その Lv で求める段と代表の課題 1 本で並べました。サブツリーは、人材像に専門を 1 つ足す枝で、余力がある人向けです。課題がまだないスキルや、スキル表にないスキルも「空」としてそのまま出しています。</p>
+      <div class="st-legend small"><span class="st-node done mini"><span class="st-n"><span class="tick">✓</span>完了</span></span><span class="st-node mini"><span class="st-n">未完了</span></span><span class="st-node empty mini"><span class="st-n">空（課題なし）</span></span><span class="st-node gap mini"><span class="st-n">空（スキル表になし）</span></span><span>想定: 本社 1 か所と拠点数十の企業ネットワークを、SIer か社内情シスとして担当する人</span></div>`;
+    T.levels.forEach(L => {
+      const all = L.tasks.flatMap(t => t.nodes), c = treeCount(all);
+      html += `<section class="st-lv" id="tree-lv${L.lv}"><div class="st-main">
+        <div class="st-head"><span class="st-lvn">Lv${L.lv}</span><h2>${esc(L.persona)}</h2><span class="small st-cnt">代表の課題 ${c.done} / ${c.labs} 完了・空 ${c.empty}</span></div>
+        <details class="small st-scope"><summary>任される仕事と範囲外</summary><dl><dt>任される仕事</dt><dd>${esc(L.jobs)}</dd><dt>範囲外（他の人に回す）</dt><dd>${esc(L.out)}</dd></dl></details>
+        ${L.tasks.map(t => `<div class="st-job"><div class="st-job-h">${esc(t.name)}</div><div class="st-nodes">${t.nodes.map(treeNode).join('')}</div></div>`).join('')}
+      </div><div class="st-subs"><div class="st-subs-h">サブツリー（余力がある人向け）</div>
+        ${L.subs.length ? L.subs.map(s => `<div class="st-sub"><div class="st-sub-h"><b>${esc(s.name)}</b></div><div class="small">${esc(s.persona)}</div><div class="st-nodes">${s.nodes.map(treeNode).join('')}</div><div class="small st-why">サブにした理由: ${esc(s.why)}</div></div>`).join('') : '<div class="small st-none">この Lv はサブなし（全員が通る）</div>'}
+      </div></section>`;
+    });
+    html += `<p class="small">置き場所が決まっていない不足: ${T.loose.map(n => `${esc(n.gap)}（${esc(n.ref)}）`).join('、')}</p>
+      <p class="small">旧版の表示: <a href="#/roadmap">ロードマップ</a>（全課題を役割 × レベルの順路で並べた一覧）・<a href="#/skills">スキルマップ</a>（分野ごとのスキルと役割別の到達）</p>`;
+    $app.innerHTML = html;
+    window.scrollTo(0, 0);
+  }
+
   // ---------- Router ----------
   function route() {
     const hsh = location.hash.replace(/^#/, '') || '/';
@@ -832,6 +864,7 @@
     else if (lm) renderLearn(lm[1], lm[2]);
     else if (hsh === '/learn') renderLearnIndex();
     else if (hsh === '/roadmap') renderRoadmap();
+    else if (hsh === '/tree') renderTree();
     else renderTop();
     updateMini();
   }
