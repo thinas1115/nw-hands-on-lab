@@ -1496,13 +1496,16 @@ NW.skilltree = {
        "lab": "stack-mlag-design"
       },
       {
-       "skill": "dc-cloud"
+       "skill": "dc-cloud",
+       "lab": "cloud-dx-vpn-design"
       },
       {
-       "skill": "dc-vswitch"
+       "skill": "dc-vswitch",
+       "lab": "vswitch-vlan30-trunk"
       },
       {
-       "skill": "dc-vxlan"
+       "skill": "dc-vxlan",
+       "lab": "vxlan-underlay-mtu"
       }
      ]
     },
@@ -1521,13 +1524,16 @@ NW.skilltree = {
        "rel": 1
       },
       {
-       "skill": "ops-api"
+       "skill": "ops-api",
+       "lab": "restconf-https-missing"
       },
       {
-       "skill": "ops-eem"
+       "skill": "ops-eem",
+       "lab": "eem-applet-review"
       },
       {
-       "skill": "ops-genai"
+       "skill": "ops-genai",
+       "lab": "genai-ospf-prompt-check"
       }
      ]
     }

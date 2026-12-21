@@ -1,0 +1,19 @@
+nwdsl: "0.1"
+network: {name: vxlan-underlay-mtu}
+sites: [{id: dc, name: DC}]
+devices:
+  - {id: SPINE1, site: dc, role: l3switch, platform: NX-OS, interfaces: [{name: Eth1/1, ipv4: 10.1.1.0/31}, {name: Eth1/2, ipv4: 10.1.3.0/31}]}
+  - {id: SPINE2, site: dc, role: l3switch, platform: NX-OS, interfaces: [{name: Eth1/1, ipv4: 10.1.2.0/31}, {name: Eth1/2, ipv4: 10.1.4.0/31}]}
+  - {id: LEAF1, site: dc, role: l3switch, platform: "VTEP 10.255.0.1", interfaces: [{name: Eth1/49, ipv4: 10.1.1.1/31}, {name: Eth1/50, ipv4: 10.1.2.1/31}, {name: Eth1/1}]}
+  - {id: LEAF2, site: dc, role: l3switch, platform: "VTEP 10.255.0.2", interfaces: [{name: Eth1/49, ipv4: 10.1.3.1/31}, {name: Eth1/50, ipv4: 10.1.4.1/31}, {name: Eth1/1}]}
+  - {id: SRV-A, site: dc, role: server, platform: "10.20.0.11（VLAN 20）", interfaces: [{name: eth0}]}
+  - {id: SRV-B, site: dc, role: server, platform: "10.20.0.12（VLAN 20）", interfaces: [{name: eth0}]}
+links:
+  - {type: lan-cable, endpoints: ["SPINE1:Eth1/1", "LEAF1:Eth1/49"], speed: 100G, media: 100GBASE-SR4}
+  - {type: lan-cable, endpoints: ["SPINE2:Eth1/1", "LEAF1:Eth1/50"], speed: 100G, media: 100GBASE-SR4}
+  - {type: lan-cable, endpoints: ["SPINE1:Eth1/2", "LEAF2:Eth1/49"], speed: 100G, media: 100GBASE-SR4}
+  - {type: lan-cable, endpoints: ["SPINE2:Eth1/2", "LEAF2:Eth1/50"], speed: 100G, media: 100GBASE-SR4}
+  - {type: lan-cable, endpoints: ["LEAF1:Eth1/1", "SRV-A:eth0"], speed: 25G, media: 25GBASE-SR}
+  - {type: lan-cable, endpoints: ["LEAF2:Eth1/1", "SRV-B:eth0"], speed: 25G, media: 25GBASE-SR}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], order: declared, note: "アンダーレイは OSPF（ECMP）。VLAN 20 を VNI 10020 に対応付け。SPINE1 Eth1/2 ⇔ LEAF2 Eth1/49 は先週 100G のポートに移した区間"}

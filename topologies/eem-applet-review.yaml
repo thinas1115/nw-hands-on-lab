@@ -1,0 +1,13 @@
+nwdsl: "0.1"
+network: {name: eem-applet-review}
+sites: [{id: hq, name: 本社}]
+devices:
+  - {id: HQ-R1, site: hq, role: router, platform: "IP SLA・track 10、EEM ISP-DOWN", interfaces: [{name: Gi0/0/0}, {name: Gi0/0/1}]}
+  - {id: CORE1, site: hq, role: l3switch, interfaces: [{name: Gi1/0/1}]}
+clouds: [{id: inet, name: "インターネット（ISP 203.0.113.1）", kind: internet}]
+circuits: [{id: c1, provider: ISP, service: インターネット, bandwidth: 1G}]
+links:
+  - {type: wan-circuit, endpoints: ["HQ-R1:Gi0/0/0", inet], circuit: c1}
+  - {type: lan-cable, endpoints: ["HQ-R1:Gi0/0/1", "CORE1:Gi1/0/1"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [wan-circuit, lan-cable], order: declared, note: "HQ-R1 は IP SLA で 203.0.113.1 を監視し、track 10 で状態を見る。TACACS+ のサーバは省略"}

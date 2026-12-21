@@ -1,0 +1,12 @@
+nwdsl: "0.1"
+network: {name: restconf-https-missing}
+sites: [{id: hq, name: 本社}]
+devices:
+  - {id: AUTO01, site: hq, role: server, platform: "自動化サーバ", interfaces: [{name: eth0, ipv4: 10.0.99.30/24, segment: mgmt}]}
+  - {id: CORE1, site: hq, role: l3switch, platform: "IOS XE（RESTCONF・NETCONF）", interfaces: [{name: Vlan99, ipv4: 10.0.99.1/24, segment: mgmt}]}
+segments:
+  - {id: mgmt, site: hq, name: 管理セグメント, ipv4: 10.0.99.0/24}
+links:
+  - {type: lan-cable, endpoints: ["AUTO01:eth0", "CORE1:Vlan99"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 構成, layers: [lan-cable], order: declared, note: "AUTO01 と CORE1 の間の管理用スイッチは省略。CORE1 の ACL MGMT は AUTO01 からの TCP 22・443・830 を許可"}
