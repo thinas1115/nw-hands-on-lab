@@ -1006,8 +1006,13 @@
     let svg, pop;
     const clear = () => { svg.querySelectorAll('.sel,.pre').forEach(e => e.classList.remove('sel', 'pre')); svg.querySelectorAll('.st-e.path').forEach(e => e.classList.remove('path')); };
     const close = () => { pop.hidden = true; clear(); };
-    // 吹き出しは押したノードの真下に出す（同じ行の隣のノードを隠さない）
-    const place = (x, y, h) => { pop.style.left = Math.max(4, Math.min(x, G.width - 304)) + 'px'; pop.style.top = (y + h + 6) + 'px'; };
+    // 吹き出しは押したノードの真下に出す（同じ行の隣のノードを隠さない）。
+    // 図の下端を越える（一番下の行のノード）ときは、枠で切れないようにノードの真上に出す
+    const place = (x, y, h) => {
+      pop.style.left = Math.max(4, Math.min(x, G.width - 304)) + 'px';
+      const ph = pop.offsetHeight, H = svg.getBoundingClientRect().height;
+      pop.style.top = (y + h + 6 + ph > H && y - ph - 6 >= 0 ? y - ph - 6 : y + h + 6) + 'px';
+    };
     const show = (html, x, y, w) => { pop.innerHTML = html; pop.hidden = false; pop.querySelector('.st-x').onclick = close; place(x, y, w); };
     const select = v => {
       clear(); show(treeDetail(v, S), v.x, v.y, v.h);

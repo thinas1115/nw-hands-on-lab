@@ -108,7 +108,10 @@ NW.skilltree = {
   "sec-macsec": "A",
   "dc-vswitch": "A",
   "dc-vxlan": "A",
-  "sec-copp": "D"
+  "sec-copp": "D",
+  "ops-api": "D",
+  "ops-eem": "D",
+  "ops-genai": "D"
  },
  "short": {
   "base-model": "OSI モデル",
@@ -192,7 +195,10 @@ NW.skilltree = {
   "sec-macsec": "MACsec",
   "dc-vswitch": "仮想スイッチ",
   "dc-vxlan": "VXLAN",
-  "sec-copp": "CoPP"
+  "sec-copp": "CoPP",
+  "ops-api": "NETCONF・API",
+  "ops-eem": "EEM",
+  "ops-genai": "生成 AI"
  },
  "levels": [
   {
@@ -1513,31 +1519,13 @@ NW.skilltree = {
        "rel": 1
       },
       {
-       "gap": "NETCONF / RESTCONF・YANG・JSON",
-       "ref": "ENCOR 4.6・6.2・6.3",
-       "short": "NETCONF・API",
-       "after": [
-        "ops-auto"
-       ],
-       "band": "D"
+       "skill": "ops-api"
       },
       {
-       "gap": "EEM（機器上の自動処理）",
-       "ref": "ENCOR 6.6",
-       "short": "EEM",
-       "after": [
-        "ops-auto"
-       ],
-       "band": "D"
+       "skill": "ops-eem"
       },
       {
-       "gap": "生成 AI を運用に使う",
-       "ref": "CCNA 5.1・5.2",
-       "short": "生成 AI",
-       "after": [
-        "ops-auto"
-       ],
-       "band": "D"
+       "skill": "ops-genai"
       }
      ]
     }
@@ -2026,6 +2014,15 @@ NW.skilltree = {
   ],
   "sec-copp": [
    "sec-harden"
+  ],
+  "ops-api": [
+   "ops-auto"
+  ],
+  "ops-eem": [
+   "ops-auto"
+  ],
+  "ops-genai": [
+   "ops-auto"
   ]
  }
 };
