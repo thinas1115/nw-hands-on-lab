@@ -32,22 +32,26 @@ const BASE = (process.argv[2] || 'http://localhost:8811/') + 'index.html';
   const type = async cmds => { for (const c of cmds) { const i = p.locator('#termBody input'); await i.fill(c); await i.press('Enter'); await p.waitForTimeout(60); } };
   const dev = d => p.click(`#termTabs button[data-d="${d}"]`);
 
-  // スキルツリー: ① Lv の段 ② 次の 1 歩 ③ 今開いているノード
+  // 課題の進め方の 3 枚は、使い方ページでほぼ等倍に載るよう 640px 前後で切り出す
+  // スキルツリー: ① 次の 1 歩 ② 今開いているノード
   await go('#/tree');
-  await mark('1', '.st-track li.cur .st-dot', null, -30, 4);
-  await mark('2', '.st-nextbar', null, -23, -2);
-  await mark('3', '.st-v.next', null, -14, -12);
-  await shot('tree', { x: 0, y: 178, width: 940, height: 470 });
+  await mark('1', '.st-nextbar', null, -23, -2);
+  await mark('2', '.st-v.next', null, -14, -12);
+  {
+    const a = await bb('.st-nextbar'), n = await bb('.st-v.next');
+    await shot('tree', { x: 0, y: a.y - 6, width: 660, height: n.y + n.height + 60 - (a.y - 6) });
+  }
 
-  // 課題ページ: ① 状況 ② 構成図 ③ ターミナル ④ よく使うコマンド
+  // 課題ページの左側: ① 状況 ② 構成図（ターミナルは CLI の写真で見せる）
   await go('#/lab/l2-access-vlan');
-  await type(['sh int status | i Gi0/1']);
   await mark('1', '.scenario .section-title', null, -30, -4);
   await mark('2', '.scenario .section-title', '構成図', -30, -4);
-  await mark('3', '.term', null, -12, -12);
-  await shot('lab', { x: 0, y: 222, width: 1280, height: 554 });
+  {
+    const c = await bb('.scenario'), t = await bb('.topo-box');
+    await shot('lab', { x: c.x - 8, y: c.y - 8, width: c.width + 16, height: t.y + 64 - (c.y - 8) });
+  }
 
-  // 設問: 2 回間違えたときの表示
+  // 設問: 2 回間違えたときの表示（回答ボタンから下）
   {
     const ans = await p.evaluate(() => NW.labs.find(l => l.id === 'l2-access-vlan').tasks.findIndex(t => t.kind === 'choice'));
     const sel = `.task[data-i="${ans}"]`;
@@ -58,8 +62,8 @@ const BASE = (process.argv[2] || 'http://localhost:8811/') + 'index.html';
     await mark('1', `${sel} .fb.ng`, null, -34, 6);
     await mark('2', `${sel} .fbbox button`, null, -34, 4);
     await mark('3', `${sel} .learn-hint`, null, -34, 2);
-    const r = await bb(sel);
-    await shot('task', { x: r.x - 40, y: r.y - 8, width: r.width + 52, height: r.height + 16 });
+    const r = await bb(sel), o = await bb(`${sel} .opts label:last-child`), f = await bb(`${sel} .fbbox`);
+    await shot('task', { x: r.x - 40, y: o.y - 8, width: r.width + 52, height: f.y + f.height + 12 - (o.y - 8) });
   }
 
   // CLI: 省略形・フィルタ・設定モード
