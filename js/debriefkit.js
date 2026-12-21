@@ -2,6 +2,24 @@
 // 解説の図は幅 900 で描く。状態の違い（正常 / 今回、修正前 / 修正後）はコマを縦に積み、左に構成、右に説明を置く。
 (function () {
   const K = NW.K, W = 900;
+  // 説明文の折り返し。句読点・空白で切るが、行が幅の 6 割に満たないときは幅いっぱいで切る（英数字の語の途中では切らない）
+  const cw = ch => /[\x00-\x7f]/.test(ch) ? 7 : 12;
+  function wrapD(str, w) {
+    const out = []; let cur = [];
+    const width = a => a.reduce((n, c) => n + cw(c), 0);
+    for (const ch of str) {
+      cur.push(ch);
+      if (width(cur) <= w) continue;
+      let cut = -1;
+      for (let i = cur.length - 2; i > 0; i--) { const wd = width(cur.slice(0, i + 1)); if (wd < w * 0.6) break; if ('、。・）」'.includes(cur[i]) || cur[i] === ' ') { cut = i + 1; break; } }
+      if (cut < 0) { cut = cur.length - 1; while (cut > 1 && /[A-Za-z0-9_.\/:-]/.test(cur[cut]) && /[A-Za-z0-9_.\/:-]/.test(cur[cut - 1]) && width(cur.slice(0, cut)) > w * 0.4) cut--; if (/[A-Za-z0-9_.\/:-]/.test(cur[cut]) && /[A-Za-z0-9_.\/:-]/.test(cur[cut - 1])) cut = cur.length - 1; }
+      while ('、。）」'.includes(cur[cut]) && cut < cur.length) cut++;
+      out.push(cur.slice(0, cut).join('').trim()); cur = cur.slice(cut);
+    }
+    if (cur.join('').trim()) out.push(cur.join('').trim());
+    return out;
+  }
+  const wrapN = (lines, w) => lines.flatMap(l => { const red = l.startsWith('!'); return wrapD(red ? l.slice(1) : l, w).map(y => red ? '!' + y : y); });
   // コマを縦に積んだ図。rows = [{ head, tone, h, draw: (x, y) => svg, note: [行...], noteTone }]
   //  draw の (x, y) はコマの左上。構成は x+20〜x+470 に描く。説明はコマの右（x+480〜）に自動で置く
   //  o.title: 図の題、o.nx: 説明の左端（コマ内の x、既定 480）
@@ -9,7 +27,7 @@
     const x0 = 20, gap = 30, nx = o.nx ?? 480, nw = 860 - nx - 16;
     let y = 0, s = '';
     rows.forEach((r, i) => {
-      const L = r.note ? K.wrapLines([].concat(r.note), nw) : [], h = Math.max(r.h || 170, 28 + K.noteH(L.length) + 24);
+      const L = r.note ? wrapN([].concat(r.note), nw - 14) : [], h = Math.max(r.h || 170, 28 + K.noteH(L.length) + 24);
       const p = K.panels(1, { x: x0, y, w: 860, h, heads: [r.head], tones: [r.tone || 'k'] });
       s += p.s + r.draw(x0, y + 28);
       if (r.note) { const ny = y + 28 + Math.max(10, (h - 28 - K.noteH(L.length)) / 2); s += K.note(x0 + nx, ny, nw, L, r.noteTone || 'k'); }
@@ -59,5 +77,17 @@
   const at = (a, b, f) => { const [x1, y1] = edge(a, b, 2), [x2, y2] = edge(b, a, 2); return [x1 + (x2 - x1) * f, y1 + (y2 - y1) * f]; };
   // 札（機器の横などに置く小さい枠付きの語。c = 'r' / 'g' / 'b' / 'a' / 'k'）
   const tag = (x, y, label, c = 'k', o = {}) => { const w = tw(label, 11) + 12; const x0 = o.anchor === 'end' ? x - w : o.anchor === 'middle' ? x - w / 2 : x; return K.box(x0, y - 10, w, 20, label, { c, size: 11, bold: true, r: 4 }); };
-  NW.DF = { W, cmp, one, chain, node, ln, fl, mark, at, tag, tw };
+  // ACL の行を上から並べ、パケットが最初に一致した行で止まる様子。rows = [[行, マッチ数, 'hit' | 'skip' | 'none']]、o.hit = 一致した行の色
+  const acl = (x, y, pktLabel, rows, o = {}) => {
+    const w = o.w || 350;
+    let s = K.box(x + 10, y + 14, Math.max(200, tw(pktLabel, 11) + 24), 30, pktLabel, { c: 'b', size: 11, bold: true });
+    rows.forEach(([line, cnt, st], i) => {
+      const ry = y + 66 + i * 40, c = st === 'hit' ? (o.hit || 'r') : st === 'skip' ? 'w' : 'k';
+      s += K.box(x + 30, ry, w, 30, line, { c, size: 11, align: 'left', dash: st === 'skip' }) + (cnt ? K.t(x + w + 42, ry + 19, cnt, { size: 11, fill: K.C.sub }) : '');
+    });
+    const hit = rows.findIndex(r => r[2] === 'hit');
+    s += K.arrow(x + 18, y + 44, x + 28, y + 81 + hit * 40, { c: o.hit || 'r', w: 1.6, via: [[x + 18, y + 81 + hit * 40]] });
+    return s + (rows.some(r => r[1]) ? K.t(x + w + 42, y + 52, 'matches', { size: 10, fill: K.C.sub }) : '');
+  };
+  NW.DF = { W, acl, cmp, one, chain, node, ln, fl, mark, at, tag, tw };
 })();
