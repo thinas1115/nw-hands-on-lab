@@ -1,0 +1,18 @@
+nwdsl: "0.1"
+network: {name: address-kind-triage}
+sites: [{id: hq, name: 本社}, {id: fuk, name: 福岡拠点}]
+devices:
+  - {id: 3F スイッチ, site: hq, role: l2switch, interfaces: [{name: Gi1/0/11}]}
+  - {id: 5F スイッチ, site: hq, role: l2switch, interfaces: [{name: Gi1/0/22}]}
+  - {id: PC-11, site: hq, role: client, interfaces: [{name: eth0}]}
+  - {id: PC-22, site: hq, role: client, platform: 会議室, interfaces: [{name: eth0}]}
+  - {id: BR-RT05, site: fuk, role: router, interfaces: [{name: Gi0/0}, {name: Gi0/1}]}
+clouds: [{id: isp, name: ISP, kind: internet}]
+circuits:
+  - {id: c-fuk, provider: ISP, service: インターネット接続（DHCP）, bandwidth: 1G}
+links:
+  - {type: lan-cable, endpoints: ["3F スイッチ:Gi1/0/11", "PC-11:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["5F スイッチ:Gi1/0/22", "PC-22:eth0"], speed: 1G, media: 床のジャック経由}
+  - {type: wan-circuit, endpoints: ["BR-RT05:Gi0/0", isp], circuit: c-fuk}
+views:
+  - {id: physical, title: 問い合わせの 3 台, layers: [lan-cable, wan-circuit], note: "アドレスはどれも ipconfig / show で確かめる"}

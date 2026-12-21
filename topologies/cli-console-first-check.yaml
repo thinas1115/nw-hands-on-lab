@@ -1,0 +1,12 @@
+nwdsl: "0.1"
+network: {name: cli-console-first-check, description: コンソールでの初回確認}
+sites: [{id: osk, name: 大阪拠点}]
+devices:
+  - {id: 作業PC, site: osk, role: client, platform: コンソール接続, interfaces: [{name: USB}]}
+  - {id: SW-OSK-01, site: osk, role: l2switch, platform: 管理 IP 未設定, interfaces: [{name: Console}, {name: Gi1/0/5}]}
+  - {id: PC-05, site: osk, role: client, platform: 席 5 番, interfaces: [{name: eth0}]}
+links:
+  - {type: lan-cable, endpoints: ["作業PC:USB", "SW-OSK-01:Console"], media: コンソールケーブル}
+  - {type: lan-cable, endpoints: ["SW-OSK-01:Gi1/0/5", "PC-05:eth0"], speed: 1G, media: UTP Cat6}
+views:
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "コンソールは IP を使わない直接の接続"}

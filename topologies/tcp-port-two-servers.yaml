@@ -1,0 +1,16 @@
+nwdsl: "0.1"
+network: {name: tcp-port-two-servers}
+sites: [{id: hq, name: 本社}]
+devices:
+  - {id: PC-25, site: hq, role: client, interfaces: [{name: eth0, ipv4: 192.168.10.25/24, segment: user}]}
+  - id: FW01
+    site: hq
+    role: firewall
+    interfaces: [{name: inside, ipv4: 192.168.10.1/24, segment: user}, {name: dmz, ipv4: 10.0.10.1/24, segment: srv}]
+  - {id: WEB-A, site: hq, role: server, interfaces: [{name: eth0, ipv4: 10.0.10.21/24, segment: srv}]}
+  - {id: WEB-B, site: hq, role: server, interfaces: [{name: eth0, ipv4: 10.0.10.22/24, segment: srv}]}
+segments:
+  - {id: user, site: hq, name: 総務部, ipv4: 192.168.10.0/24}
+  - {id: srv, site: hq, name: サーバ, ipv4: 10.0.10.0/24}
+views:
+  - {id: logical, title: 論理構成, layers: [logical], show_l3: all, note: "どちらも HTTPS (TCP 443)。PC と FW の間のスイッチは省略"}

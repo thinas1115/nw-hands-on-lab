@@ -1,0 +1,17 @@
+nwdsl: "0.1"
+network: {name: pc-static-dns}
+sites: [{id: hq, name: 本社}]
+devices:
+  - id: CORE
+    site: hq
+    role: l3switch
+    interfaces: [{name: Vlan3, ipv4: 10.0.3.1/24, segment: user}, {name: Vlan100, ipv4: 10.0.0.1/24, segment: dns}, {name: Vlan200, ipv4: 10.0.20.1/24, segment: app}]
+  - {id: PC-HR03, site: hq, role: client, interfaces: [{name: eth0, ipv4: 10.0.3.57/24, segment: user}]}
+  - {id: DNS01, site: hq, role: server, platform: DNS, interfaces: [{name: eth0, ipv4: 10.0.0.53/24, segment: dns}]}
+  - {id: 勤怠システム, site: hq, role: server, platform: kintai.corp.example.jp, interfaces: [{name: eth0, ipv4: 10.0.20.15/24, segment: app}]}
+segments:
+  - {id: user, site: hq, name: 人事部, ipv4: 10.0.3.0/24}
+  - {id: dns, site: hq, name: DNS・DHCP, ipv4: 10.0.0.0/24}
+  - {id: app, site: hq, name: 業務サーバ, ipv4: 10.0.20.0/24}
+views:
+  - {id: logical, title: 論理構成, layers: [logical], show_l3: all, note: "DNS サーバ 10.0.0.53 / 10.0.0.54 は DHCP で配る"}
