@@ -1,83 +1,86 @@
 // スキルツリーの配置（js/skilltree.js のデータから、ノードと線の座標を出す）。
-// 縦: 上が START と Lv1、下へ Lv2・Lv3（ページのスクロールと同じ向き）。各 Lv の中は前提の深さで段を分ける。
-// 横: 分野ごとの縦の帯（bands）。
-// メイン: 大きいノード。線＝前提スキル（pre と、空の節の after）と、同じスキルの前の Lv の段。推移的に言える線は省く。
-// サブ: その Lv の段の下に、自分の分野の帯へ、小さいノードの枝として置く。
+// 幹: 左端を START から下へ通る 1 本の線。Lv1 → Lv2 → Lv3 の仕事を推奨の順に並べた道順で、仕事ごとに節を置く。
+// 枝: 仕事の節から右へ伸びる線。その仕事で初めて要るメインのスキルが、分野の帯（bands）の中に並ぶ。
+//     前提のスキルが同じ Lv の後の仕事にしかないときは、前提のほうを先の仕事に繰り上げる（道順どおりに進めば前提が先に来る）。
+// サブ: 各 Lv の仕事の下に、自分の帯へ小さいノードで置き、元になるメインのノードから細い破線を引く。
 (function () {
   const NW = window.NW;
-  const W = 100, H = 30, SW = 92, SH = 22, GX = 10, ROW = 58, GUT = 52, TOP = 74;
+  const W = 90, H = 28, SW = 86, SH = 22, GX = 8, ROW = 40, TX = 26, LW = 190, TOP = 40;
   function layout(T) {
     const key = n => n.gap ? 'gap:' + n.short : n.skill;
     const bandOf = n => n.gap ? n.band : (T.band[n.skill] || 'E');
-    const main = [], sub = [], byKey = {};
-    T.levels.forEach(L => {
-      const seen = {};
-      L.tasks.forEach(t => t.nodes.forEach(n => {
-        const k = key(n);
-        if (seen[k]) { if (n.stage && !seen[k].stages.includes(n.stage)) seen[k].stages.push(n.stage); seen[k].jobs.push(t.name); return; }
-        const v = { id: k + '@' + L.lv, k, n, lv: L.lv, band: bandOf(n), stages: n.stage ? [n.stage] : [], jobs: [t.name], parents: [], w: W, h: H };
-        seen[k] = v; main.push(v); (byKey[k] = byKey[k] || []).push(v);
-      }));
-    });
-    const find = (k, lv, strict) => (byKey[k] || []).filter(v => strict ? v.lv < lv : v.lv <= lv).pop();
     const preOf = n => n.gap ? (n.after || []) : (T.pre[n.skill] || []);
+    const main = [], sub = [], jobs = [], byKey = {};
+    const latest = (k, lv) => { for (let l = lv; l >= 1; l--) { const v = byKey[k + '@' + l]; if (v) return v; } return null; };
+    T.levels.forEach(L => {
+      // その Lv の仕事に、初めて出るスキルを割り当てる（同じ Lv で 2 つの仕事に出るスキルは最初の仕事）
+      const js = L.tasks.map((t, i) => ({ id: 'job' + L.lv + '-' + i, lv: L.lv, name: t.name, short: t.short, nodes: [] }));
+      const home = {};
+      L.tasks.forEach((t, i) => t.nodes.forEach(n => {
+        const k = key(n);
+        if (home[k] == null) { home[k] = i; const v = { id: k + '@' + L.lv, k, n, lv: L.lv, band: bandOf(n), stages: n.stage ? [n.stage] : [], jobs: [t.name], parents: [], w: W, h: H }; byKey[v.id] = v; main.push(v); }
+        else { const v = byKey[k + '@' + L.lv]; if (!v.jobs.includes(t.name)) v.jobs.push(t.name); if (n.stage && !v.stages.includes(n.stage)) v.stages.push(n.stage); }
+      }));
+      // 繰り上げ: 前の Lv にない前提が、この Lv の後の仕事にあるなら、使う仕事まで前に出す
+      for (let changed = true; changed;) {
+        changed = false;
+        main.filter(v => v.lv === L.lv).forEach(v => preOf(v.n).forEach(q => {
+          if (latest(q, L.lv - 1) || home[q] == null || home[q] <= home[v.k]) return;
+          home[q] = home[v.k]; changed = true;
+        }));
+      }
+      main.filter(v => v.lv === L.lv).forEach(v => { v.job = js[home[v.k]]; v.job.nodes.push(v); });
+      jobs.push(...js);
+    });
+    // 前提（選んだときに示す・サブの元を決める）: その Lv までで一番新しいメインのノード。同じスキルの前の Lv の段も前提に入れる
     main.forEach(v => {
       const ps = new Set();
-      preOf(v.n).forEach(q => { const p = find(q, v.lv); if (p && p !== v) ps.add(p); });
-      const prev = find(v.k, v.lv, true); if (prev) ps.add(prev);
+      preOf(v.n).forEach(q => { const p = latest(q, v.lv); if (p && p !== v) ps.add(p); });
+      const prev = latest(v.k, v.lv - 1); if (prev) ps.add(prev);
       v.parents = [...ps];
     });
-    const anc = new Map();
-    const ancOf = v => { if (anc.has(v)) return anc.get(v); const s = new Set(); anc.set(v, s); v.parents.forEach(p => { s.add(p); ancOf(p).forEach(x => s.add(x)); }); return s; };
-    main.forEach(v => { v.parents = v.parents.filter(p => !v.parents.some(o => o !== p && ancOf(o).has(p))); });
-    const depth = new Map();
-    const dOf = v => { if (depth.has(v)) return depth.get(v); depth.set(v, 0); const d = Math.max(0, ...v.parents.filter(p => p.lv === v.lv).map(p => dOf(p) + 1)); depth.set(v, d); return d; };
-    main.forEach(dOf);
     const bands = T.bands.map(b => b[0]);
-    const cols = {}; bands.forEach(b => cols[b] = 2);
-    const bandW = b => cols[b] * (W + GX) + 14;
-    const bandX = {}; let x0 = GUT; bands.forEach(b => { bandX[b] = x0; x0 += bandW(b); });
+    const bandW = 2 * (W + GX) + 10;
+    const bandX = {}; let x0 = LW; bands.forEach(b => { bandX[b] = x0; x0 += bandW; });
     const width = x0 + 4;
     let y = TOP;
     const regions = [];
     for (const L of T.levels) {
-      const y0 = y; y += 16;
-      const vs = main.filter(v => v.lv === L.lv), maxD = Math.max(0, ...vs.map(v => depth.get(v)));
-      for (let d = 0; d <= maxD; d++) {
-        let need = 1;
+      const y0 = y; y += 44;
+      jobs.filter(j => j.lv === L.lv).forEach(j => {
+        let rows = 1;
         bands.forEach(b => {
-          const xs = vs.filter(v => depth.get(v) === d && v.band === b);
-          const bc = v => { const ps = v.parents.filter(p => p.x != null); return ps.length ? ps.reduce((a, p) => a + p.x, 0) / ps.length : bandX[b]; };
-          xs.sort((a, c) => bc(a) - bc(c));
-          xs.forEach((v, i) => { v.x = bandX[b] + 7 + (i % cols[b]) * (W + GX); v.y = y + Math.floor(i / cols[b]) * ROW; });
-          need = Math.max(need, Math.ceil(xs.length / cols[b]) || 1);
+          const xs = j.nodes.filter(v => v.band === b);
+          xs.forEach((v, i) => { v.x = bandX[b] + 5 + (i % 2) * (W + GX); v.row = Math.floor(i / 2); v.y = y + v.row * ROW; });
+          rows = Math.max(rows, Math.ceil(xs.length / 2));
         });
-        y += need * ROW;
-      }
-      // サブ: ノードごとに、前提になるメインのノード（その Lv までで一番近いもの）から枝を出す。
-      // 置き場所はこの Lv の段の下で、枝の元と同じ帯の、元に近い列。サブ同士の前提（スタック → DC・クラウドなど）はサブから出す
+        j.y = y + H / 2; j.rows = rows; j.rowY = [...Array(rows)].map((_, r) => y + r * ROW + H / 2);
+        y += rows * ROW + 12;
+      });
+      // サブ: 自分の帯に置く。元（前提になるメインのノード）は、同じ節のサブがあればそれ、なければ一番近いメイン
       const sv = [];
-      L.subs.forEach(s => s.nodes.forEach(n => sv.push({ id: key(n) + '@s' + L.lv, k: key(n), n, lv: L.lv, group: s, stages: [], jobs: [], parents: [], w: SW, h: SH })));
+      L.subs.forEach(s => s.nodes.forEach(n => sv.push({ id: key(n) + '@s' + L.lv, k: key(n), n, lv: L.lv, group: s, band: bandOf(n), stages: [], jobs: [], parents: [], w: SW, h: SH })));
       sv.forEach(v => {
-        const sib = sv.find(o => o !== v && o.group === v.group && preOf(v.n).includes(o.k));
-        const ms = preOf(v.n).map(q => find(q, L.lv)).filter(Boolean).sort((a, c) => c.lv - a.lv || c.y - a.y);
-        v.parents = sib ? [sib] : ms.slice(0, 1);
+        const sib = preOf(v.n).map(q => sv.find(o => o.k === q && o.group === v.group)).find(Boolean);
+        if (sib) { v.parents = [sib]; return; }
+        const ms = preOf(v.n).map(q => latest(q, L.lv)).filter(Boolean).sort((a, b) => b.lv - a.lv || b.y - a.y);
+        if (ms[0]) v.parents = [ms[0]];
       });
       const root = v => v.parents[0] && v.parents[0].group ? root(v.parents[0]) : v.parents[0];
-      sv.forEach(v => { const r = root(v); v.band = bandOf(v.n); v.ax = r && r.band === v.band ? r.x : bandX[v.band]; v.sib = !!(v.parents[0] && v.parents[0].group); });
-      let subBottom = y;
-      bands.forEach(b => {
-        const xs = sv.filter(v => v.band === b).sort((a, c) => a.ax - c.ax || a.sib - c.sib);
-        const per = Math.max(1, Math.floor((bandW(b) - 14 + GX) / (SW + GX)));
-        xs.forEach((v, i) => { v.x = bandX[b] + 7 + (i % per) * (SW + GX); v.y = y + 6 + Math.floor(i / per) * (SH + 22); sub.push(v); });
-        if (xs.length) subBottom = Math.max(subBottom, y + 6 + Math.ceil(xs.length / per) * (SH + 22));
-      });
-      const groups = [];
-      y = subBottom + 14;
-      regions.push({ L, y0, y1: y, groups });
+      if (sv.length) {
+        y += 4;
+        let rows = 0;
+        bands.forEach(b => {
+          const xs = sv.filter(v => v.band === b).sort((a, c) => (root(a) ? root(a).x : 0) - (root(c) ? root(c).x : 0) || !!a.parents[0]?.group - !!c.parents[0]?.group);
+          xs.forEach((v, i) => { v.x = bandX[b] + 5 + (i % 2) * (W + GX) + (W - SW) / 2; v.y = y + 14 + Math.floor(i / 2) * (SH + 18); v.root = root(v); sub.push(v); });
+          rows = Math.max(rows, Math.ceil(xs.length / 2));
+        });
+        y += 14 + rows * (SH + 18) + 4;
+      }
+      regions.push({ L, y0, y1: y });
+      y += 8;
     }
-    main.forEach(v => { if (!v.parents.length) v.fromStart = true; });
-    return { main, sub, regions, bands: T.bands.map(([b, name]) => ({ b, name, x: bandX[b], w: bandW(b) })), width, height: y + 8, start: { x: GUT + 7, y: 30, w: x0 - GUT - 14, h: 28 }, W, H };
+    return { main, sub, jobs, regions, bands: T.bands.map(([b, name]) => ({ b, name, x: bandX[b], w: bandW })), width, height: y, start: { x: 6, y: 8, w: 64, h: 24 }, TX, LW, W, H };
   }
   NW.treeLayout = layout;
 })();

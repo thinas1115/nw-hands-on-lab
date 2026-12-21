@@ -182,7 +182,8 @@ NW.skilltree = {
        ],
        "band": "A"
       }
-     ]
+     ],
+     "short": "ポートの VLAN 変更"
     },
     {
      "name": "監視アラートを受け、影響を見て連絡する",
@@ -215,7 +216,8 @@ NW.skilltree = {
        "lab": "ops-alert-first-response",
        "rel": 1
       }
-     ]
+     ],
+     "short": "アラートの一次対応"
     },
     {
      "name": "「つながらない」を 1 台の範囲で切り分ける",
@@ -293,7 +295,8 @@ NW.skilltree = {
        ],
        "band": "A"
       }
-     ]
+     ],
+     "short": "1 台の範囲の切り分け"
     },
     {
      "name": "故障機を代替機に入れ替える",
@@ -309,7 +312,8 @@ NW.skilltree = {
        "lab": "ops-rma-replace",
        "rel": 1
       }
-     ]
+     ],
+     "short": "故障機の入れ替え"
     }
    ],
    "subs": []
@@ -364,37 +368,8 @@ NW.skilltree = {
        ],
        "band": "A"
       }
-     ]
-    },
-    {
-     "name": "本社と拠点を経路でつなぐ",
-     "nodes": [
-      {
-       "skill": "rt-static",
-       "stage": "スタティック",
-       "lab": "rt-static-return"
-      },
-      {
-       "skill": "rt-ospf-adj",
-       "stage": "OSPF 隣接",
-       "lab": "ospf-passive-default"
-      },
-      {
-       "skill": "sec-vpn",
-       "stage": "拠点間 VPN",
-       "lab": "ipsec-phase1-mismatch"
-      },
-      {
-       "gap": "トンネル（GRE・VTI）で VPN 越しに OSPF を通す",
-       "ref": "ENCOR 2.2",
-       "short": "GRE・VTI",
-       "after": [
-        "sec-vpn",
-        "rt-ospf-adj"
-       ],
-       "band": "B"
-      }
-     ]
+     ],
+     "short": "拠点・フロアの構築"
     },
     {
      "name": "インターネット出口を持つ",
@@ -428,7 +403,39 @@ NW.skilltree = {
        ],
        "band": "C"
       }
-     ]
+     ],
+     "short": "インターネット出口"
+    },
+    {
+     "name": "本社と拠点を経路でつなぐ",
+     "nodes": [
+      {
+       "skill": "rt-static",
+       "stage": "スタティック",
+       "lab": "rt-static-return"
+      },
+      {
+       "skill": "rt-ospf-adj",
+       "stage": "OSPF 隣接",
+       "lab": "ospf-passive-default"
+      },
+      {
+       "skill": "sec-vpn",
+       "stage": "拠点間 VPN",
+       "lab": "ipsec-phase1-mismatch"
+      },
+      {
+       "gap": "トンネル（GRE・VTI）で VPN 越しに OSPF を通す",
+       "ref": "ENCOR 2.2",
+       "short": "GRE・VTI",
+       "after": [
+        "sec-vpn",
+        "rt-ospf-adj"
+       ],
+       "band": "B"
+      }
+     ],
+     "short": "本社と拠点の経路"
     },
     {
      "name": "管理アクセスと監視を整える",
@@ -458,7 +465,8 @@ NW.skilltree = {
        ],
        "band": "D"
       }
-     ]
+     ],
+     "short": "管理アクセスと監視"
     },
     {
      "name": "変更作業の手順書を作って実施する",
@@ -482,7 +490,8 @@ NW.skilltree = {
        ],
        "band": "D"
       }
-     ]
+     ],
+     "short": "変更の手順書と実施"
     },
     {
      "name": "複数台にまたがる障害を二次切り分けする",
@@ -523,7 +532,8 @@ NW.skilltree = {
        ],
        "band": "E"
       }
-     ]
+     ],
+     "short": "二次切り分け"
     },
     {
      "name": "構築後の受け入れ試験をする",
@@ -538,7 +548,8 @@ NW.skilltree = {
        "stage": "運用項目の試験",
        "lab": "test-nfr-ops-security-exec"
       }
-     ]
+     ],
+     "short": "受け入れ試験"
     }
    ],
    "subs": [
@@ -658,7 +669,8 @@ NW.skilltree = {
        ],
        "band": "E"
       }
-     ]
+     ],
+     "short": "冗長設計と切替試験"
     },
     {
      "name": "FW・NAT・経路をまたいで設計する",
@@ -688,7 +700,8 @@ NW.skilltree = {
        ],
        "band": "C"
       }
-     ]
+     ],
+     "short": "FW・NAT・経路の設計"
     },
     {
      "name": "音声・会議の品質を設計する",
@@ -704,7 +717,8 @@ NW.skilltree = {
        "lab": "test-nfr-performance",
        "rel": 1
       }
-     ]
+     ],
+     "short": "音声の品質設計"
     },
     {
      "name": "難しい障害の原因を突き止め、報告する",
@@ -739,7 +753,8 @@ NW.skilltree = {
        ],
        "band": "C"
       }
-     ]
+     ],
+     "short": "難しい障害と報告"
     },
     {
      "name": "他人の設計・手順・テンプレートをレビューする",
@@ -763,7 +778,8 @@ NW.skilltree = {
        ],
        "band": "E"
       }
-     ]
+     ],
+     "short": "設計・手順のレビュー"
     },
     {
      "name": "性能試験を設計する",
@@ -773,7 +789,8 @@ NW.skilltree = {
        "stage": "試験設計と合否基準",
        "lab": "test-nfr-performance"
       }
-     ]
+     ],
+     "short": "性能試験の設計"
     }
    ],
    "subs": [
