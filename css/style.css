@@ -492,4 +492,6 @@ dl.lab-skills .ls-learn{margin-left:10px;font-size:12px}
 .st-ptab thead th{color:var(--muted);font-weight:600;font-size:12px}.st-ptab tbody th{white-space:nowrap}.st-ptab tr.beyond td,.st-ptab tr.beyond th{color:var(--muted)}
 .st-foot{color:var(--muted);margin-top:10px}
 @media (max-width:600px){.st-track .st-tn{display:none}}
+/* 狭い画面: ヘッダは 1 行目にサイト名と完了数、2 行目にナビ。項目の途中では折り返さない */
+@media (max-width:600px){.topbar{flex-wrap:wrap;gap:6px 12px;padding:8px 16px}.topbar .brand{white-space:nowrap;order:1}.progress-mini{order:2}.topbar nav{order:3;width:100%;display:flex;flex-wrap:wrap;gap:4px 14px}.topbar nav a{margin-right:0;white-space:nowrap}}
 @media (min-width:601px){.topbar nav a,.topbar .brand{white-space:nowrap}}
