@@ -114,19 +114,19 @@
             ${lab.material || ''}
           </div>
           <div class="card"><div class="section-title">課題</div><div id="tasks"></div></div>
-          <div class="card debrief" id="debrief" style="display:none"></div>
-          <div class="row" style="justify-content:space-between">
-            <span>${prev ? `<a href="#/lab/${prev.id}">← ${esc(prev.title)}</a>` : ''}</span>
-            <span>${next ? `<a href="#/lab/${next.id}">${esc(next.title)} →</a>` : ''}</span>
-          </div>
-          <div class="row"><button class="ghost" id="resetLab">この課題の進捗をリセット</button></div>
         </div>
         ${lab.cli ? `<div class="lab-right"><div class="term"><div class="term-tabs" id="termTabs"></div>
           <div class="term-body" id="termBody"></div>
           <div class="term-foot"><span>Tab: 補完 / ↑↓: 履歴 / ?: その位置で入力できる語</span><span style="margin-left:auto"></span>
           ${lab.capture ? '<button id="capOpen" title="Wireshark 風のパケットキャプチャを開く">📡 キャプチャ</button>' : ''}<button id="termReset">機器状態を初期化</button></div></div>
           <div class="cmdlist card" id="cmdlist"></div></div>` : ''}
-      </div>`;
+      </div>
+      <div class="card debrief" id="debrief" style="display:none"></div>
+      <div class="row" style="justify-content:space-between">
+        <span>${prev ? `<a href="#/lab/${prev.id}">← ${esc(prev.title)}</a>` : ''}</span>
+        <span>${next ? `<a href="#/lab/${next.id}">${esc(next.title)} →</a>` : ''}</span>
+      </div>
+      <div class="row"><button class="ghost" id="resetLab">この課題の進捗をリセット</button></div>`;
     renderTasks();
     setupTopo(lab);
     if (lab.cli) setupTerm();
@@ -176,12 +176,13 @@
     const b = document.getElementById('doneBanner');
     b.innerHTML = lp.done ? `<div class="done-banner">✓ この課題は完了です。下の「解説」で実務上のポイントを確認しましょう。</div>` : '';
     const db = document.getElementById('debrief');
-    if (lab.debrief) {
+    if (lab.debriefSrc) {
       db.style.display = '';
-      db.innerHTML = lp.done || lp.debriefOpen ? `<div class="section-title">解説・実務ポイント</div>${lab.debrief}`
+      db.innerHTML = lp.done || lp.debriefOpen ? `<div class="section-title">解説・実務ポイント</div>${NW.debriefHtml(lab)}`
         : `<div class="section-title">解説・実務ポイント</div><p class="small">すべての課題を完了すると表示されます。</p><button id="openDebrief" class="ghost">課題を終える前に解説を見る</button>`;
       const ob = document.getElementById('openDebrief');
       if (ob) ob.onclick = () => { lp.debriefOpen = true; save(); updateDone(); };
+      NW.K.fitHalo(db);
     }
   }
 

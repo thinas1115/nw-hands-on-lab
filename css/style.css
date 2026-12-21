@@ -460,13 +460,14 @@ dl.lab-skills .ls-learn{margin-left:10px;font-size:12px}
 
 /* スキルツリー（#/tree）: 緑=完了、青=次に進める・選んだ道筋、灰=前提がまだ・空。四角と太い線=メイン、丸と細い破線=サブ */
 .old-note{margin:-6px 0 10px;color:var(--muted)}
-.st-track{list-style:none;margin:0 0 10px;padding:0;display:flex;max-width:900px}
+.st-track{list-style:none;margin:4px 0 14px;padding:0;display:flex;width:100%}
 .st-track li{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 6px}
-.st-track li+li::before{content:"";position:absolute;left:-50%;right:50%;top:15px;border-top:2px solid var(--line);z-index:0}
+.st-track li+li::before{content:"";position:absolute;left:calc(-50% + 30px);right:calc(50% + 30px);top:25px;border-top:2px solid var(--line);z-index:0}
 .st-track li.full+li::before{border-top-color:var(--ok)}
-.st-track .st-tn{font-size:12px;line-height:1.4;margin:3px 0;min-height:34px}
-.st-track .st-bar{width:70%}
-.st-dot{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:#fff;border:2px solid #9aa3b2;color:var(--muted);font-weight:700;font-size:12px;white-space:nowrap;position:relative;z-index:1}
+.st-track .st-tn{flex:1;font-size:14.5px;font-weight:600;line-height:1.45;margin:8px 0 6px;min-height:42px;max-width:340px;text-wrap:balance;word-break:auto-phrase}
+.st-track .st-bar{width:min(80%,260px);height:7px}
+.st-track .small{font-size:13px;margin-top:4px}
+.st-dot{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:#fff;border:2.5px solid #9aa3b2;color:var(--muted);font-weight:700;font-size:17px;white-space:nowrap;position:relative;z-index:1}
 .st-track li.cur .st-dot{border-color:var(--accent);color:var(--accent)}
 .st-track li.full .st-dot{background:var(--ok);border-color:var(--ok);color:#fff}
 .st-bar{display:block;height:5px;border-radius:3px;background:#e6e9ee;overflow:hidden}
@@ -533,7 +534,7 @@ dl.lab-skills .ls-learn{margin-left:10px;font-size:12px}
 .st-ptab{border-collapse:collapse;margin:6px 0 4px;font-size:13px;width:100%;max-width:1100px}.st-ptab th,.st-ptab td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;line-height:1.5}
 .st-ptab thead th{color:var(--muted);font-weight:600;font-size:12px}.st-ptab tbody th{white-space:nowrap}.st-ptab tr.beyond td,.st-ptab tr.beyond th{color:var(--muted)}
 .st-foot{color:var(--muted);margin-top:10px}
-@media (max-width:600px){.st-track .st-tn{display:none}}
+@media (max-width:600px){.st-track .st-tn{display:none}.st-dot{width:42px;height:42px;font-size:14px}.st-track li+li::before{top:20px;left:calc(-50% + 25px);right:calc(50% + 25px)}}
 /* 狭い画面: ヘッダは 1 行目にサイト名と完了数、2 行目にナビ。項目の途中では折り返さない */
 @media (max-width:600px){.topbar{flex-wrap:wrap;gap:6px 12px;padding:8px 16px}.topbar .brand{white-space:nowrap;order:1}.progress-mini{order:2}.topbar nav{order:3;width:100%;display:flex;flex-wrap:wrap;gap:4px 14px}.topbar nav a{margin-right:0;white-space:nowrap}}
 @media (min-width:601px){.topbar nav a,.topbar .brand{white-space:nowrap}}
@@ -560,3 +561,20 @@ dl.lab-skills .ls-learn{margin-left:10px;font-size:12px}
 @media(max-width:600px){.sl-row{grid-template-columns:1fr;gap:4px}}
 .learn-src { font-size: 12px; color: #57606a; }
 .guide td.nw{white-space:nowrap}
+/* 解説: 図を先頭に、設問は答えの 1 文、手順は流れ図、文章は折りたたみ */
+.debrief{max-width:960px}
+.debrief .db-fig{margin:10px 0 18px}
+.debrief .db-fig figcaption{font-weight:600;font-size:14px;margin-bottom:6px}
+.debrief ol.qa{padding-left:1.4em}
+.debrief .qa-key{line-height:1.7}
+.debrief .qa-why{margin:4px 0 0;font-size:13px;color:#334155}
+.debrief .qa-why>summary{cursor:pointer;color:#475569;font-size:12px;width:max-content}
+.debrief .qa-why>div{margin-top:4px;line-height:1.7}
+.debrief ol.flow{list-style:none;counter-reset:fl;padding:0;margin:8px 0}
+.debrief ol.flow>li{counter-increment:fl;position:relative;margin:0 0 18px 0;padding:8px 12px 8px 48px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;line-height:1.65}
+.debrief ol.flow>li::before{content:counter(fl);position:absolute;left:0;top:0;bottom:0;width:36px;display:flex;align-items:center;justify-content:center;background:#f1f5f9;border-right:1px solid #cbd5e1;border-radius:6px 0 0 6px;font-weight:700;color:#334155}
+.debrief ol.flow>li:not(:last-child)::after{content:'';position:absolute;left:14px;bottom:-15px;border:4px solid transparent;border-top:9px solid #94a3b8;border-bottom:0}
+.debrief ol.flow .flow-h{display:block}
+.debrief .db-more{margin-top:20px;border:1px solid var(--line,#e5e7eb);border-radius:8px;background:#f8fafc;padding:0 14px}
+.debrief .db-more>summary{cursor:pointer;padding:10px 0;font-weight:600;font-size:14px}
+.debrief .db-more h4{font-size:14px;margin:12px 0 6px}
