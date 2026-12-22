@@ -80,7 +80,7 @@
   // ================================================================ 試験項目 1 行と、その結果（エビデンス）
   const itemRow = (() => {
     let s = '';
-    const rows = [['欄', 'この項目の記入例'], ['No', 'IT-04'], ['試験の種類', '結合試験'], ['出典', 'なし（記入例）'], ['観点', '正常'], ['試験項目', 'SW1–CORE1 間の Po1 で、LACP で 2 本のメンバがどちらも束ねられている'], ['前提', 'SW1・CORE1 に Po1 の設定を投入済み、Gi1/0/49・Gi1/0/50 を結線済み'], ['機器', 'SW1'], ['コマンド', 'show etherchannel summary'], ['見る箇所', 'Group 1 の行の Port-channel 列と Ports 列'], ['合格の基準', 'Po1 が (SU)、Gi1/0/49 と Gi1/0/50 がどちらも (P)'], ['基準の資料', 'パラメータシート（Po1 のメンバのポート）※']];
+    const rows = [['欄', 'この項目の記入例'], ['No', 'IT-04'], ['試験の種類', '結合テスト'], ['出典', 'なし（記入例）'], ['観点', '正常'], ['試験項目', 'SW1–CORE1 間の Po1 で、LACP で 2 本のメンバがどちらも束ねられている'], ['前提', 'SW1・CORE1 に Po1 の設定を投入済み、Gi1/0/49・Gi1/0/50 を結線済み'], ['機器', 'SW1'], ['コマンド', 'show etherchannel summary'], ['見る箇所', 'Group 1 の行の Port-channel 列と Ports 列'], ['合格の基準', 'Po1 が (SU)、Gi1/0/49 と Gi1/0/50 がどちらも (P)'], ['基準の資料', 'パラメータシート（Po1 のメンバのポート）※']];
     s += table(20, 0, [130, 550], rows, { rh: 28, size: 12, boldCol: 0 });
     const ty = rows.length * 28 + 40;
     const out = ['#SW1#show etherchannel summary', 'Flags:  D - down        P - bundled in port-channel', '        I - stand-alone s - suspended', '        S - Layer2      U - in use', '', 'Group  Port-channel  Protocol    Ports', '------+-------------+-----------+-----------------------', '1      Po1(SU)         LACP      Gi1/0/49(P) Gi1/0/50(P)'];
