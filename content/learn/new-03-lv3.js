@@ -110,7 +110,7 @@
       + '<ul class="lead-pts"><li>宛先は SaaS の事業者が公開する一覧（Microsoft 365 は Optimize / Allow / Default の分類）で決めます。</li><li>振り分けは PAC ファイル（アプリ側）か、拠点の FW・SD-WAN の宛先リスト（ネットワーク側）で行います。</li><li>DIRECT にした宛先は、拠点の FW でも許可します。</li><li>名前の解決も拠点の近くで行います。</li></ul>',
     secs: [
       S('SaaS 向けの出口とは', 'sec-saas:1', saasWhat, {
-        need: '全拠点のインターネット向けの通信を本社に集めると、Teams や Outlook の通信も本社の回線とプロキシを往復し、遅延と混雑で音声や映像が途切れます。',
+        need: '全拠点のインターネット向けの通信を本社に集めると、Teams や Outlook の通信も本社の回線とプロキシを往復し、遅延と輻輳で音声や映像が途切れます。',
         what: 'SaaS 向けの出口の設計は、SaaS の宛先だけを拠点のインターネット回線から直接出し（ローカルブレイクアウト）、ほかの Web は従来どおり本社のプロキシを通す、という分け方を決めることです（Microsoft「Microsoft 365 network connectivity principles」）。',
         result: 'SaaS の通信は拠点から最短で出て、本社の回線とプロキシの負荷も減ります。ほかの Web には URL のフィルタとログが残ります。',
         check: '拠点の PC で ' + code('tracert -d') + ' を実行し、SaaS の宛先への最初の経路が拠点の FW から出ていることを見ます。',

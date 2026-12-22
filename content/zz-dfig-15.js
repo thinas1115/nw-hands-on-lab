@@ -28,7 +28,7 @@
 
   NW.setDebriefFigs({
     'l1-module-install-check': [{ fig: cmp('光モジュールを挿した後は、外から見える状態から機器の中の情報へ順に確かめ、NG が出たらそこで止める', [
-      { head: 'チェックの順番', tone: 'k', h: 360, draw: (x, y) => steps([[1, 'ランプ（作業員に見てもらう）', '緑 = リンクアップ、黄 = err-disabled、消灯 = リンクなし'], [2, 'show interfaces status', 'connected / notconnect / err-disabled'], [3, 'show interfaces transceiver detail', '光の強さ（Tx / Rx dBm）が閾値の範囲内か'], [4, 'show inventory', '挿した部品の型番（PID）が設計どおりか'], [5, '速度・デュプレックス', '10G 全二重'], [6, 'err-disabled・ログ・エラーカウンタ', 'show logging、CRC の増加なし']], { x: x + 20, w: 440, y: y + 6, gap: 54 }),
+      { head: 'チェックの順番', tone: 'k', h: 360, draw: (x, y) => steps([[1, 'ランプ（作業員に見てもらう）', '緑 = リンクアップ、黄 = err-disabled、消灯 = リンクなし'], [2, 'show interfaces status', 'connected / notconnect / err-disabled'], [3, 'show interfaces transceiver detail', '光パワー（Tx / Rx dBm）がしきい値の範囲内か'], [4, 'show inventory', '挿した部品の型番（PID）が設計どおりか'], [5, '速度・デュプレックス', '10G 全二重'], [6, 'err-disabled・ログ・エラーカウンタ', 'show logging、CRC の増加なし']], { x: x + 20, w: 440, y: y + 6, gap: 54 }),
         note: ['ランプは現地でしか見えないので、作業員にランプを見てもらう間にリモートで 2 の status を見る、のように並行して進めることもあります。'] },
       { head: 'Te1/1/3: すべて OK', tone: 'g', h: 230, draw: (x, y) => { const a = node(x + 70, y + 40, 'switch', 'ACC-SW12', { sub: 'Te1/1/3' }), b = node(x + 390, y + 40, 'switch', 'DIST-SW01', { sub: 'Te1/0/12' });
         return a.s + b.s + ln(a, b, { c: 'g', label: 'OM4', ly: -8 }) + cli(x + 20, y + 110, 440, ['Te1/1/3  connected  trunk  full  10G  SFP-10G-SR', 'Rx -2.4 dBm（範囲 -1.0 〜 -9.9）', 'PID: SFP-10G-SR'], [[0, 'connected', C.green], [1, '-2.4', C.green], [2, 'SFP-10G-SR', C.green]]); },
@@ -40,7 +40,7 @@
         return a.s + b.s + ln(a, b, { c: 'g', label: 'OM4', ly: -8 }) + cli(x + 20, y + 110, 440, ['Te1/1/4  connected  trunk  full  10G  SFP-10G-SR', 'Rx -2.9 dBm'], [[0, 'connected', C.green], [1, '-2.9', C.green]]); },
         note: ['交換前に no shutdown しても、同じモジュールならすぐ err-disabled に戻ります。', 'service unsupported-transceiver（互換品を通す隠しコマンド）はメーカー保守の対象外になるので使いません。'] },
       { head: '受信パワーの読み方（SFP-10G-SR）', tone: 'k', h: 150, draw: (x, y) => dbm(x + 20, y + 50, 400, [-1.0, -9.9, -11.9], [[-2.4, 'Te1/1/3 -2.4', 'g'], [-2.9, 'Te1/1/4（交換後）-2.9', 'g']]),
-        note: ['0 dBm が 1mW。マイナスが普通で、-3 dB で半分、-10 dB で 1/10 の強さです。', '-2.9 dBm は 1mW の約 51%。閾値の範囲内（緑）なら正常です。'] },
+        note: ['0 dBm が 1mW。マイナスが普通で、-3 dB で半分、-10 dB で 1/10 の強さです。', '-2.9 dBm は 1mW の約 51%。しきい値の範囲内（緑）なら正常です。'] },
     ]) }],
     'l1-fiber-txrx-swap': [{ fig: cmp('光ファイバは 1 本で片方向。相手の TX を自分の RX へ、途中のどこかで 1 回だけ入れ替わる必要がある', [
       { head: '今回: 入れ替わりが 2 回起き、TX 同士・RX 同士がつながっている', tone: 'r', h: 260, draw: (x, y) => txrx(x, y + 26, false) + cli(x + 20, y + 140, 440, ['CORE-SW01 Te1/0/5  Tx  -2.0  Rx -40.0 dBm', 'ACC-SW30  Te1/1/1  Tx  -1.8  Rx -40.0 dBm'], [[0, '-2.0', C.green], [0, '-40.0', C.red], [1, '-1.8', C.green], [1, '-40.0', C.red]]),
@@ -57,14 +57,14 @@
       { head: '今回: DIST-SW01 → SRV-SW05 の向きだけ損失 8.1 dB', tone: 'r', h: 250, draw: (x, y) => { const a = node(x + 70, y + 60, 'switch', 'DIST-SW01', { sub: 'Te1/0/20' }), b = node(x + 400, y + 60, 'switch', 'SRV-SW05', { sub: 'Te1/1/1' });
         return a.s + b.s + ln(a, b) + fl(a, b, { c: 'r', label: 'Tx -2.4 → Rx -10.6（損失 8.1 dB）' }) + fl(b, a, { c: 'g', ly: 18, label: 'Tx -2.5 → Rx -3.0（損失 0.5 dB）' })
           + cli(x + 20, y + 140, 440, ['#SRV-SW05# show interfaces Te1/1/1 | include CRC', '  1843920 input errors, 1843920 CRC'], [[1, '1843920 CRC', C.red]]); },
-        note: ['エラーは受信側に出ます。CRC が出ているのは SRV-SW05 の input だけ、損失が大きいのも SRV-SW05 が受ける向きだけ。2 つを合わせて、悪い向きと区間が DIST-SW01 → SRV-SW05 の 1 本に絞れます。', 'OM4 20m と接続 3〜4 か所の目安は 1〜1.5 dB。約 7 dB 余計に失われ、光の強さは約 1/5 です。'] },
+        note: ['エラーは受信側に出ます。CRC が出ているのは SRV-SW05 の input だけ、損失が大きいのも SRV-SW05 が受ける向きだけ。2 つを合わせて、悪い向きと区間が DIST-SW01 → SRV-SW05 の 1 本に絞れます。', 'OM4 20m と接続 3〜4 か所の目安は 1〜1.5 dB。約 7 dB 余計に失われ、光パワーは約 1/5 です。'] },
       { head: '受信パワー: SRV-SW05 の Rx -10.6 は Low Warn -9.9 を下回る', tone: 'r', h: 150, draw: (x, y) => dbm(x + 20, y + 50, 400, [-1.0, -9.9, -11.9], [[-3.0, 'DIST-SW01 Rx -3.0', 'g'], [-10.6, 'SRV-SW05 Rx -10.6', 'r']]),
         note: ['ビットの誤りが増えてフレームが壊れ（CRC エラー）、受信側で捨てられます。TCP の再送でバックアップが遅くなりました。速度は 10G のままです。'] },
       { head: '清掃の手順', tone: 'k', h: 300, draw: (x, y) => steps([[1, 'ファイバスコープで端面を見る', '汚れの場所（どのコネクタか）を特定する'], [2, '清掃する', 'クリーナーで端面をふく'], [3, 'もう一度スコープで見る', '取れたことを確かめる（見ずに清掃すると取れたか分からない）'], [4, '差込口も清掃して挿す', 'SFP やパッチパネルの差込口'], [5, '受信パワーとカウンタを見る', 'clear counters の後、数分おいて CRC が増えないこと']], { x: x + 20, w: 440, y: y + 6, gap: 54 }),
         note: ['SFP の交換では直りません。汚れたコネクタで新しい SFP の差込口まで汚します。'] },
       { head: '清掃後: Rx -2.9 dBm、CRC 増加なし、転送 4.6G → 6.8G', tone: 'g', h: 190, draw: (x, y) => { const a = node(x + 70, y + 60, 'switch', 'DIST-SW01'), b = node(x + 400, y + 60, 'switch', 'SRV-SW05');
         return a.s + b.s + ln(a, b) + fl(a, b, { c: 'g', label: 'Tx -2.4 → Rx -2.9（損失 0.5 dB）' }) + cli(x + 20, y + 120, 440, ['  0 input errors, 0 CRC  （clear counters の 5 分後）'], [[0, '0 CRC', C.green]]); },
-        note: ['累計の値だけでは直ったか分からないので、clear counters の後に増えないことを見ます。', '再発防止: 挿す前のスコープ検査とキャップ、受信パワーの閾値ログと CRC の監視。'] },
+        note: ['累計の値だけでは直ったか分からないので、clear counters の後に増えないことを見ます。', '再発防止: 挿す前のスコープ検査とキャップ、受信パワーのしきい値ログと CRC の監視。'] },
     ]) }],
   });
 })();

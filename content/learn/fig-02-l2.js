@@ -106,7 +106,7 @@
     const P = panels(4, { dir: 'v', arrow: false, h: 170, heads: ['① スイッチ同士: フロアのスイッチと上位のスイッチの間を束ねる', '② サーバ・NAS とスイッチ: NIC 2 枚を束ねる', '③ メンバの速度・VLAN が違うと、そのポートは束から外れる', '④ MTU が違っても束にはなるが、大きいパケットは届かない'], tones: ['k', 'k', 'r', 'r'] });
     let s = P.s;
     let y = P.ys[0] + 68;
-    s += pair(120, 600, y, { a: 'フロア SW', b: 'コア SW', c1: 'g', c2: 'g' }) + po(190, y + 14, 'Po1') + po(530, y + 14, 'Po1');
+    s += pair(120, 600, y, { a: 'アクセススイッチ', b: 'コアスイッチ', c1: 'g', c2: 'g' }) + po(190, y + 14, 'Po1') + po(530, y + 14, 'Po1');
     s += t(360, y - 12, 'フロアの PC の通信を 2 本に振り分ける', { size: 11.5, anchor: 'middle' }) + t(360, y + 80, '1 本切れても、フロアの通信は残りの 1 本で続く', { size: 11.5, anchor: 'middle' });
     y = P.ys[1] + 68;
     s += dev(120, y + 14, 'server', '', {}) + t(120, y + 70, 'サーバ・NAS', { size: 12, anchor: 'middle', bold: true }) + t(120, y + 85, 'bond0（NIC 2 枚）', { size: 11, anchor: 'middle', fill: C.sub });
@@ -124,7 +124,7 @@
     s += wire(138, y + 4, 564, y + 4, { w: 2, c: 'g' }) + wire(138, y + 24, 564, y + 24, { w: 2, c: 'g' }) + po(176, y + 14, '') + po(530, y + 14, '');
     s += side(150, y - 10, 494, y - 10, { off: 0, c: 'r', trim: [0, 0], ng: true });
     s += t(320, y - 20, '9000 バイトのパケット', { size: 11, anchor: 'middle', fill: C.red });
-    s += t(360, y + 62, 'LACP は MTU を確かめないので、大きいパケットだけ廃棄される', { size: 11, anchor: 'middle', fill: C.red });
+    s += t(360, y + 62, 'LACP は MTU を確かめないので、大きいパケットだけ破棄される', { size: 11, anchor: 'middle', fill: C.red });
     return svg(720, P.ys[3] + P.h + 8, s, '使う場面と、両端でそろえる値');
   })();
 
@@ -147,13 +147,13 @@
     let s = P.s;
     let y = P.ys[0] + 56;
     s += pair(140, 580, y) + po(210, y + 14, 'Po1') + po(510, y + 14, 'Po1');
-    s += t(360, y - 8, '相手は 1 台。2 本で 1 つのインターフェース', { size: 11.5, anchor: 'middle' });
-    s += box(450, y + 76, 240, 28, 'SW1 の MAC テーブル: 出口は Po1 の 1 つ', { c: 'p', size: 11 });
+    s += t(360, y - 8, '相手は 1 台。2 本で 1 つの IF', { size: 11.5, anchor: 'middle' });
+    s += box(410, y + 76, 290, 28, 'SW1 の MAC アドレステーブル: 出口は Po1 の 1 つ', { c: 'p', size: 11 });
     y = P.ys[1] + 40;
     s += dev(110, y + 50, 'router', 'R1') + dev(360, y + 10, 'router', 'R2') + dev(360, y + 96, 'router', 'R3') + box(560, y + 36, 130, 30, '10.0.0.0/24', { c: 'w', size: 11.5 });
     s += wire(140, y + 44, 330, y + 14, { w: 2 }) + wire(140, y + 58, 330, y + 92, { w: 2 }) + wire(390, y + 14, 560, y + 44, { w: 2 }) + wire(390, y + 92, 560, y + 60, { w: 2 });
     s += t(220, y + 14, 'コスト 20', { size: 11, fill: C.sub }) + t(220, y + 100, 'コスト 20', { size: 11, fill: C.sub });
-    s += box(450, y + 96, 240, 28, 'R1 の経路表: 次ホップ R2 と R3 の 2 つ', { c: 'b', size: 11 });
+    s += box(450, y + 96, 240, 28, 'R1 の経路表: ネクストホップ R2 と R3 の 2 つ', { c: 'b', size: 11 });
     return svg(720, P.ys[1] + P.h + 8, s, 'LAG と ECMP の違い');
   })();
 
@@ -173,7 +173,7 @@
     s += base(y) + `<ellipse cx="360" cy="${y + 104}" rx="64" ry="11" fill="none" stroke="${C.purple}" stroke-width="2"/>` + t(436, y + 108, 'Po10（1 つの LAG）', { size: 11, bold: true, fill: C.purple });
     y = P.ys[1] + 42;
     s += base(y);
-    s += box(30, y + 100, 140, 44, ['SW-A の MAC テーブル', 'aaaa → Po10'], { c: 'w', size: 11 }) + box(550, y + 100, 140, 44, ['SW-B の MAC テーブル', 'aaaa → Po10'], { c: 'w', size: 11 });
+    s += box(30, y + 92, 140, 58, ['SW-A の MAC', 'アドレステーブル', 'aaaa → Po10'], { c: 'w', size: 11 }) + box(550, y + 92, 140, 58, ['SW-B の MAC', 'アドレステーブル', 'aaaa → Po10'], { c: 'w', size: 11 });
     s += side(256, y + 24, 464, y + 24, { off: 14, c: 'b' }) + t(360, y + 56, '同期', { size: 11, anchor: 'middle', fill: C.blue, bold: true });
     y = P.ys[2] + 42;
     s += base(y, { r: 'r', rdown: true }) + ng(446, y + 92);
@@ -201,7 +201,7 @@
 
   // ================================================================ l2-sec: DHCP スヌーピングと DAI
   const snoopFig = (() => {
-    const P = panels(2, { dir: 'v', arrow: false, h: 222, heads: ['DHCP スヌーピング: untrust のポートから来た DHCP の応答を廃棄し、払い出しを記録する', 'DAI: ARP の送信元 MAC・IP が記録と合わなければ廃棄する'] });
+    const P = panels(2, { dir: 'v', arrow: false, h: 222, heads: ['DHCP スヌーピング: untrust のポートから来た DHCP の応答を破棄し、払い出しを記録する', 'DAI: ARP の送信元 MAC・IP が記録と合わなければ破棄する'] });
     let s = P.s;
     let y = P.ys[0] + 50;
     s += dev(360, y + 20, 'switch', 'SW1') + dev(620, y + 20, 'server', '正規の DHCP');
@@ -210,14 +210,14 @@
     s += wire(176, y + 104, 336, y + 38, { w: 2 }) + wire(518, y + 100, 384, y + 38, { w: 2 });
     s += t(236, y + 62, 'untrust', { size: 11, fill: C.sub, anchor: 'end' }) + t(416, y + 84, 'untrust', { size: 11, fill: C.sub, anchor: 'end' });
     s += side(518, y + 100, 384, y + 38, { off: 14, c: 'r', trim: [24, 40], ng: true });
-    s += t(566, y + 118, 'Offer → 廃棄', { size: 11.5, fill: C.red, bold: true });
+    s += t(566, y + 118, 'Offer → 破棄', { size: 11.5, fill: C.red, bold: true });
     s += box(20, y - 14, 220, 50, ['記録（バインディングテーブル）', 'aaaa / 10.1.1.10 / Gi0/1'], { c: 'w', size: 11 });
     y = P.ys[1] + 50;
     s += dev(360, y + 20, 'switch', 'SW1') + box(470, y - 4, 220, 50, ['記録: aaaa = 10.1.1.10', 'bbbb = 10.1.1.20'], { c: 'w', size: 11 });
     s += dev(150, y + 120, 'pc', 'PC-B', { sub: 'MAC bbbb' });
     s += wire(176, y + 104, 336, y + 38, { w: 2 });
     s += side(176, y + 104, 336, y + 38, { off: -14, c: 'r', trim: [14, 36], ng: true });
-    s += box(330, y + 100, 360, 46, ['ARP「10.1.1.1 の MAC は bbbb」（GW になりすまし）', '→ 記録に bbbb = 10.1.1.1 が無いので廃棄'], { c: 'r', size: 11 });
+    s += box(330, y + 100, 360, 46, ['ARP「10.1.1.1 の MAC は bbbb」（GW になりすまし）', '→ 記録に bbbb = 10.1.1.1 が無いので破棄'], { c: 'r', size: 11 });
     return svg(720, P.ys[1] + P.h + 8, s, 'DHCP スヌーピングと DAI の動き');
   })();
 
@@ -254,7 +254,7 @@
       if (i < 5) s += arrow(x + W, 64, x + W + G, 64, { c: 'k' });
     });
     s += t(20, 26, '受信（input）', { size: 12, bold: true }) + t(20 + 4 * (W + G), 26, '送信（output）', { size: 12, bold: true });
-    s += t(20, 182, '赤い枠: その段階で廃棄・検出したときに 1 増えるカウンタ（show interfaces の表記）', { size: 11, fill: C.sub });
+    s += t(20, 182, '赤い枠: その段階で破棄・検出したときに 1 増えるカウンタ（show interfaces の表記）', { size: 11, fill: C.sub });
     return svg(720, 192, s, 'フレームの処理の順番とカウンタ');
   })();
 
@@ -302,7 +302,7 @@
 
   // LAG の要点（ひとことで）と、LAG と LACP の違い・モード・使う場面の節
   { const L = NW.learn['l2-lag'];
-    L.lead = 'LAG（リンクアグリゲーション）は、複数の物理ポートを Port-channel という 1 つの論理ポートに束ねる仕組みです。LACP は、その束を相手と確かめながら組み、監視する標準のプロトコル（IEEE 802.1AX、旧 802.3ad）です。'
+    L.lead = 'LAG（リンクアグリゲーション。Cisco の機器では EtherChannel と呼びます）は、複数の物理ポートを Port-channel という 1 つの論理ポートに束ねる仕組みです。LACP は、その束を相手と確かめながら組み、監視する標準のプロトコル（IEEE 802.1AX、旧 802.3ad）です。'
       + '<ul class="lead-pts"><li>メンバが 1 本切れても、残りのメンバで通信が続きます。</li><li>帯域はメンバの合計になります。ただし 1 つの通信（フロー）は 1 本分の速度までです。</li><li>STP にブロックされず、全部のメンバを同時に使えます。</li><li>スイッチ同士のほか、サーバ・NAS とスイッチの間でも使います。</li></ul>';
     const at = h => L.secs.findIndex(x => x.h === h) + 1;
     L.secs.splice(at('束ねるとどうなるか'), 0, { h: 'LAG と LACP の違い', fig: lagVsLacp, body: NW.body4({
@@ -322,7 +322,7 @@
     L.secs.splice(at('LACP のモード'), 0, { h: '使う場面と、両端でそろえる値', fig: useFig, body: NW.body4({
       need: 'LAG はスイッチ同士だけでなく、サーバや NAS とスイッチの間でも使います。どちらも、両端の設定がそろっていないと束にならない、または束になっても通信が届かないことがあります。',
       what: 'スイッチ同士では、両端に channel-group を入れて Port-channel を作ります。サーバ・NAS では OS の機能（Linux の bonding の mode 802.3ad、Windows の NIC チーミングの LACP）で NIC を束ね、スイッチ側は LACP の Port-channel にします。',
-      result: 'メンバの速度・デュプレックス・VLAN（access の VLAN、trunk の allowed VLAN）が他のメンバと違うと、そのポートは束から外れます（suspended）。MTU は LACP では確かめないので、サーバとスイッチで違っても束は up のままで、大きいパケットだけが廃棄されます。',
+      result: 'メンバの速度・デュプレックス・VLAN（access の VLAN、trunk の allowed VLAN）が他のメンバと違うと、そのポートは束から外れます（suspended）。MTU は LACP では確かめないので、サーバとスイッチで違っても束は up のままで、大きいパケットだけが破棄されます。',
       check: 'スイッチで <code>show etherchannel summary</code>（メンバの状態）と <code>show interfaces Port-channel10</code>（MTU）を、Linux のサーバで <code>cat /proc/net/bonding/bond0</code>（相手の情報とメンバの状態）を見て、両端の値を比べます。',
     }, 'l2-lag 使う場面') });
   }
@@ -343,17 +343,17 @@
       } }] },
       design: { 'LAG と ECMP': [{ fig: ecmpFig, body: {
         need: '複数のリンクを同時に使って帯域と冗長を得る方法は、LAG のほかに ECMP があります。どちらを使うかは、つなぐ相手が 1 台か、別々の複数台かで決まります。',
-        what: 'ECMP（Equal Cost Multi-Path）はルーティングの動きです。同じ宛先へのコストが同じ経路が複数あると、ルータは経路表に次ホップを複数載せ、フローごとに振り分けて同時に使います。',
+        what: 'ECMP（Equal Cost Multi-Path）はルーティングの動きです。同じ宛先へのコストが同じ経路が複数あると、ルータは経路表にネクストホップを複数載せ、フローごとに振り分けて同時に使います。',
         result: '片方の経路が落ちると、ルーティングプロトコルがその経路を消し、残りの経路だけに流します。L3 の区間では各リンクを別々のサブネットにして ECMP で使うと、障害の検知と迂回をルーティングプロトコル（BFD と組み合わせる）にそろえられます。',
-        check: '<code>show ip route 10.0.0.0</code> で、同じ宛先に次ホップが 2 つ（via R2、via R3）載っているかを見ます。',
+        check: '<code>show ip route 10.0.0.0</code> で、同じ宛先にネクストホップが 2 つ（via R2、via R3）載っているかを見ます。',
       } }] },
     },
     'l2-stack': {
       mech: { 'MC-LAG の仕組み': [{ fig: mclagFig, body: {
         need: 'サーバやアクセススイッチを上位の 2 台につないで冗長にするとき、2 台に別々につなぐと STP がどちらかのリンクをブロックし、帯域は半分になります。上位の 1 台に LAG でつなげば 2 本とも使えますが、その 1 台が止まると全部止まります。',
-        what: 'MC-LAG（vPC・MLAG など）は、別々の 2 台のスイッチが同じ System ID で LACP を送り、下の機器から 1 台に見せる仕組みです。下の機器は普通の LAG として 2 本を束ねます（LACP は <a href="#/learn/l2-lag">LAG の教材</a>）。2 台はピアリンクで MAC テーブルなどを同期し、どちらに届いたフレームでも同じ LAG へ転送できるようにしています。',
+        what: 'MC-LAG（vPC・MLAG など）は、別々の 2 台のスイッチが同じ System ID で LACP を送り、下の機器から 1 台に見せる仕組みです。下の機器は普通の LAG として 2 本を束ねます（LACP は <a href="#/learn/l2-lag">LAG の教材</a>）。2 台はピアリンクで MAC アドレステーブルなどを同期し、どちらに届いたフレームでも同じ LAG へ転送できるようにしています。',
         result: '下の機器は 2 本とも使え、片側のリンクや上位の 1 台が止まっても残りのリンクで通信が続きます。普段の通信はピアリンクを通らず、片側のリンクが落ちたときだけ通ります。',
-        check: '上位の 2 台で <code>show vpc</code>（NX-OS）や <code>show mlag</code>（EOS）を実行し、ピアリンクとキープアライブが up、各ポートチャネルが両側で up かを見ます。',
+        check: '上位の 2 台で <code>show vpc</code>（NX-OS）や <code>show mlag</code>（EOS）を実行し、ピアリンクとキープアライブが up、各 LAG が両側で up かを見ます。',
       } }] },
       design: { '冗長化の方式': [{ fig: redundFig, body: {
         need: 'アクセススイッチを上位の 2 台につなぐのは、上位の 1 台やリンクが止まっても通信を続けるためです。方式によって、普段 2 本とも使えるか、上位の障害でどれだけ止まるか、OS の更新を 1 台ずつできるかが変わります。',
@@ -373,9 +373,9 @@
     'l2-sec': {
       mech: { '判定の中身': [{ fig: snoopFig, body: {
         need: '利用者のポートに家庭用のルータなどがつながると、そこから DHCP の応答が出て、周りの PC が間違ったゲートウェイを受け取ります。また ARP の応答を偽って GW になりすますと、他人の通信を自分の PC に向けられます。',
-        what: 'DHCP スヌーピングは、DHCP サーバの応答を受けてよいポート（trust、正規のサーバや上位へのポート）を決め、それ以外（untrust）から来た応答を廃棄します。同時に、正規のサーバが払い出した MAC・IP・ポートの組をバインディングテーブルに記録します。DAI（Dynamic ARP Inspection）は、untrust のポートで受けた ARP の送信元 MAC と IP をこの記録と比べ、記録に無い組み合わせを廃棄します。',
-        result: '不正な DHCP サーバや ARP のなりすましがあっても、利用者の PC には届きません。一方で、固定 IP の機器は記録に載らないので、許可を入れておかないと ARP が廃棄されて通信できなくなります。',
-        check: '<code>show ip dhcp snooping binding</code> で記録を、<code>show ip dhcp snooping statistics</code> と <code>show ip arp inspection statistics</code> で廃棄した数を見ます。',
+        what: 'DHCP スヌーピングは、DHCP サーバの応答を受けてよいポート（trust、正規のサーバや上位へのポート）を決め、それ以外（untrust）から来た応答を破棄します。同時に、正規のサーバが払い出した MAC・IP・ポートの組をバインディングテーブルに記録します。DAI（Dynamic ARP Inspection）は、untrust のポートで受けた ARP の送信元 MAC と IP をこの記録と比べ、記録に無い組み合わせを破棄します。',
+        result: '不正な DHCP サーバや ARP のなりすましがあっても、利用者の PC には届きません。一方で、固定 IP の機器は記録に載らないので、許可を入れておかないと ARP が破棄されて通信できなくなります。',
+        check: '<code>show ip dhcp snooping binding</code> で記録を、<code>show ip dhcp snooping statistics</code> と <code>show ip arp inspection statistics</code> で破棄した数を見ます。',
       } }] },
     },
     'l2-vlan': {
@@ -388,9 +388,9 @@
     },
     'l1-counters': {
       mech: { '処理の順番とカウンタ': [{ fig: pipeFig, body: {
-        need: 'エラーや廃棄のカウンタが増えていても、名前だけでは原因が光やケーブルなのか、機器の処理能力なのか、混雑なのかが分かりません。',
-        what: 'カウンタは、ポートの中の処理の段階ごとに付いています。受信したフレームは PHY → MAC → 受信バッファ → 転送処理の順に処理され、出口の送信キューを経て送り出されます。図の赤い枠が、各段階で廃棄・検出したときに増えるカウンタです。',
-        result: 'どの段階のカウンタが増えているかで、原因が物理層（PHY・MAC）、処理能力（バッファ・CPU）、出口の混雑（送信キュー）のどれかを分けられます。',
+        need: 'エラーや破棄のカウンタが増えていても、名前だけでは原因が光やケーブルなのか、機器の処理能力なのか、輻輳なのかが分かりません。',
+        what: 'カウンタは、ポートの中の処理の段階ごとに付いています。受信したフレームは PHY → MAC → 受信バッファ → 転送処理の順に処理され、出口の送信キューを経て送り出されます。図の赤い枠が、各段階で破棄・検出したときに増えるカウンタです。',
+        result: 'どの段階のカウンタが増えているかで、原因が物理層（PHY・MAC）、処理能力（バッファ・CPU）、出口の輻輳（送信キュー）のどれかを分けられます。',
         check: '<code>show interfaces</code> と <code>show interfaces counters errors</code> の出力に、図の名前のまま出ます。',
       } }] },
     },

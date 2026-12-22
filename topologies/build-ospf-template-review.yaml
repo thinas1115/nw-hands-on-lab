@@ -15,8 +15,8 @@ devices:
     role: router
     interfaces: [{name: Gi0/0, ipv4: 10.12.0.2/30}, {name: Vlan10, ipv4: 10.12.10.1/24, segment: l12}, {name: Vlan99, ipv4: 10.12.99.1/24, segment: m12}]
 circuits:
-  - {id: c11, provider: 通信事業者, service: 広域イーサネット, bandwidth: 100M}
-  - {id: c12, provider: 通信事業者, service: 広域イーサネット, bandwidth: 100M}
+  - {id: c11, provider: キャリア, service: 広域イーサネット, bandwidth: 100M}
+  - {id: c12, provider: キャリア, service: 広域イーサネット, bandwidth: 100M}
 segments:
   - {id: l11, site: br11, name: ユーザ, vlan: 10, ipv4: 10.11.10.0/24}
   - {id: m11, site: br11, name: 管理, vlan: 99, ipv4: 10.11.99.0/24}

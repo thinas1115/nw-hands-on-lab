@@ -17,12 +17,12 @@ show ip route: Default gateway is not set（10.9.0.20 への応答を送れな�
     field: `<ol><li>キッティングの前に、パラメータシートの値をそろえておきます（ホスト名・管理 IP・ゲートウェイ・各サーバのアドレス）。</li>
 <li>入れたあとは、<code>show running-config</code> をシートと 1 行ずつ照合します。</li>
 <li>SSH は <code>show ip ssh</code> が <code>SSH Enabled - version 2.0</code> になったことを、管理アクセスは本社の作業 PC からの TCP 22 で確かめます。</li>
-<li>RADIUS は <code>test aaa group radius &lt;ユーザー&gt; &lt;パスワード&gt; new-code</code> で試し、<code>show aaa servers</code> で State UP を見ます。ローカルのユーザーも 1 つ残します。</li>
+<li>RADIUS は <code>test aaa group radius &lt;ユーザ&gt; &lt;パスワード&gt; new-code</code> で試し、<code>show aaa servers</code> で State UP を見ます。ローカルのユーザも 1 つ残します。</li>
 <li>設置の前に <code>copy running-config startup-config</code> で保存します。</li></ol>`,
     pit: [
       'ip ssh version 2 を入れただけで SSH が使えると思う（RSA 鍵がないと動かない）。',
       'コンソールで同じ VLAN のゲートウェイに ping が通ったので、本社からも入れると思う。',
-      'aaa new-model の後にローカルのユーザーを作らず、RADIUS が止まったときに入れなくなる。',
+      'aaa new-model の後にローカルのユーザを作らず、RADIUS が止まったときに入れなくなる。',
       'ホスト名を後から変えて、鍵の名前と合わなくなる（鍵を作り直す）。',
     ],
     ref: `<ul><li><code>show ip ssh</code>、<code>show ip route</code>（ip routing のない L2 スイッチ）、<code>show aaa servers</code></li>
@@ -30,7 +30,7 @@ show ip route: Default gateway is not set（10.9.0.20 への応答を送れな�
 <li>Cisco: Authentication Configuration Guide — Configuring Authentication（方式のリスト、ERROR と FAIL）</li></ul>`,
   },
   'pppoe-dialer-pool': {
-    why: `<p>PPPoE は、物理 IF（ONU 側）で PPPoE のセッションを作り、その上の PPP を Dialer インターフェイスで扱います。物理 IF の <code>pppoe-client dial-pool-number 1</code> と Dialer の <code>dialer pool 1</code> が同じ番号で結ばれて、はじめて PADI を送ります。Dialer は相手がいなくても up に見える（spoofing）ので、up / up だけではつながっているか判断できません。</p>
+    why: `<p>PPPoE は、物理 IF（ONU 側）で PPPoE のセッションを作り、その上の PPP を Dialer IF で扱います。物理 IF の <code>pppoe-client dial-pool-number 1</code> と Dialer の <code>dialer pool 1</code> が同じ番号で結ばれて、はじめて PADI を送ります。Dialer は相手がいなくても up に見える（spoofing）ので、up / up だけではつながっているか判断できません。</p>
 <div class="calc">show ip interface brief: Gi0/0/0 up / up（ONU とのリンクは正常）、Dialer1 unassigned（アドレスを受け取っていない）
 Dialer1: dialer pool 1 あり　Gi0/0/0: pppoe-client dial-pool-number 1 なし
 前の機種の Gi0/0 の設定が、新しい IF 名 Gi0/0/0 に書き換えられていなかった
@@ -109,7 +109,7 @@ HQ-CE1: PE と Established、10.0.50.0/24 は OSPF で経路表にある、adver
   },
   'vti-recursive-routing': {
     why: `<p>トンネルは、元のパケットを外側の IP ヘッダで包み、外側の宛先（tunnel destination）に送ります。外側の宛先への経路がトンネル自身を向くと、包んだパケットをまたトンネルに入れることになるので、ルータはトンネルを止めます（再帰ルーティング）。トンネルの上で OSPF などを動かしているときは、外側の宛先を含む経路をトンネルの中から学習しないようにします。</p>
-<div class="calc">トンネルが上がる → OSPF FULL → 203.0.113.0/24 を via Tunnel1 で学習（/24 はデフォルトの /0 より長い）
+<div class="calc">トンネルが上がる → OSPF FULL → 203.0.113.0/24 を via Tunnel1 で学習（/24 はデフォルトルートの /0 より長い）
 → 外側の宛先 203.0.113.1 への経路が Tunnel1 → %TUN-5-RECURDOWN → トンネルが落ちる → OSPF の経路が消える
 → デフォルトルートでまた上がる …（数十秒おきに繰り返す）
 ip route 203.0.113.1 255.255.255.255 198.51.100.1（/32 は /24 より長い）→ 外側の宛先はいつも物理 IF へ</div>`,

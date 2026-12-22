@@ -2,7 +2,7 @@ nwdsl: "0.1"
 network: {name: mask-and-network}
 sites: [{id: osk, name: 大阪拠点}]
 devices:
-  - id: L3SW
+  - id: L3 スイッチ
     site: osk
     role: l3switch
     interfaces: [{name: Gi1/0/1}, {name: Gi1/0/2}, {name: Gi1/0/3}, {name: Vlan10, ipv4: 10.1.5.33/27, segment: v10}, {name: Vlan20, ipv4: 10.1.5.65/27, segment: v20}]
@@ -13,8 +13,8 @@ segments:
   - {id: v10, site: osk, name: 事務, vlan: 10, ipv4: 10.1.5.32/27}
   - {id: v20, site: osk, name: 複合機, vlan: 20, ipv4: 10.1.5.64/27}
 links:
-  - {type: lan-cable, endpoints: ["L3SW:Gi1/0/1", "PC-A:eth0"], speed: 1G, media: UTP Cat6}
-  - {type: lan-cable, endpoints: ["L3SW:Gi1/0/2", "PC-B:eth0"], speed: 1G, media: UTP Cat6}
-  - {type: lan-cable, endpoints: ["L3SW:Gi1/0/3", "複合機:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["L3 スイッチ:Gi1/0/1", "PC-A:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["L3 スイッチ:Gi1/0/2", "PC-B:eth0"], speed: 1G, media: UTP Cat6}
+  - {type: lan-cable, endpoints: ["L3 スイッチ:Gi1/0/3", "複合機:eth0"], speed: 1G, media: UTP Cat6}
 views:
   - {id: logical, title: 論理構成 (設計), layers: [logical], show_l3: all, note: "設計の値。PC-B の実際のマスクは ipconfig で確かめる"}

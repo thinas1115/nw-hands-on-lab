@@ -145,9 +145,9 @@ ICMP redirect cache is empty`,
       { kind: 'fix', title: '足りない設定を入れる', q: 'シートどおりにドメイン名とデフォルトゲートウェイを入れ、RSA 鍵（2048 ビット）を作って保存してください。作業 PC から <code>Test-NetConnection 192.0.2.114 -Port 22</code> で確かめます。',
         fixes: ['dom', 'key', 'gw'], verify: { device: '作業PC', cmd: /^test-netconnection 192\.0\.2\.114 -port 22$/i, label: '作業 PC で <code>Test-NetConnection 192.0.2.114 -Port 22</code>' }, save: 'SW-BR14-01',
         explain: '<pre>ip domain name example.jp\ncrypto key generate rsa modulus 2048\nip default-gateway 192.0.2.1</pre>鍵ができると <code>show ip ssh</code> が <code>SSH Enabled - version 2.0</code> になります。ゲートウェイを入れると本社に応答を返せるので、<code>PingSucceeded</code> と <code>TcpTestSucceeded</code> が True になります。' },
-      { kind: 'choice', title: 'RADIUS とローカルの順', q: '<code>aaa authentication login default group radius local</code> の設定で、ローカルのユーザー localadmin でログインできるのはどのときですか？',
-        options: ['RADIUS サーバがユーザーを拒否したとき（Access-Reject）', 'RADIUS サーバから応答がないとき（止まっている・経路がない）', 'いつでも、RADIUS より先にローカルで認証する', 'コンソールからだけ'],
-        answer: 1, explain: '方式のリストは左から順に試し、応答がない（ERROR）ときだけ次の方式に進みます。RADIUS が拒否した（FAIL）ときは、そこで失敗になり、ローカルは試しません（Cisco の AAA 設定ガイド）。RADIUS が止まったときのために、ローカルのユーザーを残しておきます。' },
+      { kind: 'choice', title: 'RADIUS とローカルの順', q: '<code>aaa authentication login default group radius local</code> の設定で、ローカルのユーザ localadmin でログインできるのはどのときですか？',
+        options: ['RADIUS サーバがユーザを拒否したとき（Access-Reject）', 'RADIUS サーバから応答がないとき（止まっている・経路がない）', 'いつでも、RADIUS より先にローカルで認証する', 'コンソールからだけ'],
+        answer: 1, explain: '方式のリストは左から順に試し、応答がない（ERROR）ときだけ次の方式に進みます。RADIUS が拒否した（FAIL）ときは、そこで失敗になり、ローカルは試しません（Cisco の AAA 設定ガイド）。RADIUS が止まったときのために、ローカルのユーザを残しておきます。' },
     ],
   };
 
@@ -156,7 +156,7 @@ ICMP redirect cache is empty`,
   const isLab = {
     id: 'pppoe-dialer-pool', stage: 2, level: 2, type: 'trouble', time: '20分',
     title: '交換した拠点ルータで、インターネットにつながらない',
-    skills: ['PPPoE', 'Dialer インターフェイス', 'ISP 接続', '機器の交換'],
+    skills: ['PPPoE', 'Dialer IF', 'ISP 接続', '機器の交換'],
     scenario: `
       <p>拠点 BR16 のルータが故障したので、新しい機種の BR-R16 に交換しました。交換作業者のメモ:「前の機器の設定のバックアップを、IF 名を新しい機種に合わせて書き換えてから流した。LAN 側は使えている」。</p>
       <p>しかし、拠点からインターネットにつながりません。回線はフレッツ光、ISP とは PPPoE（固定 IP 1 個、<code>203.0.113.16</code>）で接続しています。BR-R16 にログインできます。</p>
@@ -236,7 +236,7 @@ end`,
         fixes: ['pppoe'], verify: { device: 'BR-R16', cmd: /^sh\S* ip int\S* br\S*$/i, label: '<code>show ip interface brief</code>' }, save: 'BR-R16',
         explain: '<pre>interface GigabitEthernet0/0/0\n pppoe enable group global\n pppoe-client dial-pool-number 1</pre>PPPoE のセッションができ、CHAP の認証のあと、IPCP で 203.0.113.16 を受け取ります。Virtual-Access2 は、セッションのたびに作られる PPP の IF です。' },
       { kind: 'choice', title: '連絡先', q: '別の日、BR16 からインターネットにつながらず、Gi0/0/0 が down / down で、ONU の光回線のランプも消えていました。まず連絡する先は？',
-        options: ['ISP（PPPoE のユーザー名を確かめてもらう）', '回線事業者（フレッツの故障受付）。台帳で回線 ID を確かめてから連絡する', 'ルータの保守業者', '本社の FW の担当者'],
+        options: ['ISP（PPPoE のユーザ名を確かめてもらう）', '回線事業者（フレッツの故障受付）。台帳で回線 ID を確かめてから連絡する', 'ルータの保守業者', '本社の FW の担当者'],
         answer: 1, explain: 'ONU とのリンクと光回線は、回線事業者の範囲です。ISP は PPPoE の認証・アドレス・ISP の中の障害の担当です。回線 ID と ISP の契約 ID は別なので、台帳で両方を確かめられるようにしておきます。' },
     ],
   };

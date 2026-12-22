@@ -172,7 +172,7 @@
     };
   } });
 
-  drills.push({ id: 'lpm', name: '最長一致によるルーティング', desc: 'ルーティングテーブルと宛先から、使われる経路（ネクストホップ）を判断する', gen() {
+  drills.push({ id: 'lpm', name: '最長一致によるルーティング', desc: '経路表と宛先から、使われる経路（ネクストホップ）を判断する', gen() {
     const a = R(1, 200), b = R(0, 200);
     const routes = [
       { pfx: '0.0.0.0/0', nh: '203.0.113.1', ad: 1, src: 'S*' },
@@ -188,7 +188,7 @@
     for (const r of routes) { const [n, p] = r.pfx.split('/'); if (((dn ^ ip2n(n)) & mask(+p)) === 0 && (!best || +p > +best.pfx.split('/')[1])) best = r; }
     const table = routes.map(r => `${r.src.padEnd(5)} ${r.pfx.padEnd(18)} [${r.ad}/0] via ${r.nh}`).join('\n');
     return {
-      q: `ルータのルーティングテーブルが次のとき、宛先 <code>${dst}</code> のパケットはどこへ転送されますか？<pre>${table}</pre>`,
+      q: `ルータの経路表が次のとき、宛先 <code>${dst}</code> のパケットはどこへ転送されますか？<pre>${table}</pre>`,
       fields: [{ label: 'ネクストホップ', answer: best.nh, options: [...new Set(routes.map(r => r.nh))], eq: (a, b) => a === b }],
       explain: (() => {
         const lines = routes.map(r => {
@@ -359,7 +359,7 @@
       ${tx_(360, y + 80, foot, { anchor: 'middle', size: 12, fill: '#1e293b' })}`);
   }
 
-  drills.push({ id: 'optloss', name: '光の損失と受信パワーの判定', desc: '両端の送信・受信パワーから区間の損失を出し、閾値と比べて判定する', gen() {
+  drills.push({ id: 'optloss', name: '光の損失と受信パワーの判定', desc: '両端の送信・受信パワーから区間の損失を出し、しきい値と比べて判定する', gen() {
     const mod = pick([
       { name: 'SFP-10G-SR（MMF）', warn: -9.9, alarm: -11.9, tx: [-3.0, -1.5] },
       { name: 'SFP-10G-LR（SMF）', warn: -14.4, alarm: -16.4, tx: [-3.0, -1.0] },
@@ -372,7 +372,7 @@
     const judge = rx > mod.warn ? '正常' : rx > mod.alarm ? 'Warn' : 'Alarm';
     const o = { tx, rx, loss, judge, warn: mod.warn, alarm: mod.alarm };
     return {
-      q: `${mod.name} の区間です。A 側の送信パワー（Tx）は <b>${tx} dBm</b>、B 側の受信パワー（Rx）は <b>${rx} dBm</b> でした。B 側モジュールの閾値は Low Warn ${mod.warn} dBm、Low Alarm ${mod.alarm} dBm です。`
+      q: `${mod.name} の区間です。A 側の送信パワー（Tx）は <b>${tx} dBm</b>、B 側の受信パワー（Rx）は <b>${rx} dBm</b> でした。B 側モジュールのしきい値は Low Warn ${mod.warn} dBm、Low Alarm ${mod.alarm} dBm です。`
         + `<div class="drill-fig">${optPath(o, false)}${optScale(o, false)}</div>`,
       fields: [
         { label: '区間の損失（dB、小数第 1 位）', answer: loss.toFixed(1), eq: (a, b) => Math.abs(parseFloat(a) - parseFloat(b)) < 0.05 },
@@ -380,7 +380,7 @@
       ],
       explain: `<div class="drill-fig">${optPath(o, true)}${optScale(o, true)}</div>` + steps('計算手順', [
         `損失 = 送信側の Tx − 受信側の Rx = ${tx} − (${rx}) = <b>${loss.toFixed(1)} dB</b>。向きをそろえる（A の Tx と B の Rx の組）`,
-        `受信パワー ${rx} dBm を閾値と比べる: Low Warn ${mod.warn} より${rx > mod.warn ? '大きい' : '小さい'}、Low Alarm ${mod.alarm} より${rx > mod.alarm ? '大きい' : '小さい'} → <b>${judge}</b>`,
+        `受信パワー ${rx} dBm をしきい値と比べる: Low Warn ${mod.warn} より${rx > mod.warn ? '大きい' : '小さい'}、Low Alarm ${mod.alarm} より${rx > mod.alarm ? '大きい' : '小さい'} → <b>${judge}</b>`,
         judge === '正常' ? '正常でも、設置時の値として記録しておく（後で下がったときに比べられる）' : 'コネクタの汚れ・曲げ・パッチの本数を疑う。片方向だけ悪いなら、その向きの光の通り道（送信側コネクタ → パッチパネル → 受信側コネクタ）を順に見る',
       ]) + '<div class="small">dBm は 1mW を基準にした対数なので、損失は引き算で出せます。−40 dBm 前後は「光が届いていない」値です。</div>',
     };

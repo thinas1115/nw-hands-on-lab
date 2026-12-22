@@ -26,7 +26,7 @@ NW.setDebriefs({
 <li>守口市「庁内ネットワーク更新業務実施事業 構築仕様書」（13 成果物）</li></ul>`,
   },
   'l3sw-ip-routing-build': {
-    why: `<p>SVI は VLAN に付けた L3 のインターフェイスです。SVI が up / up でも、Catalyst は <code>ip routing</code> を有効にするまでルータとして動かず、自分宛て以外のパケットを別の VLAN に転送しません。このとき <code>show ip route</code> は経路の一覧ではなく、L2 スイッチと同じ「Default gateway is not set」を表示します。</p>
+    why: `<p>SVI は VLAN に付けた L3 の IF です。SVI が up / up でも、Catalyst は <code>ip routing</code> を有効にするまでルータとして動かず、自分宛て以外のパケットを別の VLAN に転送しません。このとき <code>show ip route</code> は経路の一覧ではなく、L2 スイッチと同じ「Default gateway is not set」を表示します。</p>
 <div class="calc">show ip interface brief: Vlan10 10.21.0.1 up / up、Vlan20 10.21.1.1 up / up
 show ip route: Default gateway is not set（ルーティングが無効）
 PC-A → 10.21.0.1: 応答あり（L3SW-21 自身宛て）　PC-A → 10.21.1.31: Request timed out
@@ -39,7 +39,7 @@ PC-A → 10.21.0.1: 応答あり（L3SW-21 自身宛て）　PC-A → 10.21.1.31
     ],
     field: `<ol><li>L3 スイッチを組むときは、SVI を作る前に <code>ip routing</code> を入れ、<code>show ip route</code> に C の経路が出ることを確かめます。</li>
 <li>VLAN ごとに、端末からゲートウェイ（SVI）と、別の VLAN の端末の両方に ping します。</li>
-<li>ルータのサブインターフェイスから移すときは、上流のルータの戻りの経路も同じ作業で切り替えます。</li></ol>`,
+<li>ルータのサブ IF から移すときは、上流のルータの戻りの経路も同じ作業で切り替えます。</li></ol>`,
     pit: [
       'SVI が up / up なので、ルーティングもできていると思う。',
       'ゲートウェイ（SVI）に ping が届いたので、VLAN 間も通ると思う。',
@@ -86,7 +86,7 @@ EDGE-R1 の router ospf 1: redistribute bgp 65001 subnets のみ
       `<b>設問1（どこで切れているか）</b> EDGE-R1 は BGP でデフォルトルートを持ち、CORE1 は持っていません。隣接は FULL なので、広告していないのが原因です。`,
       `<b>設問2（再配布で流れない理由）</b> OSPF の redistribute はデフォルトルートを広告しません。default-information originate を使います。`,
       `<b>設問3（修正）</b> EDGE-R1 の router ospf 1 に default-information originate を入れ、CORE1 で O*E2 を確かめます。`,
-      `<b>設問4（always）</b> always は自分がデフォルトを失っても広告するので、出口が 2 つあるときは付けません。`,
+      `<b>設問4（always）</b> always は自分がデフォルトルートを失っても広告するので、出口が 2 つあるときは付けません。`,
     ],
     field: `<ol><li>出口を切り替える作業では、出口のルータだけでなく、社内のコア（CORE1）の <code>show ip route 0.0.0.0</code> まで手順書の確認に入れます。</li>
 <li>ISP からデフォルトルートだけを受けるときは、redistribute bgp は使わず default-information originate だけにします。</li>
@@ -139,12 +139,12 @@ show ip interface brief: Vlan99 10.12.99.11（一致）　show cdp neighbors: Gi
     qa: [
       `<b>設問1（照合）</b> 不一致はシリアル番号と OS の 2 つです。設定は戻っています。`,
       `<b>設問2（シリアル番号）</b> JAE25120ABC（show inventory の SN）です。`,
-      `<b>設問3（台帳のほかに）</b> 保守契約のシリアル番号の切り替えと、OS をそろえる作業の計画です。`,
+      `<b>設問3（台帳のほかに）</b> 保守契約のシリアル番号の切替と、OS をそろえる作業の計画です。`,
       `<b>設問4（手順の見直し）</b> 交換後の確認に、SN と OS の版の記録と連絡を入れます。`,
     ],
     field: `<ol><li>交換の手順書の確認項目に、<code>show inventory</code> の SN と <code>show version</code> の版を記録する欄を設けます。</li>
 <li>台帳の担当は、作業記録の値と台帳を照合し、違う行を更新して版を上げます。</li>
-<li>保守契約はシリアル番号で登録されていることが多いので、保守業者に切り替えを依頼します。</li>
+<li>保守契約はシリアル番号で登録されていることが多いので、保守業者に切替を依頼します。</li>
 <li>交換品の OS がほかの機器と違うときは、OS 更新の作業を計画します。</li></ol>`,
     pit: [
       '機種が同じなので、台帳の行を変えない。',

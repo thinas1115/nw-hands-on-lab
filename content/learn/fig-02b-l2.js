@@ -44,14 +44,14 @@
     let s = '';
     s += dev(100, 110, 'switch', 'SW1', { sub: 'Gi1/0/5' }) + dev(380, 110, 'phone', 'IP 電話') + dev(620, 112, 'pc', 'PC');
     s += wire(134, 110, 352, 110, { c: 'k', w: 2 }) + wire(408, 110, 596, 110, { c: 'k', w: 2 });
-    s += arrow(140, 36, 350, 36, { c: 'k', dash: true }) + lbl(245, 26, 'CDP / LLDP: ボイス VLAN は 20', { anchor: 'middle' });
+    s += arrow(140, 36, 350, 36, { c: 'k', dash: true }) + lbl(245, 26, 'CDP / LLDP: 音声 VLAN は 20', { anchor: 'middle' });
     s += pkt(160, 50, [['タグ VLAN 20', 100, 'b'], ['音声', 70, 'w']], { h: 24, size: 11 }) + arrow(330, 86, 160, 86, { c: 'b', w: 2 });
     s += pkt(160, 124, [['タグなし', 70, 'w'], ['PC のデータ', 100, 'w']], { h: 24, size: 11 }) + arrow(330, 160, 160, 160, { c: 'k', w: 2 });
     s += pkt(430, 124, [['タグなし', 70, 'w'], ['PC のデータ', 100, 'w']], { h: 24, size: 11 }) + arrow(600, 160, 430, 160, { c: 'k', w: 2 });
     s += lbl(470, 196, '電話は PC のフレームをタグなしのまま中継する', { anchor: 'middle' });
     s += t(20, 232, ['SW1 はタグ 20 のフレームを VLAN 20（電話）、タグなしのフレームを VLAN 10（PC）として扱う', '*1 つのポートで、電話は VLAN 20、PC は VLAN 10 に分かれる。電話は CDP / LLDP で 20 を知る'], { size: 12, lh: 21 });
     s += term(20, 278, 680, ['interface Gi1/0/5', ' switchport mode access', ' switchport access vlan 10', ' switchport voice vlan 20'], { size: 11.5 });
-    return svg(720, 278 + termH(4) + 10, s, 'ボイス VLAN: 1 つのポートで電話と PC を分ける');
+    return svg(720, 278 + termH(4) + 10, s, '音声 VLAN: 1 つのポートで電話と PC を分ける');
   })();
 
   const unused = (() => {
@@ -81,11 +81,11 @@
     s += dev(160, 300, 'pc', 'PC', { sub: '10.1.10.21 / VLAN 10' }) + dev(360, 300, 'phone', '電話', { sub: '10.1.20.31 / VLAN 20' }) + box(500, 280, 200, 40, ['Gi1/0/41〜48', 'VLAN 999 / shutdown'], { c: 'w', size: 11, dash: true });
     s += wire(180, 280, 330, 204, { c: 'k' }) + wire(360, 284, 360, 222, { c: 'k' }) + wire(540, 278, 392, 204, { c: 'k', dash: true });
     s += t(20, 380, ['PC からのブロードキャスト（ARP・DHCP）は VLAN 10 の中だけに届く', '*PC から電話の VLAN への通信は、CORE1 の SVI Vlan10 → Vlan20 を通る（ここで ACL をかけられる）'], { size: 12, lh: 21 });
-    return svg(720, 420, s, '3F のアクセス SW の VLAN');
+    return svg(720, 420, s, '3F のアクセススイッチの VLAN');
   })();
 
   lead('l2-vlan', 'VLAN は、スイッチをブロードキャストが届く範囲（ブロードキャストドメイン）ごとに論理的に分ける技術です（IEEE 802.1Q、VLAN ID 1〜4094）。アクセスポートは 1 つの VLAN だけに所属し、タグなしのフレームを送受信します。', [
-    'ブロードキャストと、宛先が不明なフレームは、同じ VLAN のポートにだけ届きます。', 'VLAN が違う端末同士は、L3（SVI・ルータ）を通って通信します。ACL や FW はそこでかけます。', 'ボイス VLAN で、1 つのポートの電話（タグ付き）と PC（タグなし）を分けます。', '未使用ポートは使わない VLAN に入れて shutdown します。']);
+    'ブロードキャストと、宛先が不明なフレームは、同じ VLAN のポートにだけ届きます。', 'VLAN が違う端末同士は、L3（SVI・ルータ）を通って通信します。ACL や FW はそこでかけます。', '音声 VLAN で、1 つのポートの電話（タグ付き）と PC（タグなし）を分けます。', '未使用ポートは使わない VLAN に入れて shutdown します。']);
   tag('l2-vlan', 'base', 'VLAN でスイッチを分ける', 'l2-vlan:1');
   tag('l2-vlan', 'base', 'ブロードキャストが届く範囲', 'l2-vlan:2');
   tag('l2-vlan', 'base', 'VLAN 同士の通信', 'l2-vlan:3');
@@ -95,13 +95,13 @@
     result: 'フラッディングでも VLAN 20 のポートには届きません。宛先が応答すると、その MAC が表に登録され、以後はそのポートだけに送ります。',
     check: '<code>show mac address-table vlan 10</code> で、宛先の MAC が登録されているかを見ます。',
   } }]);
-  after('l2-vlan', 'VLAN 同士の通信', { h: 'ボイス VLAN', fig: voice, memo: 'l2-vlan:5', body: {
+  after('l2-vlan', 'VLAN 同士の通信', { h: '音声 VLAN', fig: voice, memo: 'l2-vlan:5', body: {
     need: '机のポートは 1 つで、IP 電話の後ろに PC をつなぎます。電話と PC を同じ VLAN にすると、音声の優先制御や ACL を分けられません。',
-    what: 'ポートにアクセス VLAN（PC 用）とボイス VLAN（電話用）を設定します。電話は CDP / LLDP でボイス VLAN を知り、自分のフレームにタグを付けて送ります。PC のフレームは電話がタグなしのまま中継します。',
+    what: 'ポートにアクセス VLAN（PC 用）と音声 VLAN（電話用）を設定します。電話は CDP / LLDP で音声 VLAN を知り、自分のフレームにタグを付けて送ります。PC のフレームは電話がタグなしのまま中継します。',
     result: '1 つのポートで、電話は VLAN 20、PC は VLAN 10 に入ります。',
     check: '<code>show interfaces Gi1/0/5 switchport</code> の Access Mode VLAN と Voice VLAN、<code>show cdp neighbors</code> で電話が見えていることを確かめます。',
   } });
-  after('l2-vlan', 'ボイス VLAN', { h: '未使用ポートの扱い', fig: unused, memo: 'l2-vlan:6', body: {
+  after('l2-vlan', '音声 VLAN', { h: '未使用ポートの扱い', fig: unused, memo: 'l2-vlan:6', body: {
     need: '空いているポートが業務の VLAN のまま有効だと、持ち込みの PC やスイッチをつなぐだけで社内のネットワークに入れます。',
     what: '未使用ポートは、どこにもつながっていない VLAN（GW も DHCP もない VLAN 999 など）に入れ、shutdown します。',
     result: 'ケーブルをつないでもリンクが上がらず、誤って有効にしても業務のネットワークには届きません。',
@@ -109,11 +109,11 @@
   } });
   after('l2-vlan', '未使用ポートの扱い', { h: '所属の確かめ方', fig: showVlan, memo: 'l2-vlan:7', body: {
     need: '端末が通信できないとき、ポートが正しい VLAN に入っているかを最初に確かめます。',
-    what: '<code>show vlan brief</code> で VLAN ごとの所属ポートを、<code>show interfaces switchport</code> でポートのモードとアクセス VLAN・ボイス VLAN を見ます。',
+    what: '<code>show vlan brief</code> で VLAN ごとの所属ポートを、<code>show interfaces switchport</code> でポートのモードとアクセス VLAN・音声 VLAN を見ます。',
     result: 'ポートが別の VLAN に入っている、トランクになっている（show vlan brief に出ない）といった設定の誤りが分かります。',
     check: '端末のポートで Operational Mode が static access、Access Mode VLAN が設計どおりかを見ます。',
   } });
-  after('l2-vlan', '所属の確かめ方', { h: '使用例: 3F のアクセス SW', fig: useVlan, memo: 'l2-vlan:8', body: {
+  after('l2-vlan', '所属の確かめ方', { h: '使用例: 3F のアクセススイッチ', fig: useVlan, memo: 'l2-vlan:8', body: {
     need: '3F の業務 PC と IP 電話を収容します。PC と電話でアドレスと制御を分け、空きポートは使えないようにします。',
     what: '業務 PC は VLAN 10（10.1.10.0/24）、電話は VLAN 20（10.1.20.0/24）、未使用ポートは VLAN 999 で shutdown。GW は CORE1 の SVI です。',
     result: 'ブロードキャストは VLAN ごとに分かれ、VLAN の間の通信は CORE1 の SVI を通るので、そこで ACL をかけられます。',
@@ -205,19 +205,19 @@
     s += t(20, 160, 'PC-A の ARP テーブル', { size: 12, bold: true }) + table(20, 170, [100, 120], [['IP', 'MAC'], ['10.1.10.1', '00aa.bb00.0001']], { size: 11, rh: 24 });
     s += t(250, 160, 'SW1 の MAC アドレステーブル', { size: 12, bold: true }) + table(250, 170, [120, 80], [['MAC', 'ポート'], ['aaaa.aaaa.0021', 'Gi1/0/5'], ['00aa.bb00.0001', 'Gi1/1/1']], { size: 11, rh: 24, hl: (r, c) => (r === 1 ? 'b' : null) });
     s += t(480, 160, 'CORE1 の ARP テーブル', { size: 12, bold: true }) + table(480, 170, [100, 120], [['IP', 'MAC'], ['10.1.10.21', 'aaaa.aaaa.0021']], { size: 11, rh: 24, hl: (r, c) => (r === 1 ? 'b' : null) });
-    s += t(20, 268, ['10.2.20.10 は別のサブネットなので、PC-A は GW 10.1.10.1 の MAC を ARP で調べて送る', '*「10.1.10.21 はどのポートか」: CORE1 の ARP で MAC を調べ、SW1 の MAC テーブルでそのポートを調べる（青）'], { size: 12, lh: 21 });
+    s += t(20, 268, ['10.2.20.10 は別のサブネットなので、PC-A は GW 10.1.10.1 の MAC を ARP で調べて送る', '*「10.1.10.21 はどのポートか」: CORE1 の ARP で MAC を調べ、SW1 の MAC アドレステーブルでそのポートを調べる（青）'], { size: 12, lh: 21 });
     return svg(720, 310, s, 'PC-A から本社のサーバへ');
   })();
 
   lead('l2-arp', 'MAC 学習は、スイッチが受けたフレームの送信元 MAC と受信ポートを MAC アドレステーブルに登録する動作です。ARP は、同じサブネットの IP アドレスから MAC アドレスを調べるプロトコルです（RFC 826）。', [
-    'スイッチは宛先 MAC が表にあればそのポートだけへ、なければ同じ VLAN の全ポートへ送ります。', 'ARP の要求はブロードキャスト、応答はユニキャストです。', '別のサブネットの宛先には、GW の MAC を ARP で調べて送ります。宛先 IP は変えません。', 'MAC テーブルのエントリは既定 300 秒、ルータの ARP は既定 4 時間で消えます（Cisco IOS）。']);
+    'スイッチは宛先 MAC が表にあればそのポートだけへ、なければ同じ VLAN の全ポートへ送ります。', 'ARP の要求はブロードキャスト、応答はユニキャストです。', '別のサブネットの宛先には、GW の MAC を ARP で調べて送ります。宛先 IP は変えません。', 'MAC アドレステーブルのエントリは既定 300 秒、ルータの ARP は既定 4 時間で消えます（Cisco IOS）。']);
   tag('l2-arp', 'base', 'MAC アドレスと ARP とは', 'l2-arp:1');
   tag('l2-arp', 'base', 'MAC アドレステーブル', 'l2-arp:2,l2-arp:3');
   tag('l2-arp', 'base', 'ARP の流れ', 'l2-arp:4');
   tag('l2-arp', 'base', 'GW の MAC に送るとき', 'l2-arp:5');
   tag('l2-arp', 'base', 'MAC から接続ポートを探す', 'l2-arp:7');
   after('l2-arp', 'GW の MAC に送るとき', { h: 'GARP（Gratuitous ARP）', fig: garp, memo: 'l2-arp:6', body: {
-    need: '同じ IP アドレスを 2 台が使うと、ARP の応答が入れ替わり、通信が届いたり届かなかったりします。GW が切り替わったときは、スイッチの MAC テーブルが古いポートを指したままになります。',
+    need: '同じ IP アドレスを 2 台が使うと、ARP の応答が入れ替わり、通信が届いたり届かなかったりします。GW が切り替わったときは、スイッチの MAC アドレステーブルが古いポートを指したままになります。',
     what: 'GARP は、自分の IP について自分で送る ARP です。IP を使い始める前に送って重複を確かめ、HSRP の切替では新しい Active が仮想 MAC を載せて送ります。',
     result: '重複があれば応答が返り、端末はそのアドレスを使いません。切替では、スイッチが仮想 MAC のポートを新しい Active の方へ更新し、PC の ARP テーブルは変えずに通信が続きます。',
     check: 'キャプチャで送信元 IP と宛先 IP が同じ ARP（GARP）を見ます。重複は Windows のイベントログ（IP アドレスの競合）や、ルータの <code>%IP-4-DUPADDR</code> で分かります。',
@@ -225,7 +225,7 @@
   after('l2-arp', 'MAC から接続ポートを探す', { h: '使用例: PC-A から本社のサーバへ', fig: useArp, memo: 'l2-arp:8', body: {
     need: 'PC-A（10.1.10.21）から本社のサーバ 10.2.20.10 に接続します。あわせて、PC-A がどのポートにつながっているかを調べます。',
     what: 'PC-A は GW の MAC を ARP で調べて、宛先 MAC を GW にしたフレームを送ります。SW1 は ARP の要求を受けたときに PC-A の MAC を Gi1/0/5 として学習しています。',
-    result: 'CORE1 の ARP テーブルから PC-A の MAC が、SW1 の MAC テーブルからそのポート Gi1/0/5 が分かります。',
+    result: 'CORE1 の ARP テーブルから PC-A の MAC が、SW1 の MAC アドレステーブルからそのポート Gi1/0/5 が分かります。',
     check: 'CORE1 で <code>show ip arp 10.1.10.21</code>、SW1 で <code>show mac address-table address aaaa.aaaa.0021</code> を実行します。',
   } });
 
@@ -269,7 +269,7 @@
     s += dev(250, 320, 'pc', 'PC') + dev(470, 320, 'pc', 'PC') + wire(266, 300, 340, 222) + wire(454, 300, 380, 222);
     s += t(360, 290, 'PortFast + BPDU Guard', { size: 11, anchor: 'middle', fill: C.sub });
     s += t(20, 386, ['CORE1 をルート、CORE2 をセカンダリにし、HSRP の Active も CORE1 にそろえる', '*SW1 の CORE1 向きのリンクが切れると、Altn の Gi1/1/2 がすぐ Root になり転送を始める（1 秒未満）'], { size: 12, lh: 21 });
-    return svg(720, 430, s, 'コア 2 台とアクセス SW の STP');
+    return svg(720, 430, s, 'コア 2 台とアクセススイッチの STP');
   })();
 
   lead('l2-stp', 'STP は、冗長な経路を持つ L2 ネットワークで一部のポートをブロックし、ループのない木構造にするプロトコルです（IEEE 802.1D）。RSTP（802.1w）は提案と合意で切替を 1 秒未満にしたもので、Cisco の Rapid PVST+ は VLAN ごとに RSTP を動かします。', [
@@ -287,7 +287,7 @@
     check: '各スイッチの <code>show spanning-tree vlan 10</code> の Root ID の Address が、全台で同じ MAC になっているかを見ます。',
   } }]);
   append('l2-stp', '端末側のポートの保護', [{ fig: rootGuard, memo: 'l2-stp:9', body: {
-    need: 'アクセス SW の先に priority の小さいスイッチがつながると、それがルートになり、コア間のリンクがブロックされてトラフィックが遠回りします。',
+    need: 'アクセススイッチの先に priority の小さいスイッチがつながると、それがルートになり、コア間のリンクがブロックされてトラフィックが遠回りします。',
     what: 'Root Guard を入れたポートは、今のルートより優先度の高い BPDU を受けると、そのポートを root-inconsistent（ブロック）にします。',
     result: 'ルートは CORE1 のまま変わりません。優先度の高い BPDU が来なくなると、ポートは自動で戻ります。',
     check: '<code>show spanning-tree inconsistentports</code> と、ログの <code>%SPANTREE-2-ROOTGUARD_BLOCK</code> を見ます。',
@@ -298,8 +298,8 @@
     result: 'Root ID が設計どおりのコアか、ブロック（Altn BLK）が設計どおりのポートかを確かめられます。',
     check: 'Root ID の Address がコアの MAC か、Altn BLK のポートが CORE2 向きのアップリンクかを見ます。',
   } });
-  after('l2-stp', 'show spanning-tree の読み方', { h: '使用例: コア 2 台とアクセス SW', fig: useStp, memo: 'l2-stp:11', body: {
-    need: 'アクセス SW1 を CORE1・CORE2 の両方に 1 本ずつつなぎます。ループを防ぎ、どちらかのリンクが切れても通信を続けます。',
+  after('l2-stp', 'show spanning-tree の読み方', { h: '使用例: コア 2 台とアクセススイッチ', fig: useStp, memo: 'l2-stp:11', body: {
+    need: 'アクセススイッチ 1 を CORE1・CORE2 の両方に 1 本ずつつなぎます。ループを防ぎ、どちらかのリンクが切れても通信を続けます。',
     what: 'Rapid PVST+ で、CORE1 を <code>root primary</code>、CORE2 を <code>root secondary</code> にします。SW1 の端末ポートには PortFast と BPDU Guard を入れます。',
     result: 'SW1 の CORE1 向きがルートポート、CORE2 向きが代替ポート（ブロック）になります。CORE1 向きが切れると 1 秒未満で CORE2 向きに切り替わります。',
     check: 'SW1 の <code>show spanning-tree vlan 10</code> で Gi1/1/1 が Root FWD、Gi1/1/2 が Altn BLK になっていることを見ます。',
@@ -386,14 +386,14 @@
     s += side(548, 286, 392, 194, { off: -12, c: 'r', trim: [8, 26], ng: true }) + t(520, 228, 'Offer 192.168.1.x', { size: 11, fill: C.red });
     s += side(360, 116, 360, 166, { off: -14, c: 'g', trim: [4, 4] }) + side(330, 194, 170, 280, { off: -12, c: 'g', trim: [4, 6] }) + t(170, 232, 'Offer 10.1.10.21', { size: 11, anchor: 'end', fill: C.green });
     s += t(20, 380, ['端末ポートは untrusted で、ポートセキュリティ（最大 2）・ストーム制御 1%・DHCP の受信 15 pps を設定', '*持ち込みのルータの Offer は破棄され、PC は正規のサーバから 10.1.10.x を受ける'], { size: 12, lh: 21 });
-    return svg(720, 422, s, '3F のアクセス SW の L2 セキュリティ');
+    return svg(720, 422, s, '3F のアクセススイッチの L2 セキュリティ');
   })();
 
   lead('l2-sec', 'L2 セキュリティは、アクセススイッチの端末ポートで、不正な端末の接続・なりすまし・大量のフレームを止める機能の総称です。ポートセキュリティ・DHCP Snooping・DAI・ストーム制御などで、メーカーの機能として実装されています。', [
     'どれも端末ポート（untrusted）で動き、アップリンク（trusted）では検査しません。', 'アップリンクの trust を設定し忘れると、正規の DHCP サーバの応答も破棄されます。', 'DAI は DHCP Snooping の表（MAC・IP・ポート）で ARP を検査します。', '止まったポートは err-disabled になります。理由を確かめ、原因を外してから戻します。']);
   NW.addLearnIntro({ 'l2-sec': [{ h: 'L2 セキュリティとは', fig: secWhat, memo: 'l2-sec:1', body: {
     need: 'アクセススイッチの空きポートや机のポートには、誰でもケーブルをつなげます。持ち込みの機器や設定の誤りで、同じ VLAN の全端末の通信が止まることがあります。',
-    what: 'スイッチが端末ポートで受けたフレームを検査し、許可した数を超える MAC、信頼しないポートからの DHCP の応答、表と合わない ARP、閾値を超えるブロードキャストを破棄します。',
+    what: 'スイッチが端末ポートで受けたフレームを検査し、許可した数を超える MAC、信頼しないポートからの DHCP の応答、表と合わない ARP、しきい値を超えるブロードキャストを破棄します。',
     result: '持ち込みの機器による障害やなりすましを、端末に一番近いスイッチで止められます。',
     check: '<code>show port-security</code>、<code>show ip dhcp snooping statistics</code>、<code>show ip arp inspection statistics</code>、<code>show storm-control</code> の破棄の数を見ます。',
   } }] });
@@ -419,7 +419,7 @@
     result: '原因を外さずに戻すと、すぐに再び err-disabled になります。',
     check: '戻した後に <code>show interfaces status</code> で connected になり、<code>show port-security interface</code> の Violation Count が増えないことを見ます。',
   } });
-  after('l2-sec', 'err-disabled の確認と戻し方', { h: '使用例: 3F のアクセス SW', fig: useSec, memo: 'l2-sec:9', body: {
+  after('l2-sec', 'err-disabled の確認と戻し方', { h: '使用例: 3F のアクセススイッチ', fig: useSec, memo: 'l2-sec:9', body: {
     need: '3F の端末ポートに、持ち込みの家庭用ルータがつながれました。このルータが DHCP で 192.168.1.x を配ると、受けた PC は社内に届かなくなります。',
     what: '3F-SW1 で DHCP Snooping と DAI を VLAN 10 で有効にし、アップリンク Gi1/1/1 だけを trust にします。端末ポートにはポートセキュリティとストーム制御を入れます。',
     result: '家庭用ルータの Offer は Gi1/0/12 で破棄され、PC は正規のサーバ 10.0.0.53 から 10.1.10.x を受けます。',
@@ -435,7 +435,7 @@
       [0, 1, 2].forEach(k => { const yy = y + 50 + k * 54; s += dev(200, yy + 14, 'switch', '') + t(250, yy + 19, 'メンバ ' + (k + 1), { size: 12, bold: true }) + t(330, yy + 19, role[k][0], { size: 12, fill: role[k][1] === 'r' ? C.red : role[k][1] === 'b' ? C.blue : C.sub, bold: role[k][1] !== 'k' }); });
       s += `<path d="M168,${y + 64} h-24 v108 h24 M168,${y + 118} h-24" fill="none" stroke="${C.sub}" stroke-width="2"/>` + lbl(80, y + 122, 'スタック', { anchor: 'middle' }) + lbl(80, y + 138, 'ケーブル', { anchor: 'middle' });
       if (i) s += ng(240, y + 70) + t(530, y + 112, ['メンバ 2・3 のポートは', '通信を続ける', '（NSF/SSO 対応の機種）'], { size: 11.5, lh: 18 });
-      else s += t(530, y + 122, ['管理 IP・設定ファイルは', '1 つ。アクティブが', '全台を制御する'], { size: 11.5, lh: 18 });
+      else s += t(530, y + 122, ['管理 IP・コンフィグは', '1 つ。アクティブが', '全台を制御する'], { size: 11.5, lh: 18 });
     });
     return svg(720, P.ys[1] + P.h + 8, s, 'スタックのアクティブの切替');
   })();
@@ -488,7 +488,7 @@
     s += dev(360, 250, 'switch', 'SW1', { sub: 'Po10（LACP active）' }) + wire(246, 182, 340, 236, { c: 'g', w: 2.4 }) + wire(474, 182, 380, 236, { c: 'g', w: 2.4 });
     s += `<ellipse cx="360" cy="214" rx="56" ry="10" fill="none" stroke="${C.sub}" stroke-width="2"/>`;
     s += term(20, 310, 680, ['#CORE1# show vpc', 'Peer status                       : peer adjacency formed ok', 'vPC keep-alive status             : peer is alive', 'id    Port   Status Consistency Reason', '!10    Po10   up     success     success'], { size: 11 });
-    return svg(720, 310 + termH(5) + 10, s, 'コアの vPC とアクセス SW');
+    return svg(720, 310 + termH(5) + 10, s, 'コアの vPC とアクセススイッチ');
   })();
 
   lead('l2-stack', 'スタックは複数台のスイッチを専用ケーブルでつなぎ 1 台として管理・転送する技術、MC-LAG（Cisco vPC、Arista MLAG など）は 2 台が制御を別に持ったまま、対向からは 1 台に見える LAG を作る技術です。どちらもメーカー独自で、対向は通常の LACP です。', [
@@ -508,7 +508,7 @@
     result: 'サーバには SW-A からの 1 つだけが届き、機器 X には SW-B から届きます。',
     check: 'NX-OS では <code>show vpc</code> で各 vPC が up、ピアリンクが up であることを見ます。',
   } }, { fig: coreFail, memo: 'l2-stack:5', body: {
-    need: 'コア 1 台の停止や再起動のたびに STP の再計算が起きると、アクセス SW 配下の通信が止まります。',
+    need: 'コア 1 台の停止や再起動のたびに STP の再計算が起きると、アクセススイッチ配下の通信が止まります。',
     what: 'SW1 からは Po10 という 1 つの LAG なので、CORE1 が止まると LACP で CORE1 向きのメンバが外れ、CORE2 向きのメンバだけで転送を続けます。',
     result: 'Po10 は up のままで、STP の再計算は起きません。帯域は 1 本分になります。',
     check: 'SW1 の <code>show etherchannel summary</code> で、Po10 が (SU) のまま、CORE1 向きのメンバが (D) になっていることを見ます。',
@@ -520,7 +520,7 @@
     check: '作業計画に、再起動の順番と、各段階で通信が続いているかの確認（<code>show vpc</code>、対向の <code>show etherchannel summary</code>）を書きます。',
   } });
   after('l2-stack', 'OS の更新', { h: '使用例: コアの vPC', fig: useStack, memo: 'l2-stack:8', body: {
-    need: 'コアに CORE1・CORE2 を置き、アクセス SW1 を両方につなぎます。STP のブロックなしで 2 本とも使い、コア 1 台の停止でも通信を続けます。',
+    need: 'コアに CORE1・CORE2 を置き、アクセススイッチ 1 を両方につなぎます。STP のブロックなしで 2 本とも使い、コア 1 台の停止でも通信を続けます。',
     what: 'vPC ドメイン 10 を作り、ピアリンクは 10G × 2 本の Po1、キープアライブは管理ネットワーク（mgmt0）にします。SW1 側は通常の LACP の Po10 です。',
     result: '<code>show vpc</code> で peer adjacency formed ok、peer is alive、Po10 が up・success になります。',
     check: '<code>show vpc consistency-parameters vpc 10</code> で、2 台の設定の不一致がないことを見ます。',

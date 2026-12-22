@@ -144,8 +144,8 @@
           { h: 'パケットの種類と共通ヘッダ', fig: ospfHdr, body: `<p>OSPF は TCP / UDP を使わず、IP の上に直接載ります（プロトコル番号 89）。宛先は 224.0.0.5（全 OSPF ルータ）と 224.0.0.6（DR と BDR）で、TTL は 1 です。</p><p>再送や順番の管理は OSPF が自分で行います。LSU には LSAck、DBD には次の DBD が確認応答になります。</p>` },
           { h: 'Hello で確かめる項目', fig: hello, body: `<p>Hello は既定で 10 秒ごとに送り、DeadInterval（既定 40 秒）の間 Hello が届かなければネイバーを Down にします。</p><p>相手の Hello の Neighbor 欄に自分の Router ID が入っていれば、双方向に通信できていることが分かり、2-Way になります。</p>`, cfg: [['Hello の不一致を確かめる', ['show ip ospf interface Gi0/1', '! Timer intervals configured, Hello 10, Dead 40', 'debug ip ospf hello', '! Mismatched hello parameters from 10.0.0.2']]] },
           { h: 'DBD の交換と状態遷移', fig: dbd, body: `<p>ブロードキャストのネットワークでは、DR / BDR 以外のルータ同士は 2-Way で止まり、DBD を交換しません（DROTHER 同士）。これは正常です。</p><p>DBD はマスタが seq を進め、スレーブが同じ seq で応答する、という 1 往復ずつの交換です。片方の LSA が多いときは、DBD が何往復も続きます。</p>`, cfg: [['MTU の不一致で ExStart から進まないとき', ['show ip ospf neighbor', '! 2.2.2.2  1  EXSTART/  -  ...', 'interface Gi0/1', ' mtu 1500                ! 両端で同じ値にそろえる（根本対処）', ' ip ospf mtu-ignore      ! 比べない設定（一時しのぎ）']]] },
-          { h: 'LSA の新旧とフラッディング', fig: lsa, body: `<p>同じ LSA が複数の経路から届いても、ヘッダの値で新旧を比べて、新しいものだけを LSDB に入れて転送します。古いものは廃棄するので、フラッディングがループしません。</p><p>ルータが LSA を消したいときは、age を MaxAge にした LSA を流します。</p>` },
-          { h: 'SPF の計算', fig: spf, body: `<p>全ルータが同じ LSDB を持ち、それぞれが自分を根にして最短経路の木を計算します。計算の結果からネクストホップを決め、ルーティングテーブルに入れます。</p><p>エリアの外の経路（Type 3・5 の LSA）は、この木の計算の後で、ABR・ASBR までのコストを足して求めます。</p>` },
+          { h: 'LSA の新旧とフラッディング', fig: lsa, body: `<p>同じ LSA が複数の経路から届いても、ヘッダの値で新旧を比べて、新しいものだけを LSDB に入れて転送します。古いものは破棄するので、フラッディングがループしません。</p><p>ルータが LSA を消したいときは、age を MaxAge にした LSA を流します。</p>` },
+          { h: 'SPF の計算', fig: spf, body: `<p>全ルータが同じ LSDB を持ち、それぞれが自分を根にして最短経路の木を計算します。計算の結果からネクストホップを決め、経路表に入れます。</p><p>エリアの外の経路（Type 3・5 の LSA）は、この木の計算の後で、ABR・ASBR までのコストを足して求めます。</p>` },
         ],
       },
     },
@@ -278,7 +278,7 @@
       lv3: {
         lead: 'BGP が同じ宛先の複数の経路から 1 つを選ぶ順番（ベストパス）です。ポリシーで変える属性が、この順番のどこで効くかを押さえます。',
         secs: [
-          { h: 'ベストパスの順番', fig: bestpath, body: `<p>ベストパスに選ばれた経路だけがルーティングテーブルに入り、ほかのピアに広告されます（maximum-paths を設定しない限り 1 本）。</p><p>MED は隣接 AS が違う経路の間では比べません。比べるには <code>bgp always-compare-med</code> が必要です。</p>`, cfg: [['経路を選んだ理由を見る', ['show ip bgp 203.0.113.0/24', '!  Paths: (2 available, best #1, table default)', '!  65010 65020, (received & used)', '!    Origin IGP, localpref 200, valid, external, best']]] },
+          { h: 'ベストパスの順番', fig: bestpath, body: `<p>ベストパスに選ばれた経路だけが経路表に入り、ほかのピアに広告されます（maximum-paths を設定しない限り 1 本）。</p><p>MED は隣接 AS が違う経路の間では比べません。比べるには <code>bgp always-compare-med</code> が必要です。</p>`, cfg: [['経路を選んだ理由を見る', ['show ip bgp 203.0.113.0/24', '!  Paths: (2 available, best #1, table default)', '!  65010 65020, (received & used)', '!    Origin IGP, localpref 200, valid, external, best']]] },
         ],
       },
     },
@@ -344,7 +344,7 @@
       [1, 'パケットが IF に入る', 'ip policy route-map が設定された IF だけが対象', 'k'],
       [2, 'route-map を上から評価', 'match に一致した最初のエントリの set を使う。どれにも一致しなければ通常のルーティング', 'b'],
       [3, 'set ip next-hop', '経路表より先に使う。ネクストホップが直結でない・ダウンなら、次の set か通常のルーティングへ', 'a'],
-      [4, 'set ip default next-hop', '経路表に（デフォルト以外の）経路が無いときだけ使う', 'a'],
+      [4, 'set ip default next-hop', '経路表に（デフォルトルート以外の）経路が無いときだけ使う', 'a'],
       [5, '通常のルーティング', 'FIB の最長一致', 'g'],
     ]) +
     note(20, 290, 680, ['PBR は入ってくる IF で判定するので、ルータ自身が送るパケット（ping・syslog）には効きません。', 'ルータ自身の通信に効かせるには ip local policy route-map を使います。', 'set ip next-hop verify-availability と track を組み合わせると、', '行き先が応答しないときに通常のルーティングへ戻せます。']),

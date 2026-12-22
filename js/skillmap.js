@@ -13,7 +13,7 @@
     { id: 'l2', name: 'L2 スイッチング', skills: [
       { id: 'l2-vlan', name: 'VLAN / アクセスポート', desc: 'VLAN 設計、所属確認、未使用ポートの扱い' },
       { id: 'l2-trunk', name: 'トランク (802.1Q)', desc: '許可 VLAN、ネイティブ VLAN、安全な変更方法' },
-      { id: 'l2-arp', name: 'MAC 学習 / ARP', desc: 'MAC テーブル、ARP 解決、GW 到達性' },
+      { id: 'l2-arp', name: 'MAC 学習 / ARP', desc: 'MAC アドレステーブル、ARP 解決、GW 到達性' },
       { id: 'l2-stp', name: 'STP / RSTP', desc: 'ルート設計、ポート役割、PortFast/BPDU Guard/Root Guard' },
       { id: 'l2-lag', name: 'リンクアグリゲーション (LACP)', desc: 'メンバ整合、ハッシュ、監視' },
       { id: 'l2-sec', name: 'L2 セキュリティ', desc: 'Port Security、DHCP Snooping、DAI、ストーム制御' },
@@ -37,7 +37,7 @@
       { id: 'rt-static', name: 'スタティック / フローティング', desc: '戻り経路、AD を使ったバックアップ' },
       { id: 'rt-ospf-adj', name: 'OSPF 隣接・LSA', desc: 'ネイバー状態遷移、MTU、passive、ネットワークタイプ' },
       { id: 'rt-ospf-design', name: 'OSPF エリア・集約・コスト設計', desc: 'マルチエリア、ABR 集約、参照帯域' },
-      { id: 'rt-bgp-peer', name: 'BGP ピアリング', desc: 'iBGP/eBGP、update-source、next-hop' },
+      { id: 'rt-bgp-peer', name: 'BGP ピアリング', desc: 'iBGP/eBGP、update-source、ネクストホップ' },
       { id: 'wan-isp', name: 'インターネット回線と ISP 接続', desc: 'フレッツの PPPoE・IPoE（DS-Lite・MAP-E）、固定 IP サービス' },
       { id: 'wan-closed', name: '閉域網 WAN', desc: 'IP-VPN・広域イーサネット、キャリアとの経路の受け渡し' },
       { id: 'rt-tunnel', name: 'GRE・VTI トンネル', desc: 'GRE・IPsec VTI で拠点間 VPN 越しに OSPF を通す' },

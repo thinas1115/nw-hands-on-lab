@@ -30,4 +30,4 @@ links:
   - {type: lan-cable, endpoints: ["ACC-SW:Gi0/9", "PC (DHCP):eth0"], speed: 1G, media: UTP Cat6}
 views:
   - {id: physical, title: 物理構成, layers: [lan-cable]}
-  - {id: logical, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all, note: "デフォルトGW は各セグメントの CORE の SVI (例: VLAN10 → 192.168.10.1)"}
+  - {id: logical, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all, note: "デフォルトゲートウェイは各セグメントの CORE の SVI (例: VLAN10 → 192.168.10.1)"}

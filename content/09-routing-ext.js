@@ -8,8 +8,8 @@
     title: '拠点から新しいファイルサーバにだけ届かない（tracert で切り分け）',
     skills: ['tracert / traceroute', 'スタティックルート', '切り分け'],
     scenario: `
-      <p>データセンターに新しいファイルサーバ FS-NEW（<code>10.200.5.10</code>）を立てました。本社からは使えますが、<b>大阪拠点からだけ</b>つながらないと連絡がありました。既存のサーバ（<code>10.200.1.0/24</code>）は大阪からも使えています。</p>
-      <p>大阪拠点の PC-OSK と拠点ルータ BR-RT01 にログインできます。拠点ルータの経路はスタティックで管理しており、DC 宛ての次ホップは WAN 側の <code>10.0.0.2</code>（DC ルータ）です。</p>`,
+      <p>データセンタに新しいファイルサーバ FS-NEW（<code>10.200.5.10</code>）を立てました。本社からは使えますが、<b>大阪拠点からだけ</b>つながらないと連絡がありました。既存のサーバ（<code>10.200.1.0/24</code>）は大阪からも使えています。</p>
+      <p>大阪拠点の PC-OSK と拠点ルータ BR-RT01 にログインできます。拠点ルータの経路はスタティックで管理しており、DC 宛てのネクストホップは WAN 側の <code>10.0.0.2</code>（DC ルータ）です。</p>`,
     topology: `
    [PC-OSK 10.50.1.21] ── [BR-RT01] Gi0/0 10.0.0.1/30 ── WAN ── 10.0.0.2 [DC-RT01] ── 10.200.1.0/24 (既存サーバ)
                          Gi0/1 10.50.1.1/24                               └── 10.200.5.0/24 (新設 FS-NEW)`,
@@ -158,7 +158,7 @@ Link ID         ADV Router      Age         Seq#       Checksum Tag
     title: '監査指摘: 管理用ネットワークの経路が全拠点に広告されている',
     skills: ['再配布', 'route-map', 'prefix-list', 'OSPF 外部経路'],
     scenario: `
-      <p>セキュリティ監査で「拠点ルータのルーティングテーブルに <b>192.168.100.0/24（機器管理用の OOB ネットワーク）</b>が載っており、拠点から到達できる」と指摘されました。</p>
+      <p>セキュリティ監査で「拠点ルータの経路表に <b>192.168.100.0/24（機器管理用の OOB ネットワーク）</b>が載っており、拠点から到達できる」と指摘されました。</p>
       <p>本社の HQ-RT01 は、取引先ネットワーク <code>172.20.0.0/16</code> へのスタティックルートを OSPF へ再配布して全拠点に広告しています。その設定が <code>redistribute static subnets</code> のまま、他のスタティックルートも一緒に広告していることが分かりました。<b>172.20.0.0/16 だけ</b>を再配布するよう直してください。</p>`,
     topology: `
    [BR-RT01..20] ── OSPF area 0 ── [HQ-RT01] ── 172.20.0.0/16 (取引先, static)
@@ -215,7 +215,7 @@ O E2     192.168.100.0/24 [110/20] via 10.254.0.1, 3d02h, GigabitEthernet0/0`,
         options: ['再配布は必ず route-map（または distribute-list）で対象を明示し、「何を広告するか」を設計書に書く', '経路数が少ないうちは route-map なしでよい', '双方向に再配布するときは、タグなどでループを防ぐ必要はない', 'Null0 の集約経路は IGP に広告して問題ない'],
         answer: 0, explain: '「今あるもの全部」を再配布すると、後から追加したスタティック（今回の OOB など）が意図せず広告されます。双方向再配布ではタグで出自を付けて戻さないようにします。' },
     ],
-    debrief: `<h3>再配布で事故を防ぐ</h3><ul><li>対象を route-map で明示（許可リスト方式）。</li><li>双方向再配布は、タグ付けと「そのタグを持つ経路は戻さない」でループを防ぐ。</li><li>変更後は、受け側（拠点）のルーティングテーブルで結果を確認する。</li></ul>`,
+    debrief: `<h3>再配布で事故を防ぐ</h3><ul><li>対象を route-map で明示（許可リスト方式）。</li><li>双方向再配布は、タグ付けと「そのタグを持つ経路は戻さない」でループを防ぐ。</li><li>変更後は、受け側（拠点）の経路表で結果を確認する。</li></ul>`,
   };
 
   // ---------------------------------------------------------------- PBR の適用場所
@@ -224,10 +224,10 @@ O E2     192.168.100.0/24 [110/20] via 10.254.0.1, 3d02h, GigabitEthernet0/0`,
     title: 'ゲスト Wi-Fi の通信を安い回線に流す PBR が効いていない',
     skills: ['PBR', 'route-map', 'set ip next-hop', 'track'],
     scenario: `
-      <p>本社のインターネット接続は 2 回線です。業務通信は ISP1（既定経路）、ゲスト Wi-Fi（VLAN 30, <code>10.30.0.0/24</code>）は安価な ISP2（次ホップ <code>198.51.100.1</code>）に流す設計で、EDGE-RT01 に PBR を設定しました。</p>
+      <p>本社のインターネット接続は 2 回線です。業務通信は ISP1（デフォルトルート）、ゲスト Wi-Fi（VLAN 30, <code>10.30.0.0/24</code>）は安価な ISP2（ネクストホップ <code>198.51.100.1</code>）に流す設計で、EDGE-RT01 に PBR を設定しました。</p>
       <p>ところが ISP1 の使用率が下がらず、ゲストの通信も ISP1 から出ていることが分かりました。EDGE-RT01 にログインして修正してください。</p>`,
     topology: `
-   VLAN30 ゲスト 10.30.0.0/24 ── Gi0/1.30 [EDGE-RT01] Gi0/0 ── ISP1 (既定経路 203.0.113.1)
+   VLAN30 ゲスト 10.30.0.0/24 ── Gi0/1.30 [EDGE-RT01] Gi0/0 ── ISP1 (デフォルトルート 203.0.113.1)
    VLAN10 業務   10.10.0.0/24 ── Gi0/1.10              Gi0/2 ── ISP2 (198.51.100.1)`,
     cli: {
       devices: {
@@ -281,15 +281,15 @@ interface GigabitEthernet0/2
         where: [/policy|PBR|route-map|ポリシー/i, /0\/0|0\/1\.30/],
         answerText: 'PBR が ISP1 側の Gi0/0 に適用されている。PBR は「受信」したパケットに効くため、ゲスト VLAN を受ける Gi0/1.30 に適用する必要がある',
         hint: '<code>show ip policy</code>',
-        explain: '<code>ip policy route-map</code> はそのインターフェースで<b>受信</b>したパケットにだけ適用されます。Gi0/0 で受けるのはインターネットからの戻りなので、一致せず matches は 0 のままです。' },
-      { kind: 'fix', title: '修正', q: 'PBR を正しいインターフェースに付け替え（誤った適用は外す）、route-map の matches が増えることを確認してください。設定は保存します。',
+        explain: '<code>ip policy route-map</code> はその IF で<b>受信</b>したパケットにだけ適用されます。Gi0/0 で受けるのはインターネットからの戻りなので、一致せず matches は 0 のままです。' },
+      { kind: 'fix', title: '修正', q: 'PBR を正しい IF に付け替え（誤った適用は外す）、route-map の matches が増えることを確認してください。設定は保存します。',
         fixes: ['pbr', 'rm0'], verify: { device: 'EDGE-RT01', cmd: /^show (route-map guest-pbr|ip policy)$/, label: '<code>show route-map GUEST-PBR</code>' }, save: 'EDGE-RT01',
         explain: '<pre>interface Gi0/0\n no ip policy route-map GUEST-PBR\ninterface Gi0/1.30\n ip policy route-map GUEST-PBR</pre>ACL の 10 行目（社内宛ては deny）により、ゲストから社内の DNS などへの通信は PBR の対象外（通常のルーティング）になります。' },
       { kind: 'choice', title: '障害時の動作', q: 'この route-map は <code>set ip next-hop verify-availability 198.51.100.1 1 track 2</code> です。ISP2 の先で障害が起き track 2 が Down になると、ゲストの通信はどうなりますか？',
-        options: ['ゲストの通信は破棄される', 'PBR の次ホップが無効になり、通常のルーティング（ISP1 の既定経路）で転送される', 'ISP2 にパケットを送り続ける', 'ルータが再起動する'],
-        answer: 1, explain: 'track 付きの next-hop は、track が Down のとき使われず、通常のルーティングに戻ります。track を付けない単純な <code>set ip next-hop</code> だと、ISP2 の先が落ちても IF がアップしている限り送り続け、ゲストが通信できなくなります。' },
+        options: ['ゲストの通信は破棄される', 'PBR のネクストホップが無効になり、通常のルーティング（ISP1 のデフォルトルート）で転送される', 'ISP2 にパケットを送り続ける', 'ルータが再起動する'],
+        answer: 1, explain: 'track 付きのネクストホップは、track が Down のとき使われず、通常のルーティングに戻ります。track を付けない単純な <code>set ip next-hop</code> だと、ISP2 の先が落ちても IF がアップしている限り送り続け、ゲストが通信できなくなります。' },
     ],
-    debrief: `<h3>PBR のポイント</h3><ul><li>適用は<b>入力インターフェース</b>。ルータ自身が送信するパケットは <code>ip local policy</code>。</li><li>次ホップの死活は IP SLA + track で確認し、Down 時は通常のルーティングへ戻す。</li><li>PBR は設定が見えにくく障害時の切り分けを難しくするので、構成図・設計書に明記する。</li></ul>`,
+    debrief: `<h3>PBR のポイント</h3><ul><li>適用は<b>入力 IF</b>。ルータ自身が送信するパケットは <code>ip local policy</code>。</li><li>ネクストホップの死活は IP SLA + track で確認し、Down 時は通常のルーティングへ戻す。</li><li>PBR は設定が見えにくく障害時の切り分けを難しくするので、構成図・設計書に明記する。</li></ul>`,
   };
 
   // ---------------------------------------------------------------- VRF 付与で IP が消えた
@@ -320,8 +320,8 @@ Gateway of last resort is not set
 ${a.has('ip') ? `      10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks
 C        10.1.1.0/24 is directly connected, GigabitEthernet0/3
 L        10.1.1.1/32 is directly connected, GigabitEthernet0/3` : ''}`,
-            'ping 10.1.1.10': '.....\nSuccess rate is 0 percent (0/5)\n（グローバルのルーティングテーブルには 10.1.1.0/24 がありません）',
-            'ping vrf TENANT-B 10.1.1.10': a => a.has('ip') ? '!!!!!\nSuccess rate is 100 percent (5/5), round-trip min/avg/max = 1/1/1 ms' : '% VRF TENANT-B のルーティングテーブルに 10.1.1.0/24 がありません\n.....\nSuccess rate is 0 percent (0/5)',
+            'ping 10.1.1.10': '.....\nSuccess rate is 0 percent (0/5)\n（グローバルの経路表には 10.1.1.0/24 がありません）',
+            'ping vrf TENANT-B 10.1.1.10': a => a.has('ip') ? '!!!!!\nSuccess rate is 100 percent (5/5), round-trip min/avg/max = 1/1/1 ms' : '% VRF TENANT-B の経路表に 10.1.1.0/24 がありません\n.....\nSuccess rate is 0 percent (0/5)',
             'ping vrf TENANT-A 10.1.1.10': '!!!!!\nSuccess rate is 100 percent (5/5), round-trip min/avg/max = 1/1/1 ms\n（テナント A 側の 10.1.1.10 が応答しています）',
             'show archive log config all': ` idx   sess           user@line      Logged command
    41     12    ope01@vty0     |interface GigabitEthernet0/3
@@ -341,7 +341,7 @@ L        10.1.1.1/32 is directly connected, GigabitEthernet0/3` : ''}`,
         where: [/0\/3|TENANT-B|vrf/i, /ip|アドレス/i],
         answerText: 'IP アドレスを設定した後に vrf forwarding を入れたため、IOS が IP アドレスを削除した',
         hint: '<code>show ip vrf interfaces</code> と <code>show archive log config all</code>',
-        explain: 'IOS ではインターフェースを VRF に入れると、既存の IP アドレスが削除されます（警告メッセージが出る）。VRF を分けているので、テナント A と同じアドレスでも問題ありません。' },
+        explain: 'IOS では IF を VRF に入れると、既存の IP アドレスが削除されます（警告メッセージが出る）。VRF を分けているので、テナント A と同じアドレスでも問題ありません。' },
       { kind: 'fix', title: '復旧と確認', q: 'Gi0/3 に IP アドレスを設定し直し、<b>VRF を指定した ping</b> でテナント B の端末（10.1.1.10）に届くことを確認してください。設定は保存します。',
         fixes: ['ip'], verify: { device: 'SHARED-RT01', cmd: /^ping vrf tenant-b 10\.1\.1\.10$/, label: '<code>ping vrf TENANT-B 10.1.1.10</code>' }, save: 'SHARED-RT01',
         explain: '<pre>interface Gi0/3\n ip address 10.1.1.1 255.255.255.0</pre>手順書では「vrf forwarding → ip address」の順に書き、作業後の確認に <code>show ip vrf interfaces</code> と <code>ping vrf</code> を入れておきます。' },

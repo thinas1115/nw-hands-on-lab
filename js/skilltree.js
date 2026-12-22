@@ -178,7 +178,7 @@ NW.skilltree = {
   "ts-host": "端末側の確認",
   "ip-binary": "2 進数",
   "ip-addr": "アドレスの種類",
-  "rt-svi": "SVI・L3 SW",
+  "rt-svi": "SVI・L3 スイッチ",
   "base-l4": "TCP/UDP・ポート",
   "base-icmp": "ICMP・traceroute",
   "design-param": "パラメータシート",
@@ -1101,7 +1101,7 @@ NW.skilltree = {
       },
       {
        "skill": "rt-redist",
-       "stage": "デフォルトを流す・フィルタ",
+       "stage": "デフォルトルートを流す・フィルタ",
        "lab": "ospf-default-from-bgp"
       },
       {

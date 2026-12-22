@@ -143,7 +143,7 @@
 
   // 静的 NAPT と、変換表にない外からの通信
   const natIn = (() => {
-    const P = panels(2, { dir: 'v', arrow: false, h: 160, heads: ['① 外から 203.0.113.2:443: 静的 NAPT の行で 192.168.1.10:443 に変換', '② 外から 203.0.113.2:22: 変換表に行がないので変換しない'], tones: ['g', 'r'] });
+    const P = panels(2, { dir: 'v', arrow: false, h: 160, heads: ['① 外から 203.0.113.2:443: 静的 PAT の行で 192.168.1.10:443 に変換', '② 外から 203.0.113.2:22: 変換表に行がないので変換しない'], tones: ['g', 'r'] });
     let s = P.s;
     P.ys.forEach((y, i) => {
       s += dev(90, y + 80, 'cloud', 'インターネット') + rtr(370, y + 80, 'R1', '203.0.113.2') + dev(630, y + 80, 'server', 'Web', { sub: '192.168.1.10' });
@@ -205,13 +205,13 @@
     s += wire(94, 54, 320, 104) + wire(90, 166, 320, 116) + wire(380, 110, 582, 110);
     s += lbl(330, 178, 'Gi0/0 inside（PC・Web 側）', { anchor: 'middle' }) + lbl(388, 98, 'Gi0/1 outside 203.0.113.2');
     s += term(20, 230, 680, ['R1# show ip nat translations', 'Pro  Inside global      Inside local        Outside local       Outside global', 'tcp  203.0.113.2:443    192.168.1.10:443    ---                 ---', '!tcp  203.0.113.2:443    192.168.1.10:443    198.51.100.7:50122  198.51.100.7:50122', '!tcp  203.0.113.2:51000  192.168.1.20:51000  198.51.100.5:443    198.51.100.5:443'], { size: 11 });
-    s += t(20, 230 + termH(5) + 20, ['1 行目は静的 NAPT の設定そのもの（常にある）。2 行目は外から Web への接続、3 行目は PC からの接続で、', '通信ごとに作られ、タイムアウト（TCP は 24 時間、FIN・RST の後は短い）で消える'], { size: 11.5, lh: 18 });
-    return svg(720, 230 + termH(5) + 50, s, '端末の動的 NAPT と、Web サーバの公開');
+    s += t(20, 230 + termH(5) + 20, ['1 行目は静的 PAT の設定そのもの（常にある）。2 行目は外から Web への接続、3 行目は PC からの接続で、', '通信ごとに作られ、タイムアウト（TCP は 24 時間、FIN・RST の後は短い）で消える'], { size: 11.5, lh: 18 });
+    return svg(720, 230 + termH(5) + 50, s, '端末の動的 PAT と、Web サーバの公開');
   })();
 
   { const S = L('sec-nat');
     S.lead = 'NAT は、ルータ・FW がパケットの IP アドレス（NAPT ではポート番号も）を書き換え、変換の対応を変換表に持って、戻りのパケットを元に戻す仕組みです（RFC 3022）。'
-      + '<ul class="lead-pts"><li>プライベートアドレスの端末が、グローバルアドレスでインターネットと通信できます。</li><li>動的 NAPT（Cisco の overload、PAT）では多数の端末が 1 つのアドレスを共有し、ポートで区別します。1 アドレスで同時に約 64,000 です。</li><li>外から始まる通信が届くのは、静的 NAT・静的 NAPT を設定した宛先だけです。</li><li>ACL・ルーティングとの処理順で、どのアドレス（変換前か後か）で書くかが決まります。</li></ul>'; }
+      + '<ul class="lead-pts"><li>プライベートアドレスの端末が、グローバルアドレスでインターネットと通信できます。</li><li>動的 PAT（NAPT とも呼ぶ。Cisco の overload、PAT）では多数の端末が 1 つのアドレスを共有し、ポートで区別します。1 アドレスで同時に約 64,000 です。</li><li>外から始まる通信が届くのは、静的 NAT・静的 PAT を設定した宛先だけです。</li><li>ACL・ルーティングとの処理順で、どのアドレス（変換前か後か）で書くかが決まります。</li></ul>'; }
   NW.addLearnIntro({ 'sec-nat': [{ h: 'NAT とは', fig: natWhat, memo: 'sec-nat:1', body: {
     need: 'RFC 1918 のプライベートアドレスはインターネットに経路が広告されないので、そのまま送ると戻りのパケットが届きません。',
     what: 'R1 は inside から outside へ出るパケットの送信元を自分のアドレス（203.0.113.2）に書き換え、その対応を変換表に記録します。戻りのパケットは変換表を引いて宛先を元のアドレスに戻します。',
@@ -220,8 +220,8 @@
   } }] });
   tag('sec-nat', 'PAT（送信元 NAT）', 'sec-nat:2');
   append('sec-nat', '静的 NAT（ポートフォワード）', [{ fig: natIn, memo: 'sec-nat:3', body: {
-    need: '動的 NAPT の行は内側から始まった通信でしか作られないので、外から内部のサーバへは届きません。',
-    what: '静的 NAT・静的 NAPT は、設定した時点で変換表に常に行があり、外から始まる通信も変換します。',
+    need: '動的 PAT の行は内側から始まった通信でしか作られないので、外から内部のサーバへは届きません。',
+    what: '静的 NAT・静的 PAT は、設定した時点で変換表に常に行があり、外から始まる通信も変換します。',
     result: '203.0.113.2:443 宛ては 192.168.1.10:443 に変換されて Web に届きます。行のないポート（22 など）宛ては変換されず、R1 自身宛てとして扱われるので、内部には届きません。',
     check: '<code>show ip nat translations</code> で、Outside global が --- の静的な行があるかを見ます。外部から接続し、相手のアドレスの行が増えるかを見ます。',
   } }]);
@@ -238,14 +238,14 @@
     check: '<code>show crypto ipsec sa</code> の #pkts encaps が増えるか、<code>show ip nat translations</code> に拠点宛ての行がないかを見ます。',
   } }]);
   after('sec-nat', 'VPN 宛ては NAT から外す', { h: 'ポートの数', fig: natPort, memo: 'sec-nat:6', body: {
-    need: '動的 NAPT で端末を増やし続けると、ある時点から一部の端末だけ新しい接続に失敗するようになります。',
-    what: '動的 NAPT は通信ごとに外部アドレスのポートを 1 つ使います。1 つのアドレスで使えるのは 1024〜65535 の約 64,000 です。',
+    need: '動的 PAT で端末を増やし続けると、ある時点から一部の端末だけ新しい接続に失敗するようになります。',
+    what: '動的 PAT は通信ごとに外部アドレスのポートを 1 つ使います。1 つのアドレスで使えるのは 1024〜65535 の約 64,000 です。',
     result: '同時セッションの合計がポートの数を超えると、空きが出るまで新しい接続を変換できません。端末数 × 1 台あたりの同時セッション数で見積もり、足りなければ外部アドレスを増やします（プール）。',
     check: '<code>show ip nat statistics</code> の Total active translations を見ます。外部アドレスごとの行の数は <code>show ip nat translations | count 203.0.113.2</code> で数えます。',
   } });
-  after('sec-nat', 'ポートの数', { h: '使用例: 端末の NAPT とサーバの公開', fig: useNat, memo: 'sec-nat:7', body: {
+  after('sec-nat', 'ポートの数', { h: '使用例: 端末の PAT とサーバの公開', fig: useNat, memo: 'sec-nat:7', body: {
     need: 'R1 の Gi0/0（inside）に 192.168.1.0/24、Gi0/1（outside）が 203.0.113.2 でプロバイダへつながります。端末はインターネットへ出て、Web サーバ 192.168.1.10:443 は外から接続できるようにします。',
-    what: '端末は Gi0/1 のアドレスで動的 NAPT（overload）し、Web サーバは Gi0/1 のアドレスのポート 443 で静的 NAPT します。',
+    what: '端末は Gi0/1 のアドレスで動的 PAT（overload）し、Web サーバは Gi0/1 のアドレスのポート 443 で静的 PAT します。',
     result: 'PC の通信は 203.0.113.2:51000 などに変換され、外から 203.0.113.2:443 への接続は 192.168.1.10:443 に届きます。',
     check: '<code>show ip nat translations</code> で、静的な行（Outside が ---）と、通信ごとの行の Inside local / Inside global を見ます。',
   }, cfg: [['R1', ['interface GigabitEthernet0/0', ' ip nat inside', 'interface GigabitEthernet0/1', ' ip nat outside', 'access-list 1 permit 192.168.1.0 0.0.0.255', 'ip nat inside source list 1 interface GigabitEthernet0/1 overload', 'ip nat inside source static tcp 192.168.1.10 443 interface GigabitEthernet0/1 443']]] });
@@ -509,7 +509,7 @@
     [0, 0, 'プリンタを Gi1/0/5 につなぐと、SW1 が EAP-Request/Identity を送る（30 秒ごとに再送）'],
     [1, 1, 'プリンタは 802.1X に対応しないので応答しない。既定では再送を待つ間（約 90 秒）通信できない'],
     [2, 2, 'プリンタが送った最初のフレームの送信元 MAC アドレス（0050.56aa.0202）を使う'],
-    [3, 3, 'MAC アドレスをユーザー名とパスワードにして RADIUS に送る（User-Name = 005056aa0202）'],
+    [3, 3, 'MAC アドレスをユーザ名とパスワードにして RADIUS に送る（User-Name = 005056aa0202）'],
     [4, 4, 'RADIUS に登録した MAC アドレスなら許可。ポートは authorized になり、返された VLAN に入る'],
   ], { bw: 150, gap: 62, nw: 500 }), '802.1X に応答しない端末を MAC アドレスで認証する（MAB）');
 
@@ -546,13 +546,13 @@
   append('sec-nac', '動的 VLAN', [{ fig: dynVlan, memo: 'sec-nac:4', body: {
     need: '席替えのたびに、ポートごとの VLAN を手で変更するのは手間がかかり、誤りも起きます。',
     what: 'RADIUS サーバは Access-Accept に Tunnel-Type = VLAN、Tunnel-Medium-Type = 802、Tunnel-Private-Group-Id = VLAN 番号の 3 つの属性を入れます（RFC 3580）。',
-    result: 'スイッチはその VLAN にポートを入れるので、どのポートにつないでも、ユーザーの所属で決めた VLAN になります。VLAN がスイッチになければ認証は失敗扱いになります。',
+    result: 'スイッチはその VLAN にポートを入れるので、どのポートにつないでも、ユーザの所属で決めた VLAN になります。VLAN がスイッチになければ認証は失敗扱いになります。',
     check: '<code>show access-session interface Gi1/0/1 details</code> の Server Policies の Vlan Group と、<code>show vlan brief</code> でポートの VLAN を見ます。',
   } }]);
   tag('sec-nac', 'RADIUS の共有鍵', 'sec-nac:5');
   after('sec-nac', 'RADIUS の共有鍵', { h: 'MAB（802.1X に応答しない端末）', fig: mab, memo: 'sec-nac:6', body: {
     need: 'プリンタ・IP 電話・監視カメラなどは 802.1X のサプリカントを持たないので、802.1X だけのポートでは通信できません。',
-    what: 'スイッチは EAP の要求に応答がない端末について、送信元 MAC アドレスをユーザー名にして RADIUS で認証します（MAB）。',
+    what: 'スイッチは EAP の要求に応答がない端末について、送信元 MAC アドレスをユーザ名にして RADIUS で認証します（MAB）。',
     result: 'RADIUS に登録した MAC アドレスの機器は、802.1X なしで通信できます。MAC アドレスは偽装できるので、MAB の端末には狭い VLAN・ACL を返します。',
     check: '<code>show access-session interface Gi1/0/5 details</code> の Method status list で mab が Authc Success かを見ます。',
   } });
@@ -568,7 +568,7 @@
   const hardWhat = (() => {
     let s = '';
     s += rtr(360, 170, 'R1');
-    const items = [[90, 60, 'pc', '管理 PC', ['SSH（TCP 22）だけ受ける', '送信元を管理セグメントに限る']], [90, 270, 'server', '監視サーバ', ['SNMPv3（認証・暗号化）', 'v2c のコミュニティは消す']], [630, 60, 'pc', 'ブラウザ', ['HTTP サーバは止める', '（no ip http server）']], [630, 270, 'pc', 'コンソール端末', ['ローカルユーザーで認証', '無操作で切断（exec-timeout）']]];
+    const items = [[90, 60, 'pc', '管理 PC', ['SSH（TCP 22）だけ受ける', '送信元を管理セグメントに限る']], [90, 270, 'server', '監視サーバ', ['SNMPv3（認証・暗号化）', 'v2c のコミュニティは消す']], [630, 60, 'pc', 'ブラウザ', ['HTTP サーバは止める', '（no ip http server）']], [630, 270, 'pc', 'コンソール端末', ['ローカルユーザで認証', '無操作で切断（exec-timeout）']]];
     items.forEach(([x, y, k, n, lines]) => { s += dev(x, y, k, n) + t(x, y + (k === 'server' ? 58 : 54), lines, { size: 11, lh: 16, anchor: 'middle', fill: C.sub }); });
     s += wire(114, 70, 330, 160, { label: 'SSH', along: true, size: 11 }) + wire(110, 262, 330, 180, { label: 'SNMP', along: true, size: 11 }) + wire(606, 70, 390, 160, { label: 'HTTP', along: true, size: 11 }) + wire(390, 180, 606, 262) + t(500, 206, 'コンソールケーブル', { size: 11, fill: C.sub });
     return svg(720, 350, s, '機器への管理アクセスの経路と、それぞれで絞ること');
@@ -579,7 +579,7 @@
     const P = panels(2, { dir: 'v', arrow: false, h: 110, heads: ['① Telnet（TCP 23）: ログインの文字がそのまま流れる', '② SSH（TCP 22）: 鍵交換の後はすべて暗号化される'], tones: ['r', 'g'] });
     let s = P.s;
     s += pkt(40, P.ys[0] + 46, [['IP', 60, 'w'], ['TCP 23', 70, 'w'], ['Username: admin  Password: Passw0rd', 380, 'r']], { size: 11.5 });
-    s += t(40, P.ys[0] + 96, '途中でキャプチャすると、ユーザー名・パスワード・設定の表示がそのまま読める', { size: 11.5, fill: C.red });
+    s += t(40, P.ys[0] + 96, '途中でキャプチャすると、ユーザ名・パスワード・設定の表示がそのまま読める', { size: 11.5, fill: C.red });
     s += pkt(40, P.ys[1] + 46, [['IP', 60, 'w'], ['TCP 22', 70, 'w'], ['暗号化されたデータ（読めない）', 380, 'w']], { size: 11.5 });
     s += t(40, P.ys[1] + 96, 'パスワードもコマンドの結果も、外から読めない', { size: 11.5, fill: C.green });
     return svg(720, P.ys[1] + P.h + 8, s, '同じログインを Telnet と SSH で送ったとき');
@@ -594,7 +594,7 @@
       ['管理 PC', 'R1', '鍵交換（ECDH の公開値）', 'b'],
       ['R1', '管理 PC', '鍵交換の応答 + ホスト鍵 + 署名', 'b'],
       ['管理 PC', '管理 PC', 'ホスト鍵のフィンガープリントを確かめる（初回）', 'a'],
-      ['管理 PC', 'R1', 'ユーザー認証（admin / パスワード、暗号化済み）', 'g'],
+      ['管理 PC', 'R1', 'ユーザ認証（admin / パスワード、暗号化済み）', 'g'],
       ['R1', '管理 PC', '認証成功', 'g'],
       ['管理 PC', 'R1', 'チャネルを開き、シェルを起動', 'g'],
     ], { gap: 34 });
@@ -620,7 +620,7 @@
   const tacRad = (() => {
     const P = panels(2, { dir: 'v', arrow: false, h: 104, heads: ['① TACACS+（TCP 49）: 本体をすべて暗号化', '② RADIUS（UDP 1812）: User-Password だけを隠ぺい'] });
     let s = P.s;
-    s += pkt(40, P.ys[0] + 46, [['IP', 50, 'w'], ['TCP 49', 70, 'w'], ['TACACS+ ヘッダ', 120, 'w'], ['本体（ユーザー名・パスワード・コマンド）: 暗号化', 400, 'b']], { size: 11 });
+    s += pkt(40, P.ys[0] + 46, [['IP', 50, 'w'], ['TCP 49', 70, 'w'], ['TACACS+ ヘッダ', 120, 'w'], ['本体（ユーザ名・パスワード・コマンド）: 暗号化', 400, 'b']], { size: 11 });
     s += pkt(40, P.ys[1] + 46, [['IP', 50, 'w'], ['UDP 1812', 70, 'w'], ['RADIUS ヘッダ', 110, 'w'], ['User-Name（平文）', 130, 'w'], ['User-Password（隠ぺい）', 160, 'b'], ['ほかの属性（平文）', 120, 'w']], { size: 11 });
     return svg(720, P.ys[1] + P.h + 8, s, '認証サーバとの通信で保護される範囲');
   })();
@@ -628,10 +628,10 @@
   // SNMPv3 のセキュリティレベル
   const snmpLv = (() => {
     let s = '';
-    [['noAuthNoPriv', '認証なし', '平文', 'ユーザー名だけで受け付ける。内容も読める（v2c と同じ）', 'r'], ['authNoPriv', 'HMAC-SHA', '平文', '改ざんとなりすましは防ぐが、取得した値は読める', 'a'], ['authPriv', 'HMAC-SHA', 'AES で暗号化', '改ざん・なりすましを防ぎ、内容も読めない', 'g']].forEach(([lv, a, p, d, c], i) => {
+    [['noAuthNoPriv', '認証なし', '平文', 'ユーザ名だけで受け付ける。内容も読める（v2c と同じ）', 'r'], ['authNoPriv', 'HMAC-SHA', '平文', '改ざんとなりすましは防ぐが、取得した値は読める', 'a'], ['authPriv', 'HMAC-SHA', 'AES で暗号化', '改ざん・なりすましを防ぎ、内容も読めない', 'g']].forEach(([lv, a, p, d, c], i) => {
       const y = 20 + i * 80;
       s += t(40, y + 20, lv, { size: 12.5, bold: true, mono: true });
-      s += pkt(180, y, [['SNMPv3 ヘッダ（ユーザー名）', 170, 'w'], ['認証: ' + a, 130, i ? 'b' : 'w'], ['PDU（OID と値）: ' + p, 220, i === 2 ? 'b' : 'w']], { size: 11 });
+      s += pkt(180, y, [['SNMPv3 ヘッダ（ユーザ名）', 170, 'w'], ['認証: ' + a, 130, i ? 'b' : 'w'], ['PDU（OID と値）: ' + p, 220, i === 2 ? 'b' : 'w']], { size: 11 });
       s += t(180, y + 50, d, { size: 11.5, fill: { r: C.red, a: C.amber, g: C.green }[c] });
     });
     return svg(720, 250, s, 'SNMPv3 のセキュリティレベル');
@@ -648,7 +648,7 @@
 
   { const S = L('sec-harden');
     S.lead = 'ハードニングは、ルータ・スイッチ自体への不正なアクセスや設定変更を防ぐため、管理アクセスの経路・プロトコル・認証を絞り、使わない機能を止める作業です。'
-      + '<ul class="lead-pts"><li>管理アクセスは SSH（v2）だけにし、VTY の access-class で送信元を管理セグメントに絞ります。</li><li>AAA で管理者を TACACS+ などで個人ごとに認証し、実行したコマンドを記録します。サーバに届かないときのためにローカルユーザーを残します。</li><li>SNMP は v3 の authPriv にし、v2c のコミュニティを消します。</li><li>HTTP サーバなど使わないサービスは止めます。</li></ul>'; }
+      + '<ul class="lead-pts"><li>管理アクセスは SSH（v2）だけにし、VTY の access-class で送信元を管理セグメントに絞ります。</li><li>AAA で管理者を TACACS+ などで個人ごとに認証し、実行したコマンドを記録します。サーバに届かないときのためにローカルユーザを残します。</li><li>SNMP は v3 の authPriv にし、v2c のコミュニティを消します。</li><li>HTTP サーバなど使わないサービスは止めます。</li></ul>'; }
   NW.addLearnIntro({ 'sec-harden': [{ h: 'ハードニングとは', fig: hardWhat, memo: 'sec-harden:1', body: {
     need: '機器には SSH・Telnet・SNMP・HTTP・コンソールと複数の入口があり、1 つでも開いていると、そこから設定を読まれたり変えられたりします。',
     what: '入口ごとに、使うプロトコル（暗号化するもの）、受け付ける送信元、認証の方法を決め、使わない入口は止めます。',
@@ -658,30 +658,30 @@
   tag('sec-harden', '管理アクセス', 'sec-harden:4');
   append('sec-harden', '管理アクセス', [{ fig: telSsh, memo: 'sec-harden:2', body: {
     need: 'Telnet で機器に入ると、同じセグメントでキャプチャできる人に、パスワードと設定が読まれます。',
-    what: 'Telnet はキー入力も表示もそのまま TCP 23 で送ります。SSH は最初に鍵交換をして、その後のユーザー認証とすべてのやり取りを暗号化します。',
+    what: 'Telnet はキー入力も表示もそのまま TCP 23 で送ります。SSH は最初に鍵交換をして、その後のユーザ認証とすべてのやり取りを暗号化します。',
     result: 'SSH にするとパスワードもコマンドの結果も外から読めません。VTY で transport input ssh にすると Telnet の接続は拒否されます。',
     check: '<code>show ip ssh</code> で SSH Enabled - version 2.0 を、別の端末から Telnet で接続して拒否されるかを見ます。',
   } }, { fig: sshSeq, memo: 'sec-harden:3', body: {
     need: 'SSH が「つながらない」とき、どの段階で止まったかが分からないと、鍵・方式・認証のどれを直すか決められません。',
-    what: 'SSH はバージョンの交換、鍵交換（ホスト鍵での署名を含む）、ユーザー認証、チャネルの順に進みます。初回はクライアントがホスト鍵のフィンガープリントを確かめます。',
+    what: 'SSH はバージョンの交換、鍵交換（ホスト鍵での署名を含む）、ユーザ認証、チャネルの順に進みます。初回はクライアントがホスト鍵のフィンガープリントを確かめます。',
     result: '鍵交換の方式が合わないと鍵交換で、RSA 鍵がないと接続直後に、パスワードが違うと認証で止まります。ホスト鍵が以前と違うと、クライアントが警告して止めます。',
     check: '管理 PC で <code>ssh -v admin@R1</code> の出力で止まった段階を、R1 で <code>show ip ssh</code> と <code>debug ip ssh</code> を見ます。',
   } }]);
   append('sec-harden', 'AAA', [{ fig: aaaOrder, memo: 'sec-harden:5', body: {
-    need: '認証サーバが止まると、誰も機器に入れなくなるおそれがあります。逆に、サーバが拒否した人がローカルユーザーで入れてしまうのも困ります。',
+    need: '認証サーバが止まると、誰も機器に入れなくなるおそれがあります。逆に、サーバが拒否した人がローカルユーザで入れてしまうのも困ります。',
     what: '方式リスト（group tacacs+ local）は、前の方式から応答がないときだけ次の方式を使います。サーバが拒否（FAIL）を返したときは次の方式を使いません。',
-    result: 'TACACS+ が動いている間はサーバの判断どおり、TACACS+ に届かないときだけローカルの admin で入れます。ローカルユーザーを作らずに aaa new-model を入れると、サーバが止まったときに入れません。',
+    result: 'TACACS+ が動いている間はサーバの判断どおり、TACACS+ に届かないときだけローカルの admin で入れます。ローカルユーザを作らずに aaa new-model を入れると、サーバが止まったときに入れません。',
     check: '<code>show tacacs</code> の Socket opens と Failed Connect Attempts、ログの <code>%TAC+</code> を見ます。<code>test aaa group tacacs+ user1 Passw0rd new-code</code> で認証を試します。',
   } }, { fig: tacRad, memo: 'sec-harden:6', body: {
-    need: '機器と認証サーバの間の通信が読まれると、管理者のユーザー名や実行したコマンドが分かってしまいます。',
-    what: 'TACACS+ はヘッダの後ろの本体をすべて暗号化します。RADIUS はパスワード属性だけを共有鍵で隠ぺいし、ユーザー名などのほかの属性は平文です。',
+    need: '機器と認証サーバの間の通信が読まれると、管理者のユーザ名や実行したコマンドが分かってしまいます。',
+    what: 'TACACS+ はヘッダの後ろの本体をすべて暗号化します。RADIUS はパスワード属性だけを共有鍵で隠ぺいし、ユーザ名などのほかの属性は平文です。',
     result: '機器の管理者の認証・コマンドの認可と記録には、本体を暗号化し、認証・認可・アカウンティングを分けられる TACACS+ が向きます。802.1X・VPN の利用者の認証には RADIUS を使います。',
     check: '機器と認証サーバの間でキャプチャし、RADIUS の User-Name が読めること、TACACS+ の本体が読めないことを確かめます。',
   } }]);
   after('sec-harden', '基本項目', { h: 'SNMPv3 のセキュリティレベル', fig: snmpLv, memo: 'sec-harden:7', body: {
     need: 'SNMP v2c のコミュニティは平文で流れ、読み書き（RW）のコミュニティが漏れると、設定を変えられます。',
-    what: 'SNMPv3 はユーザーごとに鍵を持ち、セキュリティレベルを noAuthNoPriv（認証なし）、authNoPriv（認証あり）、authPriv（認証と暗号化）から選びます。',
-    result: 'authPriv にすると、なりすまし・改ざんを防ぎ、取得した値も外から読めません。監視サーバ側も同じユーザー・方式・鍵に合わせます。',
+    what: 'SNMPv3 はユーザごとに鍵を持ち、セキュリティレベルを noAuthNoPriv（認証なし）、authNoPriv（認証あり）、authPriv（認証と暗号化）から選びます。',
+    result: 'authPriv にすると、なりすまし・改ざんを防ぎ、取得した値も外から読めません。監視サーバ側も同じユーザ・方式・鍵に合わせます。',
     check: '<code>show snmp user</code> の Authentication Protocol と Privacy Protocol、<code>show snmp group</code> の security model（v3 priv）を見ます。',
   } });
   after('sec-harden', 'SNMPv3 のセキュリティレベル', { h: '使用例: 管理アクセスの設定', fig: useHard, memo: 'sec-harden:8', body: {

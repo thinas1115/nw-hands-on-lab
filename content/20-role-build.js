@@ -100,7 +100,7 @@ O*E2  0.0.0.0/0 [110/1] via 10.5.0.1, 00:00:12, GigabitEthernet0/0` : '（OSPF �
         failMsg: 'ルータ ID 10.255.0.5、network 文 3 行（すべて area 0）、Vlan10 の passive がそろうと完了です。show running-config | section router ospf でシートと突き合わせてください。',
         explain: '<pre>router ospf 1\n router-id 10.255.0.5\n passive-interface Vlan10\n network 10.5.0.0 0.0.0.3 area 0\n network 10.5.10.0 0.0.0.255 area 0\n network 10.255.0.5 0.0.0.0 area 0</pre>' },
       { kind: 'multi', title: '確認項目', q: '投入後の確認として、作業記録に結果を残すべきものをすべて選んでください。',
-        options: ['<code>show ip ospf neighbor</code> で 10.255.0.1 が FULL', '<code>show ip route ospf</code> で本社の経路（10.0.0.0/16 とデフォルト）を受け取っている', '<code>show ip ospf interface brief</code> で Vlan10 のネイバー数が 0（passive）', 'Vlan10 を送信元にした本社サーバ（10.0.10.10）への ping', '<code>show version</code> の稼働時間'],
+        options: ['<code>show ip ospf neighbor</code> で 10.255.0.1 が FULL', '<code>show ip route ospf</code> で本社の経路（10.0.0.0/16 とデフォルトルート）を受け取っている', '<code>show ip ospf interface brief</code> で Vlan10 のネイバー数が 0（passive）', 'Vlan10 を送信元にした本社サーバ（10.0.10.10）への ping', '<code>show version</code> の稼働時間'],
         answer: [0, 1, 2, 3], explain: 'ネイバー・受け取った経路・passive の効き・実際の通信の 4 つで、シートの意図どおりに動いていることが分かります。稼働時間は今回の作業の結果とは関係しません。' },
       { kind: 'choice', title: '中止条件', q: '別の拠点で同じ作業をしたところ、ネイバーが EXSTART のまま 5 分が過ぎました。どうしますか。',
         options: ['<code>ip ospf mtu-ignore</code> を入れて様子を見る', '手順書どおり作業を中止して <code>no router ospf 1</code> で切り戻し、ネイバーの状態とログを添えて設計担当へ連絡する', '本社 HQ-RT01 に入り、IF の MTU を合わせる', 'もう 5 分待つ'],
@@ -279,7 +279,7 @@ Processor  7F2A1000  4012345678  ${s.vars.full ? '3701234567' : '1203456789'}  $
           return Object.keys(e).length ? { errors: e } : true;
         } },
       { kind: 'order', title: '投入の順番', q: '既存の通信と ISP に影響を出さない投入順に並べてください。',
-        items: ['prefix-list（受信: 0.0.0.0/0、広告: 203.0.113.0/24）を作る', '203.0.113.0/24 の Null0 宛て静的経路を入れる', '<code>neighbor 198.51.100.1 remote-as 64500</code> の直後に <code>neighbor 198.51.100.1 shutdown</code> を入れ、network・prefix-list・maximum-prefix を設定する', '<code>no neighbor 198.51.100.1 shutdown</code> でセッションを上げる', '受信経路数・広告経路・メモリ使用率を確認して保存する'] },
+        items: ['prefix-list（受信: 0.0.0.0/0、広告: 203.0.113.0/24）を作る', '203.0.113.0/24 の Null0 宛てスタティックルートを入れる', '<code>neighbor 198.51.100.1 remote-as 64500</code> の直後に <code>neighbor 198.51.100.1 shutdown</code> を入れ、network・prefix-list・maximum-prefix を設定する', '<code>no neighbor 198.51.100.1 shutdown</code> でセッションを上げる', '受信経路数・広告経路・メモリ使用率を確認して保存する'] },
       { kind: 'fix', title: '構築', q: '決めた値と順番で EDGE-RT01 を設定し、セッション確立・広告経路・受信経路数を確認してから保存してください。prefix-list の名前は自由です。',
         fixes: ['bgp'], verify: { device: 'EDGE-RT01', cmd: /^show ip bgp (summary|neighbors 198\.51\.100\.1 advertised-routes)$/, label: '<code>show ip bgp summary</code> / <code>show ip bgp neighbors 198.51.100.1 advertised-routes</code>' }, save: 'EDGE-RT01', noTrap: ['full', 'leak'],
         failMsg: 'セッション確立に加えて、受信 prefix-list（0.0.0.0/0）、広告 prefix-list（203.0.113.0/24）、maximum-prefix、network 文と Null0 経路がそろうと完了です。',

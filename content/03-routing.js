@@ -127,10 +127,10 @@ GigabitEthernet0/3     10.255.0.5      YES NVRAM  up                    up`,
         where: [/172\.16\.10|戻り|経路|route/i],
         answerText: 'HQ-RT01 に 172.16.10.0/24 への戻り経路がなく、デフォルトルートで本社コア側に投げてしまう',
         hint: 'HQ-RT01 で <code>show ip route 172.16.10.0</code> を実行すると、どの経路が使われるでしょうか？',
-        explain: '行きは BR-RT01 のデフォルトルートで本社に届きますが、戻りは HQ-RT01 で 172.16.10.0/24 の経路が無いためデフォルト (10.0.0.254 = 本社コア/FW方向) に流れてしまいます。送信元を 172.16.10.1 にした traceroute は 1 ホップ目から応答がありません。HQ-RT01 が返す Time Exceeded も 172.16.10.1 宛てなので、同じく戻り経路がなくて届かないためです。' },
+        explain: '行きは BR-RT01 のデフォルトルートで本社に届きますが、戻りは HQ-RT01 で 172.16.10.0/24 の経路が無いためデフォルトルート (10.0.0.254 = 本社コア/FW方向) に流れてしまいます。送信元を 172.16.10.1 にした traceroute は 1 ホップ目から応答がありません。HQ-RT01 が返す Time Exceeded も 172.16.10.1 宛てなので、同じく戻り経路がなくて届かないためです。' },
       { kind: 'choice', title: 'なぜルータからは通るのか', q: 'BR-RT01 から単に <code>ping 10.0.100.10</code> すると成功するのに、<code>source Gi0/1</code> を付けると失敗します。理由として正しいものは？',
         options: ['source 指定 ping は ICMP の種類が異なるため', '送信元指定なしの ping は出口 IF のアドレス 10.255.0.2 が送信元になり、本社側はその戻り経路（接続ネットワーク）を知っているため', 'Gi0/1 がダウンしているため', '拠点 PC 側の FW が原因'],
-        answer: 1, explain: 'ルータ自身からの ping は出力インターフェースのアドレスが送信元になります。拠点 LAN (172.16.10.0/24) を送信元にしてはじめて「拠点 PC と同じ条件」の試験になります。<b>開通試験では必ず送信元指定</b>を。' },
+        answer: 1, explain: 'ルータ自身からの ping は出力 IF のアドレスが送信元になります。拠点 LAN (172.16.10.0/24) を送信元にしてはじめて「拠点 PC と同じ条件」の試験になります。<b>開通試験では必ず送信元指定</b>を。' },
       { kind: 'fix', title: '修正と確認', q: 'HQ-RT01 に戻り経路を追加し、BR-RT01 から<b>拠点 LAN を送信元とした</b> ping で確認してください。',
         fixes: ['route'], verify: { device: 'BR-RT01', cmd: /^(ping|traceroute) 10\.0\.100\.10 source gi0\/1$/, label: 'BR-RT01 で <code>ping 10.0.100.10 source Gi0/1</code>' },
         explain: '<code>ip route 172.16.10.0 255.255.255.0 10.255.0.2</code>。既存拠点 (172.16.20.0/24) の設定と並べて見ると、開通手順書から戻り経路の手順が漏れていたことが分かります。' },
@@ -152,7 +152,7 @@ GigabitEthernet0/3     10.255.0.5      YES NVRAM  up                    up`,
       <ul><li>主回線では本社から OSPF で <code>0.0.0.0/0</code> と <code>10.0.0.0/8</code> を受信している</li>
       <li>副回線は IPsec トンネル <code>Tunnel1</code>（対向 <code>192.168.255.1</code>）。動的ルーティングは使わずスタティックで構成する</li>
       <li>主回線の OSPF 経路が消えたら副回線へ、主回線が復旧したら自動で主回線に戻ること</li></ul>`,
-    material: `<div class="section-title" style="margin-top:12px">BR-RT05 の現在のルーティングテーブル（抜粋）</div><pre>O*E2  0.0.0.0/0 [110/1] via 10.200.5.1, 00:12:31, GigabitEthernet0/0
+    material: `<div class="section-title" style="margin-top:12px">BR-RT05 の現在の経路表（抜粋）</div><pre>O*E2  0.0.0.0/0 [110/1] via 10.200.5.1, 00:12:31, GigabitEthernet0/0
 O E2  10.0.0.0/8 [110/20] via 10.200.5.1, 00:12:31, GigabitEthernet0/0
 C     192.168.255.0/30 is directly connected, Tunnel1</pre>`,
     tasks: [
@@ -163,7 +163,7 @@ C     192.168.255.0/30 is directly connected, Tunnel1</pre>`,
           if (!m) return /^ip route/.test(v) ? '宛先・マスク・ネクストホップ・AD の順で書きましょう（AD を書かないと 1 になり、主回線より優先されてしまいます）。' : 'ip route で始めてください。';
           const ad = +m[1];
           if (ad <= 110) return `AD ${ad} は OSPF (110) 以下なので、平常時も副回線が優先されてしまいます。`;
-          if (ad > 254) return 'AD 255 は「使用しない経路」になり、ルーティングテーブルに入りません。';
+          if (ad > 254) return 'AD 255 は「使用しない経路」になり、経路表に入りません。';
           return true;
         },
         answerText: 'ip route 10.0.0.0 255.0.0.0 192.168.255.1 250（AD は 111〜254。慣例的に 200 や 250）',
@@ -198,7 +198,7 @@ Neighbor ID     Pri   State           Dead Time   Address         Interface
     title: '回線更改後、名古屋拠点の経路が本社に載らない',
     skills: ['OSPF', 'ネイバー状態遷移', 'MTU'],
     scenario: `
-      <p>名古屋拠点の WAN 回線をキャリアの広域イーサネットに更改しました。新回線で OSPF ネイバーが確立すれば旧回線を撤去する予定です。</p>
+      <p>名古屋拠点の WAN 回線をキャリアの広域イーサネットに更改しました。新回線で OSPF の隣接が確立すれば旧回線を撤去する予定です。</p>
       <p>切替作業中、HQ-RT01 と BR-RT02 の間で <b>ネイバーが FULL にならない</b>状態です。キャリアからは「本サービスは網内でカプセル化して転送するため、<b>お客様側の IP MTU は 1400 以下</b>でご利用ください」と案内されています。BR-RT02 の設定は拠点側の業者が実施済みです。</p>`,
     topology: `
   [HQ-RT01] Gi0/2 10.254.1.1/30 ── 広域イーサ ── 10.254.1.2/30 Gi0/2 [BR-RT02]
@@ -284,7 +284,7 @@ end`,
         answer: 1, explain: 'mtu-ignore は「比較をしない」だけで、MTU の不一致そのものは解消しません。キャリアの制約が 1400 なら、<b>実際に通せるサイズに合わせる</b>のが正しい対処です。TCP の MSS（<code>ip tcp adjust-mss 1360</code>）調整もセットで検討しましょう。' },
     ],
     debrief: `
-      <h3>OSPF ネイバーが上がらない時の早見表</h3>
+      <h3>OSPF の隣接が上がらない時の早見表</h3>
       <table class="t"><tr><th>症状</th><th>主な原因</th></tr>
       <tr><td>ネイバーに出てこない</td><td>L2 不通、ACL で 224.0.0.5 を遮断、passive-interface、エリア/サブネット/タイマ/認証の不一致（ネットワークタイプの違いでタイマの既定値が変わる組み合わせを含む）</td></tr>
       <tr><td>INIT で止まる</td><td>片方向通信（相手の Hello に自分が載っていない）、ACL、ユニキャスト不通</td></tr>
@@ -364,7 +364,7 @@ O*E2  0.0.0.0/0 [110/1] via 10.0.1.1, 00:00:08, GigabitEthernet0/0` : '（OSPF �
         where: [/passive|パッシブ/i, /0\/0|アップリンク|uplink/i],
         answerText: 'アップリンク Gi0/0 が passive のままで、CORE-RT01 とネイバーが張れない（作業者は誤って未使用の Gi0/1 を no passive にした）',
         hint: '<code>show ip protocols | section ospf</code> の Passive Interface(s) と、<code>show cdp neighbors</code> で実際のアップリンクを確認しましょう。',
-        explain: 'パッシブインターフェースでは Hello を送受信しないため、ネイバーが張れません。手順書のインターフェース名が実機と違っていた（Gi0/1 は shutdown 中の未使用ポート）のが根本原因です。' },
+        explain: 'パッシブ IF では Hello を送受信しないため、ネイバーが張れません。手順書の IF 名が実機と違っていた（Gi0/1 は shutdown 中の未使用ポート）のが根本原因です。' },
       { kind: 'fix', title: '修正（監査要件を維持したまま）', q: '監査要件を満たしたまま復旧し、ネイバー確立と経路受信を確認してください。',
         fixes: ['np'], verify: { device: 'DIST-RT01', cmd: /^show ip (ospf neighbor|route ospf)$|^ping 10\.0\.100\.10 source vlan30$/, label: '<code>show ip ospf neighbor</code> 等で確認' }, noTrap: ['nodef'],
         explain: '<pre>router ospf 1\n no passive-interface GigabitEthernet0/0</pre>不要になった <code>no passive-interface GigabitEthernet0/1</code> も後で削除しておくとコンフィグがきれいになります。' },

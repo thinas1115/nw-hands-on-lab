@@ -12,7 +12,7 @@ SRV-SW1: show mac address-table vlan 30 → CORE1 の SVI（Gi1/0/48）だけ
       `<b>設問3（原因の特定）</b> SRV-SW1 の Gi1/0/1・Gi1/0/2 の許可 VLAN に 30 がない。`,
       `<b>設問4（修正）</b> <code>switchport trunk allowed vlan add 30</code> を 2 ポートに。<code>add</code> を忘れると 20 と 99 が消えます。`,
       `<b>設問5（2 ポートとも直す理由）</b> vmnic0 が切れると、APP-VM3 は vmnic1（Gi1/0/2）に移ります。`,
-      `<b>設問6（ほかに確かめること）</b> ネイティブ VLAN との重なり、チーミングと EtherChannel の組み合わせ、同じホストの中の通信。`,
+      `<b>設問6（ほかに確かめること）</b> ネイティブ VLAN との重なり、チーミングと LAG の組み合わせ、同じホストの中の通信。`,
     ],
     field: `<ol><li>ポートグループを足す依頼を受けたら、そのホストのアップリンクがつながる物理スイッチのポートをすべて洗い出し、許可 VLAN に同じ VLAN を足します。</li>
 <li>許可 VLAN を変えるときは <code>add</code> / <code>remove</code> を使い、作業の前後で <code>show interfaces trunk</code> を記録します。</li>
@@ -70,7 +70,7 @@ Direct Connect が切れる → ネイバーが落ちて経路が消え、両方
     pit: [
       '行きだけ local-preference で主を決め、帰りの経路を決めない。',
       'VPN 側にだけ細かい経路を広報し、帰りが VPN になる。',
-      '拠点の経路をそのまま広報し、上限を超えて BGP のネイバーが落ちる。',
+      '拠点の経路をそのまま広報し、上限を超えて BGP ピアが落ちる。',
     ],
     ref: `<ul><li><code>show ip bgp summary</code>、<code>show ip bgp 10.100.0.0</code>、クラウド側のルートテーブル</li>
 <li>AWS Direct Connect User Guide・AWS Site-to-Site VPN User Guide（経路の優先順位、経路数の上限）、調査メモ docs/research/design/dc-cloud.md</li></ul>`,

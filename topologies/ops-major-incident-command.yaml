@@ -18,4 +18,4 @@ links:
   - {type: lan-cable, endpoints: ["CORE-SW02:Gi1/0/21", "DC-ACC-SW21:Gi1/0/48"], speed: 10G, media: MMF SR}
   - {type: lan-cable, endpoints: ["DC-ACC-SW21:サーバ用ポート", "新会計システム:eth0"]}
 views:
-  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], note: "コア間の Po1 はメンバーポートを省略して 1 本で表記。既存のサーバ収容スイッチと、業務システム・メールなどのサーバは省略"}
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], note: "コア間の Po1 はメンバポートを省略して 1 本で表記。既存のサーバ収容スイッチと、業務システム・メールなどのサーバは省略"}

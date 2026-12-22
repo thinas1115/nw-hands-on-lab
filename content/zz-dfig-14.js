@@ -53,7 +53,7 @@
       { head: '修正: 未使用の 203.0.113.17〜.20 でプールを作り overload → 4 × 64,512 = 258,048', tone: 'g', h: 190, draw: (x, y) => { const sc = 280 / 260000; let s = '';
         [['使えるポート', 258048, 'g', '258,048'], ['ピーク時の変換', 81244, 'k', '81,244、Misses 0']].forEach(([n, v, c, l], i) => { const yy = y + 16 + i * 40; s += t(x + 20, yy + 15, n, { size: 11 }) + box(x + 120, yy, v * sc, 22, '', { c, r: 0 }) + t(x + 126 + v * sc, yy + 15, l, { size: 11, fill: C.ink }); });
         return s + t(x + 20, y + 120, 'ip nat pool PAT-POOL 203.0.113.17 203.0.113.20 netmask 255.255.255.248', { size: 11, fill: C.green }) + t(x + 20, y + 140, 'ip nat inside source list NAT-SRC pool PAT-POOL overload', { size: 11, fill: C.green }); },
-        note: ['最低限は 80,000 ÷ 64,512 = 1.24 → 2 アドレス。割当済みの 4 個で約 3 倍の余裕。', 'overload を付けないと 1 対 1 の動的 NAT になり、4 人しか同時に使えません。', 'ip nat translation udp-timeout 86400 は既定の 300 秒に戻し、使い終わった UDP のポートを早く空けます。変換数も監視します。'] },
+        note: ['最低限は 80,000 ÷ 64,512 = 1.24 → 2 アドレス。割り当て済みの 4 個で約 3 倍の余裕。', 'overload を付けないと 1 対 1 の動的 NAT になり、4 人しか同時に使えません。', 'ip nat translation udp-timeout 86400 は既定の 300 秒に戻し、使い終わった UDP のポートを早く空けます。変換数も監視します。'] },
     ]) }],
     'nat-sip-alg-capture': [{ fig: cmp('NAT が書き換えるのは IP ヘッダとポートだけ。SIP の本文（SDP の c= と m=）にある音声の宛先は変わらない', [
       { head: '今回: SIP ALG を無効にしたので、200 OK の c= が 192.168.30.31 のまま PBX に届く', tone: 'r', h: 230, draw: (x, y) => seq([['電話 301', x + 60], ['クラウド PBX', x + 420]], [

@@ -171,11 +171,11 @@ Ethernet adapter Ethernet:
     skills: ['2 進数', 'サブネットマスク', 'AND でネットワークアドレスを求める'],
     scenario: `
       <p>大阪拠点の経理の PC-B から「2 階の複合機（<code>10.1.5.70</code>）に印刷できない」と連絡がありました。同じ島の PC-A からは印刷できます。PC-B は固定 IP の端末で、先週 OS を入れ直したときに IP を手で設定し直したそうです。</p>
-      <p>拠点の設計: VLAN 10（事務）は <code>10.1.5.32/27</code>、GW <code>10.1.5.33</code>。VLAN 20（複合機）は <code>10.1.5.64/27</code>、GW <code>10.1.5.65</code>。GW はどちらも L3SW です。</p>
+      <p>拠点の設計: VLAN 10（事務）は <code>10.1.5.32/27</code>、GW <code>10.1.5.33</code>。VLAN 20（複合機）は <code>10.1.5.64/27</code>、GW <code>10.1.5.65</code>。GW はどちらも L3 スイッチです。</p>
       <p>PC-A と PC-B にリモートで入れます。</p>`,
     topology: `
    [PC-A 10.1.5.40] ──┐
-   [PC-B 10.1.5.45] ──┤ VLAN 10  10.1.5.32/27 ── Vlan10 10.1.5.33 [L3SW] Vlan20 10.1.5.65 ── VLAN 20  10.1.5.64/27 ── [複合機 10.1.5.70]
+   [PC-B 10.1.5.45] ──┤ VLAN 10  10.1.5.32/27 ── Vlan10 10.1.5.33 [L3 スイッチ] Vlan20 10.1.5.65 ── VLAN 20  10.1.5.64/27 ── [複合機 10.1.5.70]
                                                                    └── 本社のサーバ 10.0.100.10`,
     cli: {
       devices: {
@@ -696,10 +696,10 @@ S     192.168.10.0/24 [1/0] via 172.16.0.1`,
         answer: 1, explain: 'ループしてもパケットは永久に回らず、ルータを通るたびに TTL が 1 減って 0 になったところで破棄されます（Windows の ping の TTL の初期値は 128）。破棄したルータが ICMP Time Exceeded を返します。経路がない場合は「Destination net unreachable」になります。' },
       { kind: 'locate', title: '原因の特定', q: '原因の設定がある機器を選び、どこがどうなっているかを書いてください。',
         device: 'HQ-R1', where: [/10\.0\.80/, /172\.16\.0\.1|拠点|BR-R1|戻/i],
-        answerText: 'HQ-R1 の 10.0.80.0/24 のスタティックルートの次ホップが 172.16.0.1（拠点の BR-R1）になっている（本来は 10.0.1.2 の CORE）',
-        explain: 'BR-R1 はデフォルトルートで HQ-R1 に送り、HQ-R1 は 10.0.80.0/24 を BR-R1 へ送り返します。既存の 10.0.20.0/24 は次ホップが 10.0.1.2 なので届きます。同じ表の 192.168.10.0/24（拠点 LAN）の行を写して作った誤りと見られます。' },
+        answerText: 'HQ-R1 の 10.0.80.0/24 のスタティックルートのネクストホップが 172.16.0.1（拠点の BR-R1）になっている（本来は 10.0.1.2 の CORE）',
+        explain: 'BR-R1 はデフォルトルートで HQ-R1 に送り、HQ-R1 は 10.0.80.0/24 を BR-R1 へ送り返します。既存の 10.0.20.0/24 はネクストホップが 10.0.1.2 なので届きます。同じ表の 192.168.10.0/24（拠点 LAN）の行を写して作った誤りと見られます。' },
       { kind: 'choice', title: '報告', q: '本社のネットワーク担当に送る報告として最も適切なものは？',
-        options: ['「大阪拠点から新サーバに届きません。調べてください」', '「HQ-R1 の ip route 10.0.80.0 255.255.255.0 の次ホップが 172.16.0.1 で、BR-R1 との間でループしています。tracert で 172.16.0.1 と 172.16.0.2 が交互に出ます（出力を添付）。次ホップは 10.0.1.2 が正しいと考えます」', '「WAN 回線が不安定です」', '「SV-80 が ICMP に応答しません」'],
+        options: ['「大阪拠点から新サーバに届きません。調べてください」', '「HQ-R1 の ip route 10.0.80.0 255.255.255.0 のネクストホップが 172.16.0.1 で、BR-R1 との間でループしています。tracert で 172.16.0.1 と 172.16.0.2 が交互に出ます（出力を添付）。ネクストホップは 10.0.1.2 が正しいと考えます」', '「WAN 回線が不安定です」', '「SV-80 が ICMP に応答しません」'],
         answer: 1, explain: '確かめた事実（tracert の交互の表示、両ルータの show ip route）と、原因と考える設定、正しいと考える値を分けて書きます。変更は担当者がパラメータシートと照らして行います。' },
     ],
   };
@@ -715,7 +715,7 @@ S     192.168.10.0/24 [1/0] via 172.16.0.1`,
         <tr><td>管理</td><td>ホスト名</td><td>SW-OSK-01</td></tr>
         <tr><td>管理</td><td>管理 IP / マスク</td><td>10.50.0.11 / 255.255.255.0（Vlan99）</td></tr>
         <tr><td>VLAN</td><td>VLAN ID / 名前</td><td>10 / OSK-USER、20 / OSK-VOICE、99 / OSK-MGMT</td></tr>
-        <tr><td>IF</td><td>Gi1/0/1〜24</td><td>access、VLAN 10、voice VLAN 20</td></tr>
+        <tr><td>IF</td><td>Gi1/0/1〜24</td><td>access、VLAN 10、音声 VLAN 20</td></tr>
         <tr><td>IF</td><td>Gi1/0/48</td><td>trunk、許可 VLAN 10,20,99、ネイティブ VLAN 999、接続先 DS1 Gi1/0/12</td></tr></table>
       <p>SW-OSK-01 にログインできます。</p>`,
     topology: `
@@ -781,7 +781,7 @@ Gi1/0/48    10,20`,
           rows.forEach((r, i) => { if (String(r.r).replace(/\s/g, '') !== ok[i]) e[i] = ['show running-config | include hostname', 'show running-config interface Vlan99', 'show vlan brief の VLAN と Name の列', 'show interfaces Gi1/0/5 switchport', 'show interfaces Gi1/0/7 switchport の Access Mode VLAN と Voice VLAN', 'show interfaces trunk の Vlans allowed on trunk'][i] + ' を見る'; });
           return Object.keys(e).length ? { errors: e } : true;
         },
-        answerText: '不一致は 2 つ: Gi1/0/7（access VLAN 20・voice VLAN なし。シートは VLAN 10・voice 20）、Gi1/0/48 の許可 VLAN（10,20。シートは 10,20,99）',
+        answerText: '不一致は 2 つ: Gi1/0/7（access VLAN 20・音声 VLAN なし。シートは VLAN 10・voice 20）、Gi1/0/48 の許可 VLAN（10,20。シートは 10,20,99）',
         explain: 'Gi1/0/7 は Access Mode VLAN が 20（音声 VLAN の番号）で、Voice VLAN が none です。データと音声の番号を取り違えて入力したと見られます。Gi1/0/48 は Vlans allowed on trunk が 10,20 で、管理 VLAN 99 がありません。このままでは本社から管理 IP（Vlan99）に届きません。' },
       { kind: 'choice', title: '報告', q: '食い違いの報告として最も適切なものは？',
         options: ['自分で Gi1/0/7 と Gi1/0/48 を直してから「照合 OK」と報告する', '「Gi1/0/7: シート VLAN 10・voice 20、実機 VLAN 20・voice なし」「Gi1/0/48 許可 VLAN: シート 10,20,99、実機 10,20」と、項目・シートの値・実機の値を並べ、show の出力を添えて構築業者と依頼元に報告する', '「設定に誤りがあります」とだけ伝える', 'シートを実機に合わせて書き換える'],

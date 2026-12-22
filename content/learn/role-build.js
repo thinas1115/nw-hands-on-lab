@@ -17,7 +17,7 @@
         { h: '投入前後の確認', fig: cmpFig('OSPF の投入前後に見るもの', [120, 280, 280], [
           ['時点', 'コマンド', '期待値'],
           ['投入前', 'show ip interface brief', 'IF のアドレスがシートと一致、up/up'],
-          ['投入前', 'show ip route（本社宛て）', ['今の経路（静的経路など）を記録。', '切り戻し後の比較に使う']],
+          ['投入前', 'show ip route（本社宛て）', ['今の経路（スタティックルートなど）を記録。', '切り戻し後の比較に使う']],
           ['投入後', 'show ip ospf neighbor', '対向が FULL（DR/BDR は値も確認）'],
           ['投入後', 'show ip ospf interface brief', 'passive の IF のネイバー数が 0'],
           ['投入後', 'show ip route ospf', '受け取るはずの経路がすべてある'],
@@ -33,7 +33,7 @@
         { h: '投入の順番', fig: cmpFig('eBGP の投入順と理由', [60, 300, 320], [
           ['順', '作業', '理由'],
           ['1', 'prefix-list（受信・広告）を作る', 'neighbor に付ける前に中身を確かめられる'],
-          ['2', '広告する経路を RIB に置く（Null0 宛ての静的経路）', ['network 文は RIB に同じ長さの経路が', 'あるときだけ広告する']],
+          ['2', '広告する経路を RIB に置く（Null0 宛てのスタティックルート）', ['network 文は RIB に同じ長さの経路が', 'あるときだけ広告する']],
           ['3', ['neighbor remote-as の直後に', 'neighbor shutdown'], 'remote-as を入れた時点で接続が始まる'],
           ['4', ['network・prefix-list in/out・', 'maximum-prefix を設定'], 'フィルタが効いた状態で初めて経路を交換する'],
           ['5', 'no neighbor shutdown', '相手の担当者と電話をつないだ状態で行う'],
@@ -54,9 +54,9 @@
       secs: [
         { h: '投入の順番', fig: cmpFig('HSRP を既存の VLAN に入れる順番', [60, 300, 320], [
           ['順', '作業', '理由'],
-          ['1', ['2 台に standby ip（VIP）・priority・', 'preempt を入れる'], ['VIP を使う端末はまだないので、', 'この時点では通信に影響しない']],
-          ['2', 'show standby brief を両方で', 'Active / Standby・VIP・priority がシートどおりか'],
-          ['3', '端末のデフォルトゲートウェイを VIP に変更', ['DHCP のオプションを変え、固定 IP の端末は', '一覧を作って順に移す']],
+          ['1', ['2 台に standby ip（仮想 IP）・priority・', 'preempt を入れる'], ['仮想 IP を使う端末はまだないので、', 'この時点では通信に影響しない']],
+          ['2', 'show standby brief を両方で', 'Active / Standby・仮想 IP・priority がシートどおりか'],
+          ['3', '端末のデフォルトゲートウェイを仮想 IP に変更', ['DHCP のオプションを変え、固定 IP の端末は', '一覧を作って順に移す']],
           ['4', ['旧ゲートウェイ（実 IP）宛ての通信が', '残っていないかを確認'], ['ARP テーブルや ACL のヒットで、', '移し忘れの端末を探す']],
         ], []) },
         { h: '切替の確認', fig: cmpFig('HSRP の切替を確かめる', [230, 450], [
@@ -68,7 +68,7 @@
         ], ['切替試験は、利用者への影響が出る作業として作業枠の中で行います。']) },
       ],
       cmds: [['show standby brief', 'グループごとの Active / Standby と priority'], ['debug standby events', '状態の変化（作業中だけ）']],
-      pitfalls: ['ゲートウェイを VIP に移し忘れた端末が、旧ゲートウェイの機器が止まったときだけ通信できなくなる。', 'preempt を片側にしか入れない。'],
+      pitfalls: ['ゲートウェイを仮想 IP に移し忘れた端末が、旧ゲートウェイの機器が止まったときだけ通信できなくなる。', 'preempt を片側にしか入れない。'],
     } },
     'rt-ospf-design': { build: {
       lead: '多数の拠点に同じ OSPF を入れるときの、テンプレートの作り方と展開の進め方。',

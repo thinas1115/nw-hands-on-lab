@@ -16,7 +16,7 @@ devices:
       - {name: Loopback0, ipv4: 10.255.0.5/32}
   - {id: BR5-SW01, site: br5, role: l2switch, interfaces: [{name: Gi0/1}]}
 circuits:
-  - {id: c-wan5, provider: 通信事業者, service: 広域イーサネット, bandwidth: 100M}
+  - {id: c-wan5, provider: キャリア, service: 広域イーサネット, bandwidth: 100M}
 segments:
   - {id: br5lan, site: br5, name: 第5拠点 LAN, vlan: 10, ipv4: 10.5.10.0/24}
 domains:

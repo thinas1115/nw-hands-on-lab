@@ -29,7 +29,7 @@ NW.setDebriefs({
       `回復した時点で解散し、ログが消える、止めている設定がいつの間にか戻される。`,
     ],
     ref: `<ul><li><code>show logging | include MACFLAP</code>、<code>show processes cpu sorted</code>、<code>show spanning-tree summary</code></li>
-<li><code>spanning-tree bpdufilter</code> はインターフェイスに入れると BPDU の送受信を止める（ループ防止が働かない）。スイッチ間のリンクには入れない。端末ポートの保護は BPDU Guard を使う</li>
+<li><code>spanning-tree bpdufilter</code> は IF に入れると BPDU の送受信を止める（ループ防止が働かない）。スイッチ間のリンクには入れない。端末ポートの保護は BPDU Guard を使う</li>
 <li>インシデント管理の考え方: ITIL のインシデント管理、Incident Command System（指揮・運用・計画・連絡の役割分担）</li></ul>`,
   },
   'design-wan-proposal-decision': {

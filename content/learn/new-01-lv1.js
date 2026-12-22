@@ -18,7 +18,7 @@
     s += t(330, y + 26, '9600 bps・8 ビット・パリティなし・1 ストップビット', { size: 11, anchor: 'middle', fill: C.sub });
     s += t(330, y + 58, 'IP の設定がなくても接続できる（新しい機器、遠隔から届かなくなった機器）', { size: 11.5, anchor: 'middle' });
     y = P.ys[1] + 84;
-    s += dev(90, y, 'pc', '作業 PC', { sub: '10.9.0.20' }) + dev(300, y, 'l3', 'L3SW') + dev(560, y, 'switch', 'SW1', { sub: '管理 IP 192.0.2.11' });
+    s += dev(90, y, 'pc', '作業 PC', { sub: '10.9.0.20' }) + dev(300, y, 'l3', 'L3 スイッチ') + dev(560, y, 'switch', 'SW1', { sub: '管理 IP 192.0.2.11' });
     s += wire(114, y, 268, y) + wire(332, y, 528, y);
     s += side(114, y, 528, y, { off: -30, c: 'b', trim: [4, 4] }) + t(320, y - 40, 'SSH（TCP 22、暗号化）', { size: 11.5, anchor: 'middle', fill: C.blue });
     s += t(330, y + 58, '管理 IP に届けば、どこからでも接続できる（機器の前に行かなくてよい）', { size: 11.5, anchor: 'middle' });
@@ -27,7 +27,7 @@
   // 2. モードの移り方
   const modes = (() => {
     let s = '';
-    const M = [['SW1>', 'ユーザー EXEC', '一部の show だけ'], ['SW1#', '特権 EXEC', 'show・copy・reload'], ['SW1(config)#', 'グローバル設定', '機器全体の設定'], ['SW1(config-if)#', 'インターフェイス設定', 'ポートごとの設定']];
+    const M = [['SW1>', 'ユーザ EXEC', '一部の show だけ'], ['SW1#', '特権 EXEC', 'show・copy・reload'], ['SW1(config)#', 'グローバル設定', '機器全体の設定'], ['SW1(config-if)#', 'IF 設定', 'ポートごとの設定']];
     const X = [20, 196, 372, 548];
     M.forEach(([p, n, d], i) => { s += box(X[i], 40, 152, 40, p, { c: i === 3 ? 'b' : 'w', size: 13, bold: true }) + t(X[i] + 76, 102, n, { size: 12, anchor: 'middle', bold: true }) + t(X[i] + 76, 120, d, { size: 11, anchor: 'middle', fill: C.sub }); });
     const go = ['enable', 'configure terminal', 'interface Gi1/0/5'];
@@ -40,7 +40,7 @@
   })();
   // 3. SSH 接続の前提と、欠けたときに止まる位置
   const sshPre = (() => {
-    const P = panels(2, { dir: 'v', arrow: false, h: 186, heads: ['① 前提がそろっている: 管理 IP に届く・VTY で SSH を許可・ユーザーがある', '② VTY が transport input telnet のまま: TCP 22 で接続を拒否される'], tones: ['g', 'r'] });
+    const P = panels(2, { dir: 'v', arrow: false, h: 186, heads: ['① 前提がそろっている: 管理 IP に届く・VTY で SSH を許可・ユーザがある', '② VTY が transport input telnet のまま: TCP 22 で接続を拒否される'], tones: ['g', 'r'] });
     let s = P.s, y = P.ys[0] + 92;
     const row = y => dev(90, y, 'pc', '作業 PC') + dev(560, y, 'switch', 'SW1') + wire(114, y, 528, y);
     const reqs = (y, cs, ls) => ls.map((l, i) => box(214 + i * 150 - 66, y + 52, 140, 26, l, { c: cs[i], size: 10.5, bold: cs[i] === 'r' })).join('') + t(100, y + 70, '前提:', { size: 11, fill: C.sub, anchor: 'end' });
@@ -117,14 +117,14 @@
       }),
       S('モードの移り方', 'base-cli:2', modes, {
         need: '設定コマンドは設定モードでしか受け付けられず、show の多くは特権 EXEC で打ちます。今どのモードにいるかを知らないと、コマンドが「% Invalid input」で止まります。',
-        what: 'Cisco IOS の CLI はモードに分かれています。接続直後はユーザー EXEC（' + code('SW1>') + '）、' + code('enable') + ' で特権 EXEC（' + code('SW1#') + '）、' + code('configure terminal') + ' でグローバル設定（' + code('(config)#') + '）、' + code('interface Gi1/0/5') + ' でインターフェイス設定（' + code('(config-if)#') + '）に入ります。',
+        what: 'Cisco IOS の CLI はモードに分かれています。接続直後はユーザ EXEC（' + code('SW1>') + '）、' + code('enable') + ' で特権 EXEC（' + code('SW1#') + '）、' + code('configure terminal') + ' でグローバル設定（' + code('(config)#') + '）、' + code('interface Gi1/0/5') + ' で IF 設定（' + code('(config-if)#') + '）に入ります。',
         result: 'プロンプトの末尾を見れば、どのモードにいて何が打てるかが分かります。' + code('exit') + ' で 1 段戻り、' + code('end') + '（または Ctrl-Z）で特権 EXEC まで戻ります。',
         check: 'プロンプトの末尾（> # (config)# (config-if)#）を見ます。' + code('?') + ' を打つと、そのモードで使えるコマンドの一覧が出ます。',
       }),
       S('SSH で接続できるまでの前提', 'base-cli:3', sshPre, {
         need: 'SSH で接続できないとき、どの前提が欠けているかを順に確かめないと、原因の切り分けができません。',
-        what: 'SSH で接続するには、作業 PC から管理 IP へ届く経路（と ACL の許可）、機器側の SSH の準備（ホスト名・ドメイン名・RSA 鍵・' + code('ip ssh version 2') + '）、VTY の ' + code('transport input ssh') + ' と ' + code('login local') + '、ログインするユーザーが要ります。',
-        result: 'どれか 1 つが欠けると接続できません。経路がなければ応答なし（タイムアウト）、VTY が SSH を受け付けなければ接続の拒否、ユーザーがなければ認証の失敗、と止まる位置で症状が変わります。',
+        what: 'SSH で接続するには、作業 PC から管理 IP へ届く経路（と ACL の許可）、機器側の SSH の準備（ホスト名・ドメイン名・RSA 鍵・' + code('ip ssh version 2') + '）、VTY の ' + code('transport input ssh') + ' と ' + code('login local') + '、ログインするユーザが要ります。',
+        result: 'どれか 1 つが欠けると接続できません。経路がなければ応答なし（タイムアウト）、VTY が SSH を受け付けなければ接続の拒否、ユーザがなければ認証の失敗、と止まる位置で症状が変わります。',
         check: '機器で ' + code('show ip ssh') + '（SSH が有効か・バージョン）、' + code('show running-config | section line vty') + '（transport input の値）を見ます。作業 PC からは管理 IP への ' + code('ping') + ' で経路を確かめます。',
       }),
       S('出力を絞る（| include）', 'base-cli:4', incl, {
@@ -497,7 +497,7 @@
   // 7. 使用例
   const binEx = (() => {
     let s = '';
-    s += dev(80, 50, 'pc', 'PC', { sub: '192.168.10.37/27' }) + dev(330, 50, 'l3', 'L3SW', { sub: 'Vlan10: 192.168.10.33/27' });
+    s += dev(80, 50, 'pc', 'PC', { sub: '192.168.10.37/27' }) + dev(330, 50, 'l3', 'L3 スイッチ', { sub: 'Vlan10: 192.168.10.33/27' });
     s += wire(104, 50, 298, 50);
     s += note(430, 10, 270, ['/27 = 32 個ずつのブロック', '.37 は .32〜.63 のブロック', 'GW .33 は同じブロック → 正しい']);
     s += table(20, 120, [180, 160, 160, 160], [['', 'ネットワーク', 'ブロードキャスト', '端末に使える範囲'], ['192.168.10.37/27', '192.168.10.32', '192.168.10.63', '.33 〜 .62']], { hl: (i, j) => i === 1 && j > 0 ? 'b' : null });
@@ -546,9 +546,9 @@
       }),
       S('使用例: /27 の端末を読む', 'ip-binary:7', binEx, {
         need: '拠点の PC 192.168.10.37/27 がゲートウェイに届かない、という連絡を受けた場面です。',
-        what: '/27 はブロックが 32 なので、.37 は .32〜.63 のブロックに入ります。ゲートウェイ（L3SW の Vlan10）が同じブロックにあるかを確かめます。',
+        what: '/27 はブロックが 32 なので、.37 は .32〜.63 のブロックに入ります。ゲートウェイ（L3 スイッチの Vlan10）が同じブロックにあるかを確かめます。',
         result: 'ゲートウェイが .33 なら同じネットワークで正しく、.1 なら別のネットワーク（.0〜.31）なので PC はゲートウェイに届きません。',
-        check: 'PC の ' + code('ipconfig') + ' のアドレス・マスク・デフォルトゲートウェイと、L3SW の ' + code('show ip interface brief') + ' を比べます。',
+        check: 'PC の ' + code('ipconfig') + ' のアドレス・マスク・デフォルトゲートウェイと、L3 スイッチの ' + code('show ip interface brief') + ' を比べます。',
       }),
     ],
     cmds: [
@@ -694,10 +694,10 @@
     s += wire(114, y, 298, y) + wire(362, y, 570, y);
     s += side(114, y, 570, y, { off: -30, c: 'b', trim: [4, 4] }) + t(340, y - 42, 'ARP で 192.168.10.80 の MAC を調べて直接送る', { size: 11.5, anchor: 'middle', fill: C.blue });
     y = P.ys[1] + 88;
-    s += dev(90, y, 'pc', 'PC1', { sub: 'GW 192.168.10.1' }) + dev(330, y, 'l3', 'L3SW', { sub: 'Vlan10: 192.168.10.1' }) + dev(600, y, 'server', 'サーバ', { sub: '10.0.0.80' });
+    s += dev(90, y, 'pc', 'PC1', { sub: 'GW 192.168.10.1' }) + dev(330, y, 'l3', 'L3 スイッチ', { sub: 'Vlan10: 192.168.10.1' }) + dev(600, y, 'server', 'サーバ', { sub: '10.0.0.80' });
     s += wire(114, y, 298, y) + wire(362, y, 570, y);
     s += side(114, y, 298, y, { off: -30, c: 'b', trim: [4, 4] }) + t(206, y - 42, 'GW の MAC あてに送る', { size: 11.5, anchor: 'middle', fill: C.blue });
-    s += side(362, y, 570, y, { off: -30, c: 'b', trim: [4, 4] }) + t(466, y - 42, 'L3SW がルーティング', { size: 11.5, anchor: 'middle', fill: C.blue });
+    s += side(362, y, 570, y, { off: -30, c: 'b', trim: [4, 4] }) + t(466, y - 42, 'L3 スイッチがルーティング', { size: 11.5, anchor: 'middle', fill: C.blue });
     return svg(720, P.ys[1] + P.h + 8, s, '直接送るか、ゲートウェイへ送るか');
   })();
   // 2. マスクで判断
@@ -711,7 +711,7 @@
   const gwWrong = (() => {
     const P = panels(2, { dir: 'v', arrow: false, h: 150, heads: ['① GW を 192.168.10.254 と誤って設定（その IP の機器はない）', '② 同じネットワークのプリンタには届く（GW を使わない）'], tones: ['r', 'g'] });
     let s = P.s, y = P.ys[0] + 82;
-    s += dev(90, y, 'pc', 'PC1', { sub: 'GW 192.168.10.254' }) + dev(330, y, 'l3', 'L3SW', { sub: '192.168.10.1' }) + dev(600, y, 'server', 'サーバ', { sub: '10.0.0.80' });
+    s += dev(90, y, 'pc', 'PC1', { sub: 'GW 192.168.10.254' }) + dev(330, y, 'l3', 'L3 スイッチ', { sub: '192.168.10.1' }) + dev(600, y, 'server', 'サーバ', { sub: '10.0.0.80' });
     s += wire(114, y, 298, y) + wire(362, y, 570, y);
     s += side(114, y, 298, y, { off: -30, c: 'r', trim: [4, 30], ng: true }) + t(206, y - 42, 'ARP: 192.168.10.254 は？（応答なし）', { size: 11, anchor: 'middle', fill: C.red });
     y = P.ys[1] + 82;
@@ -723,7 +723,7 @@
   // 4. ipconfig /all
   const ipcfg = (() => {
     let s = '';
-    const L2 = ['#C:\\>ipconfig /all', 'イーサネット アダプター イーサネット:', '   DHCP 有効 . . . . . . . . . . . : はい', '   IPv4 アドレス . . . . . . . . . : 192.168.10.25(優先)', '   サブネット マスク . . . . . . . : 255.255.255.0', '   デフォルト ゲートウェイ . . . . : 192.168.10.1', '   DNS サーバー. . . . . . . . . . : 10.0.0.53'];
+    const L2 = ['#C:\\>ipconfig /all', 'イーサネット アダプター イーサネット:', '   DHCP 有効 . . . . . . . . . . . : はい', '   IPv4 アドレス . . . . . . . . . : 192.168.10.25(優先)', '   サブネット マスク . . . . . . . : 255.255.255.0', '   デフォルト ゲートウェイ . . . . : 192.168.10.1', '   DNS サーバ. . . . . . . . . . : 10.0.0.53'];
     s += term(20, 8, 470, L2);
     const ys = [2, 3, 4, 5, 6], labs = ['手動設定なら「いいえ」', 'アドレス（169.254 なら DHCP 失敗）', 'マスク（GW と同じか）', 'GW（SVI の IP と同じか）', '名前を問い合わせる先'];
     const A = termAt(20, 8);
@@ -744,9 +744,9 @@
   // 6. 使用例
   const hostEx = (() => {
     let s = '';
-    s += dev(80, 50, 'pc', 'PC1', { sub: '192.168.10.25/24' }) + dev(320, 50, 'l3', 'L3SW', { sub: 'Vlan10: 192.168.10.1' }) + dev(600, 50, 'server', 'DNS', { sub: '10.0.0.53' });
+    s += dev(80, 50, 'pc', 'PC1', { sub: '192.168.10.25/24' }) + dev(320, 50, 'l3', 'L3 スイッチ', { sub: 'Vlan10: 192.168.10.1' }) + dev(600, 50, 'server', 'DNS', { sub: '10.0.0.53' });
     s += wire(104, 50, 288, 50) + wire(352, 50, 570, 50);
-    const L2 = ['#C:\\>nslookup intra.example.jp 10.0.0.53', 'サーバー:  dns1.example.jp', 'Address:  10.0.0.53', '', '名前:    intra.example.jp', 'Address:  10.0.0.80'];
+    const L2 = ['#C:\\>nslookup intra.example.jp 10.0.0.53', 'サーバ:  dns1.example.jp', 'Address:  10.0.0.53', '', '名前:    intra.example.jp', 'Address:  10.0.0.80'];
     s += term(20, 120, 470, L2);
     const A = termAt(20, 120);
     s += termMark(A, L2[5], 5, 10, 19, '答え（名前に対応する IP）', { to: 510 });
@@ -779,7 +779,7 @@
         need: '利用者に端末の設定を読み上げてもらうとき、どの行を見ればよいかを指示できる必要があります。',
         what: code('ipconfig /all') + ' は、アダプタごとの IP アドレス・マスク・デフォルトゲートウェイ・DNS サーバ・DHCP の有無・MAC アドレスを表示します（Microsoft のドキュメント）。',
         result: 'アドレスが 169.254.x.x なら DHCP の失敗、DHCP 有効が「いいえ」なら手動設定、ゲートウェイやマスクがネットワークの設計と違えば設定の誤りです。',
-        check: '「IPv4 アドレス」「サブネット マスク」「デフォルト ゲートウェイ」「DNS サーバー」「DHCP 有効」の 5 行を確かめます。DHCP で取り直すときは ' + code('ipconfig /renew') + ' です。',
+        check: '「IPv4 アドレス」「サブネット マスク」「デフォルト ゲートウェイ」「DNS サーバ」「DHCP 有効」の 5 行を確かめます。DHCP で取り直すときは ' + code('ipconfig /renew') + ' です。',
       }),
       S('名前解決と通信を分ける', 'ts-host:5', hostFlow, {
         need: '「サイトにつながらない」の原因が、名前解決（DNS）なのか、通信（経路・ACL）なのかで、調べる先も連絡する担当も変わります。',
@@ -849,11 +849,11 @@
     let s = P.s;
     let x = P.xs[0], y = P.ys[0];
     s += dev(x + 110, y + 70, 'router', 'R1') + t(x + 150, y + 66, 'Gi0/0.10', { size: 11 }) + t(x + 150, y + 82, 'Gi0/0.20', { size: 11 });
-    s += dev(x + 110, y + 170, 'switch', 'L2SW');
+    s += dev(x + 110, y + 170, 'switch', 'L2 スイッチ');
     s += wire(x + 110, y + 108, x + 110, y + 156, { w: 2.4 }) + t(x + 122, y + 136, 'トランク 1 本', { size: 11 });
     s += t(x + 10, y + 224, 'VLAN 間の通信が全部このリンクを往復する', { size: 11, fill: C.sub });
     x = P.xs[1];
-    s += dev(x + 160, y + 120, 'l3', 'L3SW', { sub: 'Vlan10・Vlan20' });
+    s += dev(x + 160, y + 120, 'l3', 'L3 スイッチ', { sub: 'Vlan10・Vlan20' });
     s += t(x + 10, y + 224, 'VLAN 間の転送をスイッチの中で行う', { size: 11, fill: C.sub });
     return svg(720, P.ys[0] + P.h + 8, s, 'VLAN 間を転送する 2 つの方法');
   })();
@@ -881,7 +881,7 @@
     return svg(720, 150 + termH(3) + 34, s, '使用例: SVI と経路を確かめる');
   })();
   L['rt-svi'] = {
-    lead: 'SVI（Switch Virtual Interface）は、スイッチの VLAN を 1 つのインターフェイス（Vlan10 など）として表したものです。SVI に IP を付けると、その VLAN の端末のデフォルトゲートウェイになり、ルーティングを有効にした L3 スイッチは SVI の間で転送します。'
+    lead: 'SVI（Switch Virtual Interface）は、スイッチの VLAN を 1 つの IF（Vlan10 など）として表したものです。SVI に IP を付けると、その VLAN の端末のデフォルトゲートウェイになり、ルーティングを有効にした L3 スイッチは SVI の間で転送します。'
       + '<ul class="lead-pts"><li>1 つの VLAN に作れる SVI は 1 つです。</li><li>SVI は、その VLAN に up でフォワーディングのポートが 1 つ以上ないと down になります。</li><li>VLAN 間の通信は宛先 MAC だけが変わり、宛先 IP は変わりません。</li><li>上位のルータとのリンクはルーテッドポート（no switchport）にします。</li></ul>',
     secs: [
       S('SVI とは', 'rt-svi:1', sviWhat, {
@@ -904,9 +904,9 @@
       }),
       S('VLAN 間を転送する 2 つの方法', 'rt-svi:4', roas, {
         need: '小さな拠点では L3 スイッチがなく、ルータで VLAN 間を転送している構成もあります。どちらの構成かで、障害のときに見る機器が変わります。',
-        what: 'ルータ・オン・ア・スティックは、ルータの 1 つのポートに VLAN ごとのサブインターフェイス（Gi0/0.10 など）を作り、L2 スイッチとのトランク 1 本で VLAN 間を折り返します。L3 スイッチでは、SVI の間でスイッチの中で転送します。',
+        what: 'ルータ・オン・ア・スティックは、ルータの 1 つのポートに VLAN ごとのサブ IF（Gi0/0.10 など）を作り、L2 スイッチとのトランク 1 本で VLAN 間を折り返します。L3 スイッチでは、SVI の間でスイッチの中で転送します。',
         result: 'ルータ・オン・ア・スティックでは、VLAN 間の通信が全部トランクを往復するので、そのリンクの帯域が上限になります。',
-        check: 'ルータでは ' + code('show ip interface brief') + ' のサブインターフェイス、L3 スイッチでは Vlan の行を見ます。',
+        check: 'ルータでは ' + code('show ip interface brief') + ' のサブ IF、L3 スイッチでは Vlan の行を見ます。',
       }),
       S('SVI とルーテッドポートの使い分け', 'rt-svi:5', routed, {
         need: 'L3 スイッチの上位（拠点ルータや別の L3 スイッチ）とのリンクも、VLAN と SVI で作ることはできますが、STP やトランクの設定が増えます。',
@@ -1121,10 +1121,10 @@
   const icmpEx = (() => {
     let s = '';
     const X = [60, 220, 380, 540, 680];
-    s += dev(X[0], 50, 'pc', 'PC', { sub: '192.168.10.25' }) + dev(X[1], 50, 'l3', 'L3SW', { sub: '192.168.10.1' }) + dev(X[2], 50, 'router', 'R1') + dev(X[3], 50, 'router', 'HQ-R1') + dev(X[4] - 20, 50, 'server', 'サーバ', { sub: '10.0.0.80' });
+    s += dev(X[0], 50, 'pc', 'PC', { sub: '192.168.10.25' }) + dev(X[1], 50, 'l3', 'L3 スイッチ', { sub: '192.168.10.1' }) + dev(X[2], 50, 'router', 'R1') + dev(X[3], 50, 'router', 'HQ-R1') + dev(X[4] - 20, 50, 'server', 'サーバ', { sub: '10.0.0.80' });
     s += wire(84, 50, 188, 50) + wire(252, 50, 350, 50) + wire(410, 50, 510, 50) + wire(570, 50, 630, 50);
     s += term(20, 120, 680, ['#C:\\>tracert 10.0.0.80', '  1    <1 ms    <1 ms    <1 ms  192.168.10.1', '  2     3 ms     3 ms     3 ms  172.16.0.1', '  3     8 ms     8 ms     9 ms  10.255.0.1', '  4     9 ms     9 ms     9 ms  10.0.0.80']);
-    s += t(20, 120 + termH(5) + 22, '1 段目 L3SW → 2 段目 R1 → 3 段目 HQ-R1 → 4 段目 サーバ。全段が応答し、宛先まで届いている。', { size: 11.5 });
+    s += t(20, 120 + termH(5) + 22, '1 段目 L3 スイッチ → 2 段目 R1 → 3 段目 HQ-R1 → 4 段目 サーバ。全段が応答し、宛先まで届いている。', { size: 11.5 });
     return svg(720, 120 + termH(5) + 34, s, '使用例: 拠点の PC から本社のサーバへ');
   })();
   L['base-icmp'] = {
@@ -1170,7 +1170,7 @@
       S('使用例: 拠点の PC から本社のサーバへ', 'base-icmp:7', icmpEx, {
         need: '拠点の PC（192.168.10.25）から本社のサーバ 10.0.0.80 への経路を確かめる場面です。',
         what: 'PC で ' + code('tracert 10.0.0.80') + ' を実行します。',
-        result: '1 段目 L3SW（192.168.10.1）、2 段目 R1、3 段目 HQ-R1、4 段目 サーバと全段が応答すれば、宛先まで届いています。3 段目以降が * で続くなら、R1 から先（WAN か本社側）を調べます。',
+        result: '1 段目 L3 スイッチ（192.168.10.1）、2 段目 R1、3 段目 HQ-R1、4 段目 サーバと全段が応答すれば、宛先まで届いています。3 段目以降が * で続くなら、R1 から先（WAN か本社側）を調べます。',
         check: '各段のアドレスを構成図と照合し、どの機器かを確かめます。',
       }),
     ],
@@ -1206,7 +1206,7 @@
   const prmRead = (() => {
     let s = '';
     s += t(20, 20, 'シート「IF」（SW-OSK-01）', { size: 12, bold: true });
-    s += table(20, 30, [140, 150, 140, 150], [['ポート', 'モード', 'VLAN', 'voice VLAN'], ['Gi1/0/5', 'access', '10', '20']], { hl: (i, j) => i === 1 && j > 0 ? 'b' : null });
+    s += table(20, 30, [140, 150, 140, 150], [['ポート', 'モード', 'VLAN', '音声 VLAN'], ['Gi1/0/5', 'access', '10', '20']], { hl: (i, j) => i === 1 && j > 0 ? 'b' : null });
     [[310, 1], [450, 2], [600, 3]].forEach(([x, n]) => { s += num(x - 24, 43, n, 'b', 9); });
     const L2 = ['#SW-OSK-01#show interfaces Gi1/0/5 switchport', 'Name: Gi1/0/5', 'Administrative Mode: static access', 'Operational Mode: static access', 'Access Mode VLAN: 10 (OSK-USER)', 'Voice VLAN: 20 (OSK-VOICE)'];
     const Y = 110;
@@ -1220,7 +1220,7 @@
   const prmBuild = (() => {
     let s = '';
     s += t(20, 20, 'シート「IF」の 1 行', { size: 12, bold: true });
-    s += table(20, 30, [150, 110, 100, 120, 200], [['ポート', 'モード', 'VLAN', 'voice VLAN', 'STP'], ['Gi1/0/1〜24', 'access', '10', '20', 'PortFast']], { hl: (i, j) => i === 1 ? 'b' : null });
+    s += table(20, 30, [150, 110, 100, 120, 200], [['ポート', 'モード', 'VLAN', '音声 VLAN', 'STP'], ['Gi1/0/1〜24', 'access', '10', '20', 'PortFast']], { hl: (i, j) => i === 1 ? 'b' : null });
     [[20, 1], [170, 2], [280, 3], [380, 4], [500, 5]].forEach(([x, n], k) => { s += num([150, 110, 100, 120, 200].slice(0, k + 1).reduce((a, b) => a + b, 20) - 14, 43, n, 'b', 9); });
     const L2 = ['interface range GigabitEthernet1/0/1 - 24', ' switchport mode access', ' switchport access vlan 10', ' switchport voice vlan 20', ' spanning-tree portfast'];
     const Y = 110;
@@ -1236,7 +1236,7 @@
     s += t(20, 20, '機器ごとの値（拠点ごとに違う）', { size: 12, bold: true, fill: C.blue });
     s += table(20, 30, [170, 170, 170, 170], [['項目', 'SW-OSK-01', 'SW-NGY-01', 'SW-FUK-01'], ['管理 IP（Vlan99）', '10.50.0.11/24', '10.51.0.11/24', '10.52.0.11/24'], ['デフォルトゲートウェイ', '10.50.0.1', '10.51.0.1', '10.52.0.1']], { hl: (i, j) => i > 0 && j > 0 ? 'b' : null, mono: [1, 2, 3] });
     s += t(20, 136, '共通テンプレート（全拠点で同じ）', { size: 12, bold: true });
-    s += box(20, 146, 680, 92, ['VLAN 10 USER / 20 VOICE / 99 MGMT（名前は 拠点コード-用途）', 'Gi1/0/1〜24: access VLAN 10、voice VLAN 20、PortFast', 'Gi1/0/48: trunk、許可 VLAN 10,20,99', 'NTP・SNMP・syslog のサーバ、管理アクセスの ACL'], { c: 'k', align: 'left' });
+    s += box(20, 146, 680, 92, ['VLAN 10 USER / 20 VOICE / 99 MGMT（名前は 拠点コード-用途）', 'Gi1/0/1〜24: access VLAN 10、音声 VLAN 20、PortFast', 'Gi1/0/48: trunk、許可 VLAN 10,20,99', 'NTP・SNMP・syslog のサーバ、管理アクセスの ACL'], { c: 'k', align: 'left' });
     s += t(20, 270, ['項目を決める段階で、どの値を機器ごとの列にし、どの値をテンプレートにするかを分ける。', '拠点が増えても、列を 1 つ足すだけで済む。採番の規則（10.拠点番号.0.11）も書いておく。'], { size: 11.5 });
     return svg(720, 304, s, '機器ごとの列と共通テンプレートの分け方');
   })();
@@ -1256,7 +1256,7 @@
     s += dev(110, 50, 'l3', 'DS1') + dev(360, 50, 'switch', 'SW-OSK-01', { sub: '10.50.0.11' }) + dev(540, 50, 'phone', '電話', { sub: 'VLAN 20' }) + dev(660, 50, 'pc', 'PC', { sub: 'VLAN 10' });
     s += wire(142, 50, 328, 50) + wire(392, 50, 514, 50) + wire(566, 50, 636, 50);
     s += t(150, 42, 'Gi1/0/12', { size: 11, mono: true }) + t(320, 42, 'Gi1/0/48', { size: 11, mono: true, anchor: 'end' }) + t(400, 42, 'Gi1/0/5', { size: 11, mono: true });
-    s += table(20, 130, [90, 200, 390], [['シート', '項目', '値'], ['管理', 'ホスト名', 'SW-OSK-01'], ['管理', '管理 IP / マスク', '10.50.0.11 / 255.255.255.0（Vlan99）'], ['VLAN', 'VLAN ID / 名前', '10 / OSK-USER、20 / OSK-VOICE、99 / OSK-MGMT'], ['IF', 'Gi1/0/1〜24', 'access、VLAN 10、voice VLAN 20、PortFast'], ['IF', 'Gi1/0/48', 'trunk、許可 VLAN 10,20,99、接続先 DS1 Gi1/0/12']]);
+    s += table(20, 130, [90, 200, 390], [['シート', '項目', '値'], ['管理', 'ホスト名', 'SW-OSK-01'], ['管理', '管理 IP / マスク', '10.50.0.11 / 255.255.255.0（Vlan99）'], ['VLAN', 'VLAN ID / 名前', '10 / OSK-USER、20 / OSK-VOICE、99 / OSK-MGMT'], ['IF', 'Gi1/0/1〜24', 'access、VLAN 10、音声 VLAN 20、PortFast'], ['IF', 'Gi1/0/48', 'trunk、許可 VLAN 10,20,99、接続先 DS1 Gi1/0/12']]);
     s += t(20, 130 + 26 * 6 + 22, 'Lv1 は表を読んで照合、Lv2 は空欄を埋めてコンフィグを作る、Lv3 は項目と規則を決めてレビューする。', { size: 11.5 });
     return svg(720, 130 + 26 * 6 + 36, s, '使用例: 拠点スイッチ SW-OSK-01 のシート');
   })();
@@ -1272,13 +1272,13 @@
       }),
       S('シートの値と show の照合（Lv1）', 'design-param:2', prmRead, {
         need: '作業の後や障害対応で、機器の設定が設計どおりかを確かめる必要があります。',
-        what: 'シートで機器名・シート・ポートの行を引き、列（モード・VLAN・voice VLAN）の値を、機器の show の出力の同じ項目と比べます。',
+        what: 'シートで機器名・シート・ポートの行を引き、列（モード・VLAN・音声 VLAN）の値を、機器の show の出力の同じ項目と比べます。',
         result: 'SW-OSK-01 の ' + code('show interfaces Gi1/0/5 switchport') + ' で、Administrative Mode が static access、Access Mode VLAN が 10、Voice VLAN が 20 なら、シートと一致しています。',
         check: '書式が組織ごとに違うので、読む前にシートの列の見出しと、どの show の項目に当たるかを確かめます。',
       }),
       S('シートの行からコンフィグを作る（Lv2）', 'design-param:3', prmBuild, {
         need: 'コンフィグを毎回手で考えて書くと、拠点ごとに書き方と値が揺れます。',
-        what: 'シートの 1 行（ポートの範囲・モード・VLAN・voice VLAN・PortFast）を、列ごとに決まったコマンドの行に置き換えます。空欄の値は、基本設計の方針（VLAN の番号の付け方、アドレスの割り当て）から埋めます。',
+        what: 'シートの 1 行（ポートの範囲・モード・VLAN・音声 VLAN・PortFast）を、列ごとに決まったコマンドの行に置き換えます。空欄の値は、基本設計の方針（VLAN の番号の付け方、アドレスの割り当て）から埋めます。',
         result: '同じシートからは同じコンフィグができます。レビューする人は、コンフィグでなくシートの値を見れば済みます。',
         check: '投入後に ' + code('show running-config interface Gi1/0/1') + ' と ' + code('show interfaces status') + ' で、シートの行と照合します。',
       }),
@@ -1302,7 +1302,7 @@
       }),
     ],
     cmds: [
-      ['show interfaces Gi1/0/5 switchport', 'ポートのモード・VLAN・voice VLAN をシートと照合'],
+      ['show interfaces Gi1/0/5 switchport', 'ポートのモード・VLAN・音声 VLAN をシートと照合'],
       ['show interfaces trunk', 'トランクの許可 VLAN を対向のシートと照合'],
       ['show vlan brief', 'VLAN ID と名前をシートと照合'],
       ['show ip interface brief', 'IF のアドレスをシートと照合'],
