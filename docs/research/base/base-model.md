@@ -26,6 +26,16 @@ OSI 参照モデルは、通信の機能を 7 つの層に分け、層ごとの�
 - ルータを越えるとき: L2 ヘッダは区間ごとに付け直す（送信元 MAC はルータの出力 IF、宛先 MAC は次のホップ）。IP ヘッダは TTL が 1 減り、ヘッダチェックサムが再計算される。
 - MTU と MSS: MTU は L2 のペイロードの最大（IP パケットの最大長、Ethernet で 1500）。MSS は TCP のデータ部分の最大で、SYN に載せて相手に伝える（IPv4・オプションなしで MTU − 40）。DF ビットが付いたパケットが MTU を超えると、ルータは破棄して ICMP Type 3 Code 4（Fragmentation Needed）を返す（パス MTU 探索、RFC 1191）。
 
+### 各層の担当（OSI 参照モデル）
+- L7 アプリケーション: アプリケーションが OSI の通信環境を使うための唯一の手段を提供する（7.1.2）。
+- L6 プレゼンテーション: アプリケーション間でやり取りする情報の表現を扱う（7.2.2）。
+- L5 セッション: 協調する相手とのやり取りを組織し、同期させる手段を提供する（7.3.2）。
+- L4 トランスポート: 両端の間でデータを透過に転送し、上の層を転送の詳細から切り離す（7.4.2）。
+- L3 ネットワーク: システム間のネットワークコネクションの確立・維持・解放の手段、経路選択と中継（7.5.2）。
+- L2 データリンク: 物理層で起きる誤りの検出と回復、隣接ノード間の転送。
+- L1 物理: 物理媒体の上でビット列を送受信する。
+- 各層（最上位を除く）は、すぐ上の層にサービスを提供する（5.2.2.3）。同じ層同士の協調はプロトコルが定める（5.2.2.7）。モデルはサービスとプロトコル自体を定めない（1.18）。
+
 ## 6. 類似技術との違い
 - OSI 7 層と TCP/IP 4 層: OSI の L5〜L7 は TCP/IP ではアプリケーション層 1 つ。L1・L2 はリンク層 1 つ（RFC 1122）。現場では「L2」「L3」「L4」「L7」と OSI の番号で呼ぶ。
 - MTU と MSS: MTU は IP パケット全体、MSS は TCP のデータ部分。MSS は TCP にしかない。
@@ -50,6 +60,9 @@ OSI 参照モデルは、通信の機能を 7 つの層に分け、層ごとの�
 6. DF 付きの大きいパケットが MTU の小さい区間で破棄され、ICMP Fragmentation Needed が返る流れ（パス MTU 探索）。
 7. 層の順に切り分ける例（ping は通るが Web が開かない）。
 8. 使用例の構成（3 章の PC → R1 → R2 → Web サーバ）。
+9. OSI 参照モデルとは: 送信側と受信側の 7 層、各層の担当、データが下りて上がる流れ。
+10. 層に分ける理由: 有線 LAN を無線 LAN に変えたとき、L1・L2 だけが取り替わり、L3 から上は変わらない（前後の 2 コマ）。
+11. 機器ごとの、処理する層: L2 スイッチは L2、ルータは L3 まで、PC とサーバは L7 まで。
 
 ## 10. よくある誤り
 - ルータを越えても MAC アドレスが変わらないと思う（MAC は区間ごとに変わる）。
@@ -58,12 +71,15 @@ OSI 参照モデルは、通信の機能を 7 つの層に分け、層ごとの�
 - ICMP をすべて FW で遮断し、パス MTU 探索が動かなくなる。
 
 ## 11. 出典
-- ISO/IEC 7498-1 OSI Basic Reference Model
+- ISO/IEC 7498-1 OSI Basic Reference Model（1.18・5.2・7.1.2 を確認）
+- IS 12373 Part 1:1987（ISO 7498:1984 と同じ内容のインド規格。7.2.2〜7.5.2 を確認）: https://law.resource.org/pub/in/bis/S04/is.12373.1.1987.pdf
+- Oracle: Transport Interfaces Programming Guide（7 層の説明、下の層が上の層にサービスを提供すること）: https://docs.oracle.com/cd/E19504-01/802-5886/intro-45828/index.html
+- Microsoft: Windows network architecture and the OSI model（L1〜L4 の説明）: https://learn.microsoft.com/en-us/windows-hardware/drivers/network/windows-network-architecture-and-the-osi-model
 - RFC 1122 Requirements for Internet Hosts — Communication Layers
 - RFC 791 IP、RFC 9293 TCP（MSS オプション）、RFC 1191 Path MTU Discovery
 - IEEE 802.3（Ethernet フレーム、MTU 1500）
 - Cisco: Resolve IPv4 Fragmentation, MTU, MSS, and PMTUD Issues with GRE and IPsec（Document ID 25885）
 
 ## 12. 教材の今の節と抜け
-- 今: 基本[7 つの層と TCP/IP / カプセル化 / ルータを越えたときに変わるもの / MTU と MSS]、mech[イーサネットフレーム / TCP ヘッダ / パス MTU 探索]
-- 抜け: 「〇〇とは」の導入、受信側で渡す先を決める流れ（EtherType・プロトコル番号・ポート）、トンネルで MTU が減る例、層の順に切り分ける例、使用例。
+- 今: 基本[OSI 参照モデルとは / 7 つの層と TCP/IP / カプセル化 / ルータを越えたときに変わるもの / MTU と MSS]、mech[イーサネットフレーム / TCP ヘッダ / パス MTU 探索]
+- 抜け: 受信側で渡す先を決める流れ（EtherType・プロトコル番号・ポート）、トンネルで MTU が減る例、層の順に切り分ける例、使用例。

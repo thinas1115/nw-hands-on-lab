@@ -468,7 +468,7 @@
       html += `<div class="learn-area"><h2>${esc(a.name)}</h2><div class="learn-cards">${a.skills.map(sk => {
         const L = NW.learn[sk.id];
         if (!L) return `<div class="learn-card none"><div class="lc-body"><div class="lc-name">${esc(sk.name)}</div><div class="small">準備中</div></div></div>`;
-        const first = L.secs.find(x => x.fig);
+        const first = L.thumb ? { fig: L.thumb } : L.secs.find(x => x.fig); // thumb: 縮小図を指定するとき（最初の節が図の組 parts の教材）
         return `<a class="learn-card" href="#/learn/${sk.id}"><div class="lc-thumb">${first ? first.fig : ''}</div><div class="lc-body"><div class="lc-name">${esc(sk.name)}</div><div class="small">${esc(L.lead.replace(/<[^>]+>/g, '').split('。')[0])}。</div><div class="lc-n">図 ${L.secs.filter(x => x.fig).length} 枚${(() => { const T = (NW.learnTab || {})[sk.id] || {}, ks = LEARN_TABS.filter(([k]) => T[k]).map(x => x[1]); return ks.length ? ' · ' + ks.join('・') : ''; })()}</div></div></a>`;
       }).join('')}</div></div>`;
     }
