@@ -158,12 +158,13 @@
     ${[0, 1, 2, 3].map(i => dev(120 + i * 160, 250, 'server', '')).join('')}
     ${note(560, 0, 150, ['どのサーバ間も', 'Leaf → Spine → Leaf', 'の同じ距離'])}`, 'リーフ・スパイン');
 
-  const vxlan = svg(720, 280, `
+  const vxlan = svg(720, 290, `
     ${dev(100, 60, 'switch', 'Leaf1（VTEP）')}${dev(620, 60, 'switch', 'Leaf3（VTEP）')}${dev(360, 60, 'cloud', 'L3 のネットワーク')}
     ${wire(136, 60, 330, 60, { w: 2 })}${wire(392, 60, 584, 60, { w: 2 })}
-    ${t(20, 130, '元の L2 フレーム', { size: 12, bold: true })}${pkt(250, 114, [['Ethernet', 90, 'g'], ['IP', 60, 'k'], ['データ', 150, 'a']], { size: 11 })}
-    ${t(20, 164, 'VXLAN で包む', { size: 12, bold: true })}${pkt(20, 174, [['外側 IP（VTEP 同士）', 150, 'p'], ['UDP', 50, 'p'], ['VXLAN（VNI）', 90, 'b'], ['Ethernet', 90, 'g'], ['IP', 60, 'k'], ['データ', 150, 'a']], { size: 11 })}
-    ${note(20, 224, 680, ['L3 で組んだネットワークの上に、L2（同じ VLAN）を延ばす仕組みです。EVPN（BGP）で MAC の場所を配ります。'])}`, 'VXLAN / EVPN（L3 のネットワーク上に L2 を延ばす）');
+    ${t(20, 130, '元の L2 フレーム', { size: 12, bold: true })}${pkt(310, 114, [['Ethernet', 90, 'g'], ['IP', 60, 'b'], ['データ', 150, 'a']], { size: 11 })}
+    ${t(20, 164, 'VXLAN で包む', { size: 12, bold: true })}${pkt(20, 174, [['外側 IP（VTEP 同士）', 150, 'p'], ['UDP', 50, 'p'], ['VXLAN（VNI）', 90, 'k'], ['Ethernet', 90, 'g'], ['IP', 60, 'b'], ['データ', 150, 'a']], { size: 11 })}
+    ${t(165, 221, '送信側の VTEP が付けるヘッダ', { size: 11, anchor: 'middle', fill: C.sub })}${t(460, 221, '元の L2 フレーム（変更しない）', { size: 11, anchor: 'middle', fill: C.sub })}
+    ${note(20, 236, 680, ['L3 で組んだネットワークの上に、L2（同じ VLAN）を延ばす仕組みです。EVPN（BGP）で MAC の場所を配ります。'])}`, 'VXLAN / EVPN（L3 のネットワーク上に L2 を延ばす）');
 
   const cloud = svg(720, 290, `
     ${dev(100, 140, 'l3', '社内 DC')}${dev(620, 140, 'cloud', 'クラウド（VPC）')}

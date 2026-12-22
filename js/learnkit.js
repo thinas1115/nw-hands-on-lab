@@ -150,8 +150,8 @@
     let cx = x, s = '';
     const h = o.h || 30;
     fields.forEach(([name, w, c, sub]) => {
-      // フィールドの色は 青 = 注目、赤 = 誤り・問題。'L1'〜'L7' は層の色（OSI の教材だけ）
-      s += box(cx, y, w, h, name, { c: c === 'b' || c === 'r' || c === 'w' || LAYER[c] ? c : 'k', r: 0, size: o.size || 12, bold: true });
+      // フィールドの色は、同じ種類・続きの行・元のパケットなどのまとまりを示す（指定がなければ灰色）
+      s += box(cx, y, w, h, name, { c: c || 'k', r: 0, size: o.size || 12, bold: true });
       if (sub) s += t(cx + w / 2, y + h + 14, sub, { size: 10, anchor: 'middle', fill: C.sub });
       cx += w;
     });
@@ -327,9 +327,9 @@
     return svg(720, y0 + th + (lines.length ? 14 + noteH(lines.length) : 0) + 6, (o.pre || '') + table(20, y0, widths, rows, { rh, size: 12, boldCol: o.boldCol ?? 0, mono: o.mono, hl: o.hl }) + (lines.length ? note(20, y0 + th + 14, 680, lines) : ''), title);
   }
   // ビット配置の図（RFC の図と同じ 32 ビット幅、1 ビット 20px）。rows = [[[名前, ビット数, 色], ...], ...]
-  // ヘッダの図。フィールドは灰色。赤（誤り）はそのまま、青（注目）は o.hl のときだけ使う
+  // ヘッダの図。色は、同じ種類の値・複数行に続くフィールドなどのまとまりを示す（指定がなければ灰色）
   const bits = (y, rows, o = {}) => { const W = o.bw || 20, X0 = 40; return [0, 8, 16, 24, 31].map(b => t(X0 + b * W + (b === 31 ? W : 0), y - 6, String(b), { size: 10, fill: C.sub, anchor: b === 31 ? 'end' : 'start' })).join('')
-    + rows.map((r, i) => pkt(X0, y + i * 30, r.map(([n, b, c]) => [n, b * W, c === 'r' || c === 'w' || (o.hl && c === 'b') ? c : 'k']), { size: 11 })).join(''); };
+    + rows.map((r, i) => pkt(X0, y + i * 30, r.map(([n, b, c]) => [n, b * W, c]), { size: 11 })).join(''); };
   // 図の題が、すぐ上の見出しと同じ文言なら、題を消して図の上端を詰める（同じ情報を 2 回出さない）
   const dropDupTitle = root => root.querySelectorAll('section, .learn-part, .ld-item').forEach(sec => {
     const norm = x => (x || '').replace(/\s+/g, '');

@@ -100,7 +100,7 @@
   const ipsec = svg(720, 300, `
     ${dev(80, 60, 'router', '本社', { sub: '外 203.0.113.5' })}${dev(360, 56, 'cloud', '')}${t(360, 22, 'インターネット', { anchor: 'middle', size: 12, bold: true })}${dev(640, 60, 'router', '拠点', { sub: '外 198.51.100.9' })}
     <rect x="122" y="80" width="476" height="20" rx="10" fill="#ede9fe" stroke="${C.purple}" stroke-width="1.5"/>${t(360, 94, 'IPsec トンネル（暗号化）', { anchor: 'middle', size: 11, bold: true, fill: C.purple })}
-    ${t(20, 140, '元のパケット', { size: 12, bold: true })}${pkt(380, 124, [['IP 10.1.1.10 → 10.2.2.20', 160, 'k'], ['TCP / データ', 110, 'a']], { size: 11 })}${t(515, 170, '↓ 丸ごと暗号化', { size: 11, anchor: 'middle', fill: C.sub })}
+    ${t(20, 140, '元のパケット', { size: 12, bold: true })}${pkt(380, 124, [['IP 10.1.1.10 → 10.2.2.20', 160, 'k'], ['TCP / データ', 110, 'k']], { size: 11 })}${t(515, 170, '↓ 丸ごと暗号化', { size: 11, anchor: 'middle', fill: C.sub })}
     ${t(20, 196, 'トンネル内', { size: 12, bold: true })}${pkt(110, 180, [['外側 IP 203.0.113.5 → 198.51.100.9', 220, 'p'], ['ESP', 50, 'b'], ['暗号化された元のパケット', 270, 'k'], ['ESP 末尾', 60, 'b']], { size: 11 })}
     ${note(20, 230, 680, ['元のパケットを丸ごと暗号化し、外側に拠点ルータ同士の IP を付けて送ります。', 'ヘッダが増えるので MTU を超えやすくなります（OSI の教材の MTU と MSS を参照）。'])}`, 'IPsec サイト間 VPN の仕組み');
 
