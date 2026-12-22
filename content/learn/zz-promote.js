@@ -33,7 +33,18 @@
       result: '送信元・宛先 IP は変わらず、MAC は区間ごとに付け替わります。Cisco IOS のルータは ARP の応答を待つ間のパケットを廃棄するので、最初の ping が 1 発だけ落ちます（<code>.!!!!</code>）。',
       check: 'ルータで <code>show ip arp</code> の次ホップの行、PC で <code>arp -a</code> のゲートウェイの行を見ます。両方の区間でキャプチャすると、宛先 IP は同じで宛先 MAC だけが違うことが分かります。',
     } }],
-    // MTU と MSS の「Path MTU Discovery とブラックホール」「ヘッダが増える場面と目安」は ip-mtu の教材が本文で扱うので、ここでは詳しくのまま
+    ['base-model', 'MTU と MSS', 'Path MTU Discovery とブラックホール', { body: {
+      need: '小さい ping は通るのに Web やファイル転送だけが止まる症状は、送り元が経路の途中の小さい MTU に合わせる仕組みが働いていないときに起きます。',
+      what: 'Path MTU Discovery（IPv4 は RFC 1191）では、送り元が DF ビットを立てて送ります（TCP の通信は通常 DF 付きです）。次の区間の MTU を超えたルータはパケットを破棄し、ICMP Destination Unreachable（Fragmentation Needed、type 3 code 4）に次の区間の MTU を入れて返します。送り元はその値まで小さくして送り直します。',
+      result: '途中の FW がこの ICMP を破棄していると、送り元は小さくできず、大きいパケットだけが届きません（PMTUD ブラックホール）。ルータの <code>ip tcp adjust-mss</code> で SYN の MSS を書き換えると、ICMP に頼らず最初から小さく送らせられます。ただし TCP にしか効きません。',
+      check: 'PC から <code>ping -f -l 1472 宛先</code>（Windows）で DF 付きの大きい ping を送り、通らなくなるサイズを探します。キャプチャで ICMP type 3 code 4 が返ってきているかを見ます。',
+    } }],
+    ['base-model', 'MTU と MSS', 'ヘッダが増える場面と目安', { body: {
+      need: 'トンネルや PPPoE で増えるヘッダの量が分からないと、IF の MTU と MSS をいくつにすればよいか決められません。',
+      what: '区間ごとに足されるヘッダの量を足して、経路で一番小さい MTU を求めます。MSS は MTU から IP と TCP のヘッダを引いた値で、IPv4 なら MTU − 40（IP 20 + TCP 20）、IPv6 なら MTU − 60（IP 40 + TCP 20）です。',
+      result: '一番小さい区間に合わせて MTU と MSS を設定すると、大きいパケットも分割や破棄なしで届きます。',
+      check: 'トンネルのあるルータで <code>show interfaces Tunnel0</code> の Tunnel transport MTU の行、<code>show running-config interface Tunnel0</code> の <code>ip mtu</code> と <code>ip tcp adjust-mss</code> を見ます。',
+    } }],
     // ---------------------------------------------------------------- l1-media
     ['l1-media', 'ケーブルの種類と届く距離', 'UTP のカテゴリと光の規格名', { body: {
       need: 'UTP はカテゴリで速度が決まり、光はモジュールの型番でファイバの種類が決まります。対応が分からないと、必要な速度と距離に合う部品を選べません。',

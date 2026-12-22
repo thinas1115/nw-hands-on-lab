@@ -83,13 +83,13 @@
   const lsa = svg(720, 568,
     t(20, 16, 'LSA ヘッダ（20 バイト。DBD・LSR・LSAck はこのヘッダだけを運ぶ）', { size: 12, bold: true }) +
     bits(44, [
-      [['LS age（秒）', 16], ['Options', 8], ['LS type', 8, 'b']],
+      [['LS age（秒）', 16, 'a'], ['Options', 8], ['LS type', 8, 'b']],
       [['Link State ID', 32, 'b']],
       [['Advertising Router', 32, 'b']],
-      [['LS sequence number', 32]],
-      [['LS checksum', 16], ['length', 16]],
+      [['LS sequence number', 32, 'a']],
+      [['LS checksum', 16, 'a'], ['length', 16]],
     ], { hl: true }) +
-    t(20, 216, '青の 3 項目で「どの LSA か」が決まり、LS sequence number・checksum・age で「どちらが新しいか」を決めます。', { size: 11, fill: C.sub }) +
+    t(20, 216, '青の 3 項目で「どの LSA か」が決まり、黄色の 3 項目で「どちらが新しいか」を決めます。', { size: 11, fill: C.sub }) +
     table(20, 228, [60, 250, 370], [
       ['順番', '比べる項目', '新しいと判断する方'],
       ['1', 'LS sequence number', '大きい方（0x80000001 から始まり、作り直すたびに +1）'],
@@ -173,9 +173,9 @@
   const bgpOpen = svg(720, 420,
     t(20, 16, 'OPEN の本体', { size: 12, bold: true }) +
     bits(44, [
-      [['Version = 4', 8], ['My AS（2 バイト）', 16, 'a'], ['Hold Time', 8, 'a']],
+      [['Version = 4', 8], ['My AS（2 バイト）', 16], ['Hold Time', 8, 'a']],
       [['Hold Time（続き）', 8, 'a'], ['BGP Identifier（Router ID）', 24, 'b']],
-      [['BGP Identifier（続き）', 8, 'b'], ['Opt Parm Len', 8], ['Optional Parameters（ケーパビリティ）…', 16, 'g']],
+      [['BGP Identifier（続き）', 8, 'b'], ['Opt Parm Len', 8], ['Optional Parameters（ケーパビリティ）…', 16]],
     ]) +
     table(20, 150, [170, 510], [
       ['項目', '中身と決まり方'],
@@ -228,7 +228,7 @@
     'NOTIFICATION のコード');
 
   const bgpUpd = svg(720, 470,
-    pkt(20, 30, [['Withdrawn Len', 110], ['Withdrawn Routes（取り消す経路）', 200], ['Attr Len', 80, 'a'], ['Path Attributes', 130, 'a'], ['NLRI（広告する経路）', 160, 'g']], { size: 11 }) +
+    pkt(20, 30, [['Withdrawn Len', 110, 'r'], ['Withdrawn Routes（取り消す経路）', 200, 'r'], ['Attr Len', 80, 'a'], ['Path Attributes', 130, 'a'], ['NLRI（広告する経路）', 160, 'g']], { size: 11 }) +
     t(20, 18, 'UPDATE の本体（取り消しと広告を 1 つのメッセージで運ぶ）', { size: 12, bold: true }) +
     t(20, 86, 'NLRI の経路はすべて、同じ Path Attributes を持つ。属性が違う経路は別の UPDATE で送る。', { size: 11, fill: C.sub }) +
     table(20, 104, [200, 250, 230], [
@@ -361,7 +361,7 @@
       [6, '途中の P ルータ', '外側のラベルだけを見て転送する（VPN の経路を持たない）。最後の P で外側を外す（PHP）', 'g'],
       [7, 'PE1 が内側のラベル 30 を見る', 'ラベル 30 から VRF A を決めて、VRF A のテーブルで CE1 へ送る', 'g'],
     ]) +
-    pkt(20, 440, [['外側ラベル（LDP）', 150, 'g'], ['VPN ラベル 30', 130, 'b'], ['IP ヘッダ（10.1.x.x 宛て）', 220], ['データ', 180]], { size: 12 }) +
+    pkt(20, 440, [['外側ラベル（LDP）', 150, 'a'], ['VPN ラベル 30', 130, 'b'], ['IP ヘッダ（10.1.x.x 宛て）', 220], ['データ', 180]], { size: 12 }) +
     t(20, 428, 'P ルータの間を流れるパケット', { size: 12, bold: true }) +
     note(20, 486, 680, ['RD は経路を一意にするための値、RT はどの VRF に入れるかを決める値で、役割が違います。', 'P ルータは顧客の経路を持たないので、顧客が増えても P ルータの経路表は増えません。']),
     'MPLS L3VPN で経路とパケットが通る順番');
