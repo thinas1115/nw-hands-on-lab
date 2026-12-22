@@ -1,0 +1,34 @@
+# 教材の本文から消えた・「詳しく」へ移った節・図・説明文に、PR 説明で理由が付いているかを確かめる（docs/learn-diff.md）
+name: 教材の説明が減っていないか
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: learn-diff-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  learn-diff:
+    runs-on: ubuntu-latest
+    steps:
+      # main に取り込んだ状態（HEAD）と、その 1 つ目の親（main の先頭）を比べる
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: チェック自体の試験
+        run: node --test tools/learn_diff.test.js
+      - name: main と PR の教材を比べる
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # 再実行のときも今の PR 説明を読む
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.body // ""' > "$RUNNER_TEMP/body.md"
+          code=0
+          node tools/learn_diff.js --base HEAD^1 --pr-body "$RUNNER_TEMP/body.md" > "$RUNNER_TEMP/out.md" || code=$?
+          cat "$RUNNER_TEMP/out.md" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$code" = 0 ] || echo "::error::教材から減った説明に理由がありません。一覧はこのジョブの Summary にあります"
+          exit "$code"
