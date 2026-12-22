@@ -27,6 +27,8 @@
 - 機器諸元の計算（例の値）: 消費電力 500 + 60 + 60 + 20 + 50 = 690 W。PoE は 40 × 7 W + 2 × 25.5 W = 331 W。
 - 切替の時間の計算: ルータの故障は、最後の hello から hold 3 秒で R-FUK-02 が Active になる。WAN の故障は BFD 300 ms × 3 = 0.9 秒で検知し、OSPF の再計算の時間が加わる。
 
+- 通信マトリクスから ACL を作る: 名前をアドレス・プロトコル・ポートに置き換える。ACL は上の行から比べ、最初に当てはまった行で決まるので、社内宛の拒否をインターネット宛の許可より上に書く。来客の端末の DHCP は、拒否の行より上で許可する。HSRP の hello（224.0.0.2 宛、送信元 10.52.30.3）は最後の許可の行に当てはまる。
+
 ## 6. 類似技術との違い
 - 詳細設計書とパラメータシート: パラメータシートは詳細設計書の一部（design-param）。
 - 設計の IP アドレス管理表と DHCP の払い出し: 前者は固定で割り当てる値と範囲、後者は端末への動的な割り当て。
@@ -49,6 +51,7 @@
 5. IP アドレス管理表: 規則から各機器のアドレスを決める。
 6. HSRP・OSPF・BFD の値と、2 台の設定。
 7. 切替にかかる時間を、設定値から計算する。
+8. 通信マトリクスから、ACL の行を作る。
 
 ## 10. よくある誤り
 - 2 台で同じにする値（仮想 IP・タイマ）と変える値（優先度・実アドレス）を取り違える。
@@ -62,6 +65,8 @@
 - [NITE] 製品評価技術基盤機構 共通基盤情報システム設計構築・運用管理業務 調達仕様書（5(7) 納入ドキュメント、10 ネットワークサービス）https://www.nite.go.jp/data/000088827.pdf
 - [Cisco] Cisco Unified Communications System「Introduction to Design」（設計に最低限含める項目と、設計の成果物）https://www.cisco.com/cisco/web/docs/iam/unified/ipt611/Design.html
 - HSRP・OSPF・BFD の値の意味は ha-fhrp・rt-ospf-adj・ha-converge のメモを参照。
+- [NIST 800-41r1] NIST SP 800-41 Rev.1 Guidelines on Firewalls and Firewall Policy（4 章 許可していない通信は拒否する、5 章 導入の手順: 試験環境で試作し、問題を直してから展開する）https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-41r1.pdf
+- [NIST 800-41] NIST SP 800-41 初版（4.1 アプリケーションの通信の表を作り、それを元にルールを作る。4.3 設定の照合と、拒否した通信を実際に試す確認）https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-41.pdf
 - 出典なし（独自の整理）: 福岡拠点の例の値、機器の重量・消費電力、ポート接続表。
 
 ## 12. 教材の今の節と抜け

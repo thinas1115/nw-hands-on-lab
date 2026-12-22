@@ -22,6 +22,8 @@
 - 方式の比較: 要件を満たさない案を外し、残った案を費用・運用で比べる（独自の整理）。
 - 障害時の経路: ルータの故障は HSRP の hold time で検知。広域イーサネットの網内の故障はルータの IF が up のままなので、BFD で検知して OSPF の隣接を切る。
 
+- 通信マトリクス: 要件定義の表の行ごとに、許可・拒否を行う機器を足す（独自の整理。表を元にルールを作る流れは [NIST 800-41] 4.1）。冗長化した機器には同じ制御を入れる。
+
 ## 6. 類似技術との違い
 - 物理構成図と論理構成図: 前者は機器・ケーブル・ポート、後者は VLAN・サブネット・ルーティング。
 - 基本設計書と提案書: 提案書は受注前の案、基本設計書は合意した方式。
@@ -42,6 +44,7 @@
 5. アドレス・VLAN・機器名の規則。
 6. 通常時・WAN 回線の故障・ルータの故障の経路。
 7. 来客の分離と、監視の通信。
+8. 通信マトリクスに、制御する機器を足す。
 
 ## 10. よくある誤り
 - 方式だけを書き、理由と外した案を書かない。
@@ -55,6 +58,8 @@
 - [NITE] 製品評価技術基盤機構 共通基盤情報システム設計構築・運用管理業務 調達仕様書（5(7) 納入ドキュメント、10 ネットワークサービス）https://www.nite.go.jp/data/000088827.pdf
 - [Cisco] Cisco Unified Communications System「Introduction to Design」（設計に最低限含める項目と、設計の成果物）https://www.cisco.com/cisco/web/docs/iam/unified/ipt611/Design.html
 - HSRP・OSPF・BFD の動作は ha-fhrp・rt-ospf-adj・ha-converge のメモを参照。
+- [NIST 800-41r1] NIST SP 800-41 Rev.1 Guidelines on Firewalls and Firewall Policy（4 章 許可していない通信は拒否する、5 章 導入の手順: 試験環境で試作し、問題を直してから展開する）https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-41r1.pdf
+- [NIST 800-41] NIST SP 800-41 初版（4.1 アプリケーションの通信の表を作り、それを元にルールを作る。4.3 設定の照合と、拒否した通信を実際に試す確認）https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-41.pdf
 - 出典なし（独自の整理）: 福岡拠点の例の値、3 案の比べ方。
 
 ## 12. 教材の今の節と抜け
