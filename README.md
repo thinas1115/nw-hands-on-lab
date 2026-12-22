@@ -165,4 +165,5 @@ python tools/build_topologies.py
 
 ### 変更の進め方
 - 変更は Issue を立て、Issue に紐づくブランチ・PR で行います。
+- 教材の本文から節・図・説明文を減らしたり「詳しく」へ移したりする PR は、PR 説明に 1 件ずつ理由を書きます。理由がないとチェックが失敗します（[docs/learn-diff.md](docs/learn-diff.md)）。
 - 画面や課題文、構成図など見た目・表現が変わる PR は、変更した表現ごとに変更前後の比較画像（左: main、右: PR）を PR 説明に貼ります。
