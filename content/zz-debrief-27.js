@@ -23,7 +23,7 @@ SRV-SW1: show mac address-table vlan 30 → CORE1 の SVI（Gi1/0/48）だけ
       '今 VM が使っているアップリンクのポートだけを直し、切り替わった後に止まる。',
     ],
     ref: `<ul><li>ESXi: <code>esxcfg-vswitch -l</code>（ポートグループと VLAN ID）。SRV-SW1: <code>show interfaces trunk</code>、<code>show mac address-table vlan 30</code></li>
-<li>調査メモ docs/research/l2/dc-vswitch.md（EST・VST・VGT、チーミング、よくある誤り）</li></ul>`,
+</ul>`,
   },
   'vxlan-underlay-mtu': {
     why: `<p>VXLAN は、元のフレームに外側の Ethernet・IP・UDP・VXLAN ヘッダを付けて送るので、IPv4 で外側のタグがなければ 50 バイト増えます。アンダーレイの IF の MTU が 1500 のままの区間があると、カプセル化した大きいパケットはその区間で破棄されます。リーフからスパインへは ECMP でフローごとに経路が決まるので、その区間を通るフローだけが止まります。</p>
@@ -48,7 +48,7 @@ LEAF2 Eth1/49・SPINE1 Eth1/2: MTU 1500（標準は 9216）、両端が同じな
       'MTU の食い違いを <code>ip ospf mtu-ignore</code> で済ませる。',
     ],
     ref: `<ul><li>NX-OS: <code>show interface ethernet1/49</code>（MTU）、<code>show ip ospf neighbors</code>、<code>show ip route 10.255.0.2</code>（ECMP）、<code>ping … df-bit packet-size 1550</code></li>
-<li>RFC 7348（VXLAN のカプセル化、4.3 節の MTU）、調査メモ docs/research/l2/dc-vxlan.md・design/dc-cloud.md・rt/rt-ospf-adj.md</li></ul>`,
+<li>RFC 7348（VXLAN のカプセル化、4.3 節の MTU）</li></ul>`,
   },
   'cloud-dx-vpn-design': {
     why: `<p>BGP では、自分の AS から出ていく方向（行き）は自分で受け取る経路の属性（local-preference）で決め、入ってくる方向（帰り）は相手の AS が選びます。AWS は同じ経路を Direct Connect と VPN の両方から受けると Direct Connect を優先するので、両方に同じ長さの経路を広報すれば、帰りも Direct Connect になります。private VIF で受け取れる経路には上限（100）があるので、社内の経路は集約して広報します。</p>
@@ -73,7 +73,7 @@ Direct Connect が切れる → ネイバーが落ちて経路が消え、両方
       '拠点の経路をそのまま広報し、上限を超えて BGP のネイバーが落ちる。',
     ],
     ref: `<ul><li><code>show ip bgp summary</code>、<code>show ip bgp 10.100.0.0</code>、クラウド側のルートテーブル</li>
-<li>AWS Direct Connect User Guide・AWS Site-to-Site VPN User Guide（経路の優先順位、経路数の上限）、調査メモ docs/research/design/dc-cloud.md</li></ul>`,
+</ul>`,
   },
   'restconf-https-missing': {
     why: `<p>RESTCONF は、機器の HTTPS のサーバの上で動く API です。Cisco IOS XE では <code>restconf</code> に加えて <code>ip http secure-server</code> が要ります。HTTPS のサーバが動いていないと TCP 443 で待ち受けず、接続は Connection refused になります。NETCONF は SSH の 830 で、別に動きます。</p>
@@ -98,7 +98,7 @@ JSON の interface は配列 → [0] では最初の 1 つしか見ない</div>`
       'JSON の配列を 1 つのオブジェクトとして扱う。',
     ],
     ref: `<ul><li>AUTO01: <code>nc -zv</code>、スクリプトの HTTP のステータスコード。CORE1: <code>show running-config | include http|restconf|netconf</code></li>
-<li>RFC 8040（RESTCONF）、RFC 6241（NETCONF）、RFC 7950（YANG）、調査メモ docs/research/ops/ops-api.md</li></ul>`,
+<li>RFC 8040（RESTCONF）、RFC 6241（NETCONF）、RFC 7950（YANG）</li></ul>`,
   },
   'eem-applet-review': {
     why: `<p>EEM の applet は、1 つの event と複数の action でできています。action はラベルを英数字の文字列として昇順に並べて実行するので、「120」は「13」より先です。<code>enable</code> の前に特権のコマンドを実行することになり、保存に失敗します。ラベルは 0010・0020 のように桁をそろえます。AAA のコマンド認可がある機器では EEM のコマンドも認可されるので、<code>authorization bypass</code> か認可されるユーザの指定が要ります。</p>
@@ -122,7 +122,7 @@ JSON の interface は配列 → [0] では最初の 1 つしか見ない</div>`
       'イベントを起こして試すために、本番の回線を抜く。',
     ],
     ref: `<ul><li><code>show running-config | section event manager</code>、<code>event manager run</code>、<code>more flash:isp-down.txt</code></li>
-<li>Cisco: Best Practices and Useful Scripts for EEM（Document ID 216091）、調査メモ docs/research/ops/ops-eem.md</li></ul>`,
+</ul>`,
   },
   'genai-ospf-prompt-check': {
     why: `<p>生成 AI に設定やログを送るときは、送る前にデータを分類します。パスワードのハッシュ・SNMP のコミュニティ・鍵は送らず、ホスト名と社内のアドレスは置き換えます。AI の回答は、もっともらしいが誤った内容を含むことがあるので（Confabulation）、値は文書で、状態は機器のコマンドで確かめます。</p>
@@ -146,7 +146,6 @@ AI の回答「Dead の既定は 30 秒」→ 文書では 40 秒（Hello 10 秒
       'AI の回答の既定値やコマンドを、文書や機器で確かめずに使う。',
       'エージェント型 AI に設定変更の権限まで与える。',
     ],
-    ref: `<ul><li>NIST AI 600-1（Confabulation、Data Privacy、automation bias）、CCNA 200-301 v2.0 の 5.1・5.2</li>
-<li>調査メモ docs/research/ops/ops-genai.md、rt/rt-ospf-adj.md（Hello と Dead の既定値）</li></ul>`,
+    ref: `<ul><li><code>show running-config</code></li></ul>`,
   },
 });

@@ -22,7 +22,7 @@ show mac address-table interface Gi1/0/12: VLAN 110 の電話 00d7.8f21.0a12 だ
       'err-disabled の原因を確かめずに shutdown / no shutdown を繰り返す（shutdown モードの場合）。',
     ],
     ref: `<ul><li><code>show port-security interface</code>、<code>show port-security</code>、<code>show mac address-table interface</code>、ログの PSECURE_VIOLATION</li>
-<li>調査メモ docs/research/l2/l2-sec.md（違反時の動作 protect / restrict / shutdown、よくある誤り）</li></ul>`,
+</ul>`,
   },
   'macsec-ckn-mismatch': {
     why: `<p>MKA は、両端に設定した CAK（鍵）と CKN（鍵の名前）で相手を見つけ、鍵サーバが SAK（暗号化に使う鍵）を配ります。CKN か CAK のどちらかが違うと相手が見つからず、Status は Init のままで、MACsec のフレームをやり取りできません。リンクは up なので、リンクの状態だけを見ると原因に気付けません。</p>
@@ -45,7 +45,7 @@ BLD2-SW1: CKN 1（保守品に入れ直したとき key 1 と書いた）
       '鍵の値を手順書や作業のチャットに平文で残す。',
     ],
     ref: `<ul><li><code>show mka sessions</code>、<code>show mka sessions interface … detail</code>、<code>show mka statistics</code></li>
-<li>調査メモ docs/research/sec/sec-macsec.md（MKA・CKN と CAK、フレームの増加、よくある誤り）</li></ul>`,
+</ul>`,
   },
   'copp-ntp-class-default': {
     why: `<p>CoPP は、機器自身宛ての通信をクラスに分けて許可・制限・破棄します。どのクラスの ACL にも一致しない通信は class-default に入ります。class-default を破棄にすると、洗い出しから漏れた自分宛ての通信（NTP・RADIUS・DNS の応答など）が CPU に届かなくなります。NTP は 64〜1024 秒ごとの少ない通信なので、数える期間が短いと漏れに気付けません。</p>
@@ -68,7 +68,7 @@ COPP-MGMT: SSH（22）と SNMP だけ → NTP（UDP 123）は class-default の 
       '通過する通信を CoPP で止めようとする（通過の通信は ACL・FW で扱う）。',
     ],
     ref: `<ul><li><code>show policy-map control-plane</code>、<code>show ntp status</code>、<code>show ntp associations</code></li>
-<li>RFC 6192 Protecting the Router Control Plane、調査メモ docs/research/sec/sec-copp.md</li></ul>`,
+<li>RFC 6192 Protecting the Router Control Plane</li></ul>`,
   },
   'sdwan-app-route-design': {
     why: `<p>SD-WAN では、WAN Edge が回線ごとの TLOC（color で区別）の間にトンネルを張り、トンネルごとに BFD で損失・遅延・ジッタを測ります。アプリケーションごとに SLA の閾値と優先する color を決めると、閾値を超えたときに別のトンネルに移ります。閉域網のように届かない組み合わせのある color には restrict を付けます。</p>
@@ -92,7 +92,7 @@ mpls に restrict、回線側の FW は制御の接続とトンネルの UDP を
       'SD-WAN にすれば SaaS や拠点 LAN の遅延も直ると思い込む。',
     ],
     ref: `<ul><li>Cisco Catalyst SD-WAN Design Guide（TLOC・color・restrict、BFD、AAR）</li>
-<li>調査メモ docs/research/rt/wan-sdwan.md</li></ul>`,
+</ul>`,
   },
   'eigrp-passive-wan': {
     why: `<p>EIGRP は Hello を送り合って隣接を作ります。<code>passive-interface</code> を付けた IF では Hello を送受信しないので、隣接ができません。<code>passive-interface default</code> で全 IF を passive にし、隣接を作る IF だけ <code>no passive-interface</code> にするひな形では、IF の名前が違う機器に流用すると WAN 側も passive のまま残ります。</p>
@@ -115,7 +115,7 @@ BR22-R1 show ip protocols: Passive Interface(s) に Gi0/0/0（WAN）と Gi0/0/1�
       '移行中に D EX と O の経路のどちらが使われるかを確かめない。',
     ],
     ref: `<ul><li><code>show ip eigrp neighbors</code>、<code>show ip protocols</code>、<code>show ip eigrp interfaces</code></li>
-<li>RFC 7868 Cisco's Enhanced Interior Gateway Routing Protocol、調査メモ docs/research/rt/rt-eigrp.md</li></ul>`,
+<li>RFC 7868 Cisco's Enhanced Interior Gateway Routing Protocol</li></ul>`,
   },
   'mcast-pim-missing-hop': {
     why: `<p>PIM-SM では、受信者のいるルータが RP に向けて (*,G) の Join を、PIM の隣接を通して 1 ホップずつ送ります。経路の途中のルータの IF に <code>ip pim sparse-mode</code> がないと、そこで PIM の隣接ができず、Join が先に届きません。ユニキャストの経路と ping は問題ないので、PIM の隣接を見ないと気付けません。</p>
@@ -138,6 +138,6 @@ HQ-R1 show ip pim interface: Gi0/0/0・Gi0/0/2 だけ（BR31 向けの Gi0/0/3 �
       'ルータごとに RP のアドレスが違う。',
     ],
     ref: `<ul><li><code>show ip igmp groups</code>、<code>show ip mroute</code>、<code>show ip mroute count</code>、<code>show ip pim neighbor</code>、<code>show ip pim interface</code>、<code>show ip pim rp mapping</code></li>
-<li>RFC 7761 PIM-SM、調査メモ docs/research/rt/rt-mcast.md</li></ul>`,
+<li>RFC 7761 PIM-SM</li></ul>`,
   },
 });

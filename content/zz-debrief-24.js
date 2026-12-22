@@ -99,7 +99,7 @@ EDGE-R1 の router ospf 1: redistribute bgp 65001 subnets のみ
     ],
     ref: `<ul><li><code>show ip route 0.0.0.0</code>、<code>show ip route ospf</code>、<code>show ip bgp summary</code></li>
 <li>Cisco IOS IP Routing: Protocol-Independent Configuration Guide（Redistribution）</li>
-<li>Cisco: Redistributing Routing Protocols（Document ID 8606）</li>
+
 <li>RFC 2328 OSPF Version 2, 2.3 Use of external routing information</li></ul>`,
   },
   'os-upgrade-boot-system': {

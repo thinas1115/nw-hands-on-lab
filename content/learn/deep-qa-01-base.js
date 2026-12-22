@@ -18,13 +18,12 @@
     ]);
     return svg(720, 390, s, 'OSI 参照モデルと、インターネットのプロトコル群の層');
   })();
-  const src = '<p class="learn-src">出典: <a href="https://cwe.ccsds.org/sea/docs/SEA-SA/Draft%20Documents/RASDS%20-%20Systems%20Architecture%20Background%20Materials/ISO_IEC_7498-1_BRM_PC.pdf" target="_blank" rel="noopener">ISO/IEC 7498-1:1994（1.1・1.18・7 章）</a>、<a href="https://www.rfc-editor.org/rfc/rfc1122" target="_blank" rel="noopener">RFC 1122（1.1.3 Internet Protocol Suite）</a></p>';
   NW.addLearnDeep({
     'base-model': {
       '7 つの層と TCP/IP': [{ h: 'OSI 参照モデルと TCP/IP のモデルは、なぜ両方あるのか', fig: osiTcp, body:
         '<p>2 つは目的の違う文書です。OSI 参照モデル（ISO/IEC 7498-1）は、システムを相互接続する標準を作るための共通の枠組みで、7 つの層と各層の役割を定めますが、個々のプロトコルは定めていません（1.18「This Reference Model does not specify services and protocols for OSI.」）。</p>'
         + '<p>TCP/IP のモデルは、インターネットで実際に使うプロトコル群（IP・TCP・UDP など）を、RFC 1122 がアプリケーション・トランスポート・インターネット・リンクの 4 層に分けて説明したものです。</p>'
-        + '<p>「L2 スイッチ」「L3 の問題」と言うときの番号は、OSI の 7 層の番号（2 = データリンク、3 = ネットワーク、4 = トランスポート）です。</p>' + src }],
+        + '<p>「L2 スイッチ」「L3 の問題」と言うときの番号は、OSI の 7 層の番号（2 = データリンク、3 = ネットワーク、4 = トランスポート）です。</p>' }],
     },
   });
 })();

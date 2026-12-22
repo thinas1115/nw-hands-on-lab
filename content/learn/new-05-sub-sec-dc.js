@@ -43,7 +43,7 @@
     s += pkt(20, 32, [['宛先 MAC', 90], ['送信元 MAC', 100], ['EtherType・データ', 380], ['FCS', 60]]);
     s += t(20, 108, 'MACsec のフレーム', { size: 12, bold: true });
     s += pkt(20, 118, [['宛先 MAC', 90], ['送信元 MAC', 100], ['SecTAG', 90, 'b', '8〜16 バイト'], ['暗号化された EtherType・データ', 260], ['ICV', 70, 'b', '8〜16 バイト'], ['FCS', 60]]);
-    s += t(20, 196, ['SecTAG（SCI などを含む）と ICV（改ざん検知の値）で、', '1 フレームに最大 32 バイト（最小 16 バイト）増える（Cisco の文書）。', 'リンクの MTU に余裕がないと、大きいパケットだけ落ちる。'], { size: 12 });
+    s += t(20, 196, ['SecTAG（SCI などを含む）と ICV（改ざん検知の値）で、', '1 フレームに最大 32 バイト（最小 16 バイト）増える。', 'リンクの MTU に余裕がないと、大きいパケットだけ落ちる。'], { size: 12 });
     return svg(720, 260, s, 'MACsec のフレーム');
   })();
   const msMka = (() => {
@@ -101,19 +101,19 @@
     secs: [
       S('MACsec とは', 'sec-macsec:1', msWhat, {
         need: '建物の間や共用部の配線は、フレームを傍受・改ざんされても気付けません。',
-        what: 'MACsec は、ポートから出るフレームを暗号化し、入るフレームを復号する L2 の暗号化です（IEEE 802.1AE、Cisco の文書）。リンクごとに暗号化と復号を行います。',
+        what: 'MACsec は、ポートから出るフレームを暗号化し、入るフレームを復号する L2 の暗号化です。リンクごとに暗号化と復号を行います。',
         result: '① の配線の区間は暗号化されます。BLD2-SW1 の中では平文になり、次のリンクで暗号化し直します。端から端までの暗号化（② の IPsec）とは範囲が違います。',
         check: code('show macsec summary') + ' で、MACsec が動いている IF を見ます。',
       }),
       S('MACsec のフレーム', 'sec-macsec:2', msFrame, {
         need: 'MACsec を入れた後、小さいパケットは通るのに大きいパケットだけ落ちることがあります。',
-        what: 'MACsec のフレームには、送信元 MAC アドレスの後に SecTAG（8〜16 バイト）が入り、データは暗号化され、最後に ICV（8〜16 バイト）が付きます。合計で最大 32 バイト増えます（Cisco の文書）。',
+        what: 'MACsec のフレームには、送信元 MAC アドレスの後に SecTAG（8〜16 バイト）が入り、データは暗号化され、最後に ICV（8〜16 バイト）が付きます。合計で最大 32 バイト増えます。',
         result: 'リンクと経路上の機器の MTU に 32 バイトの増加を見込んでおけば、大きいパケットも落ちません。',
         check: code('show macsec interface Te1/1/1') + ' で暗号方式と ICV の長さを、' + code('show interfaces Te1/1/1') + ' で MTU を見ます。',
       }),
       S('MKA で鍵を決める', 'sec-macsec:3', msMka, {
         need: '暗号化の鍵を両端に手で入れて固定すると、鍵を変えるときに通信が止まります。',
-        what: 'MKA（MACsec Key Agreement、IEEE 802.1X-2010）は、両端に設定した CAK（長期の鍵）と CKN（その名前）で相手を見つけ、鍵サーバ（Key Server の priority が小さい方）が SAK（暗号化に使う鍵）を作って配ります（Cisco の文書）。',
+        what: 'MKA（MACsec Key Agreement、IEEE 802.1X-2010）は、両端に設定した CAK（長期の鍵）と CKN（その名前）で相手を見つけ、鍵サーバ（Key Server の priority が小さい方）が SAK（暗号化に使う鍵）を作って配ります。',
         result: 'CKN と CAK が一致すると Secured になります。一致しないと相手が見つからず Init のままで、暗号化されません。',
         check: code('show mka sessions') + ' の Status、' + code('show mka statistics') + ' のエラーのカウンタを見ます。',
       }, { cfg: [['CORE1・BLD2-SW1（同じ値）', ['key chain MKA-KEY macsec', ' key 01', '  cryptographic-algorithm aes-256-cmac', '  key-string <64 桁の 16 進数>', 'mka policy MKA-POL', ' macsec-cipher-suite gcm-aes-256', 'interface TenGigabitEthernet1/1/1', ' macsec network-link', ' mka policy MKA-POL', ' mka pre-shared-key key-chain MKA-KEY']]] }),
@@ -247,7 +247,7 @@
       }),
       S('カウンタの読み方', 'sec-copp:5', cpCnt, {
         need: '制限を超えて破棄している通信があるかは、カウンタを見ないと分かりません。',
-        what: code('show policy-map control-plane') + ' には、クラスごとに一致したパケット数と、police の conformed（制限内）と exceeded（超えた）の数が出ます。Catalyst 9000 では ' + code('show platform hardware fed switch active qos queue stats internal cpu policer') + ' でキューごとの Drop を見ます（Cisco の文書）。',
+        what: code('show policy-map control-plane') + ' には、クラスごとに一致したパケット数と、police の conformed（制限内）と exceeded（超えた）の数が出ます。Catalyst 9000 では ' + code('show platform hardware fed switch active qos queue stats internal cpu policer') + ' でキューごとの Drop を見ます。',
         result: '④ の exceeded が増え続けていれば、そのクラスの通信が上限を超えて来ています。',
         check: '何回か実行して、exceeded（Drop）が増え続けているかを見ます。',
       }),
@@ -359,13 +359,13 @@
     secs: [
       S('仮想スイッチとは', 'dc-vswitch:1', vsWhat, {
         need: '「サーバのポートはつながっているが VM だけ通信できない」障害は、物理スイッチだけを見ても原因が分かりません。',
-        what: '仮想スイッチは、ホストの中の VM の仮想 NIC を仮想ポートにつなぎ、物理 NIC（アップリンク）を通して外の物理スイッチにつなぐソフトウェアの L2 スイッチです。vSphere の標準スイッチは物理のイーサネットスイッチとほぼ同じように動きます（vSphere の文書）。',
+        what: '仮想スイッチは、ホストの中の VM の仮想 NIC を仮想ポートにつなぎ、物理 NIC（アップリンク）を通して外の物理スイッチにつなぐソフトウェアの L2 スイッチです。vSphere の標準スイッチは物理のイーサネットスイッチとほぼ同じように動きます。',
         result: 'VM の VLAN はポートグループで決まり、物理スイッチのトランクを通って外に出ます。',
         check: '物理スイッチで ' + code('show mac address-table interface Gi1/0/1') + ' を実行し、VM の MAC アドレスが学習されているかを見ます。',
       }),
       S('VLAN のタグの付け方', 'dc-vswitch:2', vsTag, {
         need: 'タグを誰が付けるかで、物理スイッチ側のポートの設定（アクセスかトランクか）が変わります。',
-        what: 'ポートグループの VLAN ID で決まります。0 は EST（物理スイッチが付ける）、1〜4094 は VST（仮想スイッチが付ける）、4095 は VGT（VM の OS が付ける）です（vSphere の文書）。',
+        what: 'ポートグループの VLAN ID で決まります。0 は EST（物理スイッチが付ける）、1〜4094 は VST（仮想スイッチが付ける）、4095 は VGT（VM の OS が付ける）です。',
         result: 'よく使う VST では、物理スイッチ側をトランクにし、ポートグループの VLAN を許可します。',
         check: 'vSphere Client でポートグループの VLAN ID を、物理スイッチで ' + code('show interfaces trunk') + ' を見ます。',
       }),
@@ -383,7 +383,7 @@
       }),
       S('チーミング', 'dc-vswitch:5', vsTeam, {
         need: '物理 NIC が 1 本だと、ケーブルやスイッチのポートの障害で VM がすべて止まります。',
-        what: '仮想スイッチに 2 本以上の物理 NIC を付けると、チーミングで冗長化と振り分けができます。既定の「発信元の仮想ポートに基づいたルート」では、VM ごとに使うアップリンクが決まります。IP ハッシュは物理スイッチ側に EtherChannel が要ります（vSphere の文書、Broadcom KB）。',
+        what: '仮想スイッチに 2 本以上の物理 NIC を付けると、チーミングで冗長化と振り分けができます。既定の「発信元の仮想ポートに基づいたルート」では、VM ごとに使うアップリンクが決まります。IP ハッシュは物理スイッチ側に EtherChannel が要ります。',
         result: '② のように vmnic0 が切れると、その VM の通信は vmnic1 に移ります。切り替え時に物理スイッチへ通知して MAC アドレステーブルを更新させます（Notify Switches）。',
         check: 'vSphere Client で、アップリンクの有効・スタンバイとチーミングの方式を見ます。',
       }),
