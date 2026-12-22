@@ -61,7 +61,7 @@
       s += dev(140, y + 80, 'switch', 'SW1', { sub: 'Gi1/0/41' }) + dev(560, y + 84, 'pc', '持ち込み PC');
       s += wire(174, y + 80, 534, y + 80, { c: i ? 'k' : 'r', dash: !!i, w: 2 });
       s += t(354, y + 64, i ? 'access vlan 999 / shutdown → down' : 'access vlan 10 / no shutdown → up', { size: 11.5, anchor: 'middle', fill: i ? C.green : C.red }) + (i ? ng(354, y + 86) : '');
-      s += t(354, y + 112, i ? '誤って no shutdown しても VLAN 999 には GW も DHCP もない' : 'DHCP で 10.1.10.x を受け、社内のサーバに届く', { size: 11.5, anchor: 'middle', fill: i ? C.green : C.red });
+      s += t(354, y + (i ? 140 : 112), i ? '誤って no shutdown しても VLAN 999 には GW も DHCP もない' : 'DHCP で 10.1.10.x を受け、社内のサーバに届く', { size: 11.5, anchor: 'middle', fill: i ? C.green : C.red });
     });
     return svg(720, P.ys[1] + P.h + 8, s, '未使用ポートの扱い');
   })();
