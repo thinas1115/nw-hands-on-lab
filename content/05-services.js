@@ -15,12 +15,12 @@
   const baseCounts = { 10: 18234, 20: 0, 30: 99102 };
   const aclOrder = {
     id: 'acl-guest-dns', stage: 5, level: 2, type: 'trouble', time: '25分',
-    title: '来客 Wi-Fi の社内遮断 ACL を入れたら名前解決ができなくなった',
+    title: 'ゲスト Wi-Fi の社内遮断 ACL を入れたら名前解決ができなくなった',
     skills: ['拡張 ACL', '評価順序', 'シーケンス番号', '暗黙の deny'],
     scenario: `
-      <p>来客用 Wi-Fi (VLAN 50, <code>10.50.0.0/24</code>) から社内ネットワーク (<code>10.0.0.0/8</code>) への通信を遮断するため、昨日 CORE-SW01 の SVI に ACL <code>GUEST-IN</code> を適用しました。
+      <p>ゲスト Wi-Fi (VLAN 50, <code>10.50.0.0/24</code>) から社内ネットワーク (<code>10.0.0.0/8</code>) への通信を遮断するため、昨日 CORE-SW01 の SVI に ACL <code>GUEST-IN</code> を適用しました。
       来客用の DNS は社内の DNS キャッシュサーバ <code>10.0.100.53</code> を DHCP で配布しているため、「DNS だけは許可する行を入れた」とのことです。</p>
-      <p>今朝、受付から「来客の PC が Web を見られない」と連絡がありました。CORE-SW01 と、検証用に来客 Wi-Fi に接続した GUEST-PC を使って調査・修正してください。</p>`,
+      <p>今朝、受付から「来客の PC が Web を見られない」と連絡がありました。CORE-SW01 と、検証用にゲスト Wi-Fi に接続した GUEST-PC を使って調査・修正してください。</p>`,
     topology: `
   [GUEST-PC 10.50.0.23] ~~ Wi-Fi ~~ [AP] ── VLAN50
                                             │
@@ -196,7 +196,7 @@ TcpTestSucceeded : ${ev(s, T.smb) === 'permit' ? 'True   ← ⚠ 来客から社
         explain: '一例: <pre>permit tcp 10.10.0.0 0.0.0.255 host 10.100.0.10 eq 80\npermit tcp 10.10.0.0 0.0.0.255 host 10.100.0.10 eq 443\npermit udp 10.10.0.0 0.0.0.255 host 10.100.0.53 eq 53\npermit tcp 10.10.0.0 0.0.0.255 host 10.100.0.53 eq 53\npermit tcp 10.10.0.0 0.0.0.63 host 10.100.0.20 eq 445\npermit icmp 10.10.0.0 0.0.0.255 10.100.0.0 0.0.0.255\ndeny   ip 10.10.0.0 0.0.0.255 10.100.0.0 0.0.0.255\npermit ip 10.10.0.0 0.0.0.255 any</pre>経理チーム範囲 10.10.0.0〜63 は <code>10.10.0.0 0.0.0.63</code>（/26）。最後の行は送信元を自セグメントに限定すると、なりすまし送信元（IP スプーフィング）も同時に落とせます。' },
       { kind: 'choice', title: '適用の注意', q: 'この ACL を Vlan10 に inbound で適用した後、ユーザ端末が<b>サーバからの戻りパケット</b>を受け取れるかについて正しいものは？',
         options: ['戻りパケットは Vlan10 の outbound を通るので、この inbound ACL の影響を受けない', '戻りパケットも同じ ACL で評価されるため、established の許可が必要', 'ステートフルなので自動で許可される', '戻りパケットは暗黙の deny で落ちる'],
-        answer: 0, explain: '方向の理解が重要です。Vlan10 の inbound = ユーザ → (L3SW) の方向。サーバ → ユーザの戻りは Vlan10 の outbound なので評価されません。逆にサーバ側 SVI の outbound に適用する設計にした場合は戻り方向も考慮が必要です。IOS の ACL は<b>ステートレス</b>です。' },
+        answer: 0, explain: '方向の理解が重要です。Vlan10 の inbound = ユーザ → (L3 スイッチ) の方向。サーバ → ユーザの戻りは Vlan10 の outbound なので評価されません。逆にサーバ側 SVI の outbound に適用する設計にした場合は戻り方向も考慮が必要です。IOS の ACL は<b>ステートレス</b>です。' },
     ],
     debrief: `<h3>実務での ACL 作成プロセス</h3><ol><li>要件を通信マトリクス（送信元 / 宛先 / プロトコル / ポート / 許可・拒否）に落とす</li><li><b>試験パターン表</b>を作る（境界値: 経理範囲の 63 と 64 など）</li><li>ACL を書き、机上で試験パターンを評価する（本ラボの自動評価に相当）</li><li>適用方向・適用位置を決める（送信元に近い inbound が基本）</li><li>実機適用後、同じパターン表で試験 → <code>show access-lists</code> のマッチ数も確認</li></ol>`,
   };
@@ -205,10 +205,10 @@ TcpTestSucceeded : ${ev(s, T.smb) === 'permit' ? 'True   ← ⚠ 来客から社
   const nat = {
     id: 'nat-inside-missing', stage: 5, level: 2, type: 'trouble', time: '20分',
     title: '新設フロアの VLAN だけインターネットに出られない',
-    skills: ['NAT/PAT', 'inside/outside', 'NAT 対象 ACL'],
+    skills: ['NAT/NAPT', 'inside/outside', 'NAT 対象 ACL'],
     scenario: `
       <p>4F の増床に伴い VLAN 40 (<code>10.40.0.0/24</code>) を新設しました。社内（他 VLAN）への通信は問題ありませんが、<b>インターネットに出られない</b>と申告がありました。既存の VLAN 10 / 20 はインターネット利用可能です。</p>
-      <p>インターネット接続はエッジルータ EDGE-RT01 で PAT（オーバーロード）しています。調査して修正してください。</p>`,
+      <p>インターネット接続はエッジルータ EDGE-RT01 で NAPT（オーバーロード）しています。調査して修正してください。</p>`,
     topology: `
   VLAN10 10.10.0.0/24 ─┐
   VLAN20 10.20.0.0/24 ─┤ (dot1q trunk)
@@ -270,7 +270,7 @@ ip nat inside source list NAT-SRC interface GigabitEthernet0/0 overload`,
         where: [/40/, /inside/i],
         answerText: 'Gi0/1.40 に ip nat inside が設定されておらず、10.40.0.0/24 の通信が NAT されずにプライベートアドレスのまま ISP へ出ている',
         hint: '<code>show ip nat statistics</code> の Inside interfaces と、ACL の範囲を確認しましょう。',
-        explain: 'NAT-SRC は 10.0.0.0/8 を許可しているので 10.40 も対象。足りないのは<b>受信インターフェースの inside 指定</b>です。NAT は「inside で受けて outside へ出る」パケットにだけ適用されます。' },
+        explain: 'NAT-SRC は 10.0.0.0/8 を許可しているので 10.40 も対象。足りないのは<b>受信 IF の inside 指定</b>です。NAT は「inside で受けて outside へ出る」パケットにだけ適用されます。' },
       { kind: 'fix', title: '修正と確認', q: '修正し、NAT 変換テーブルに VLAN 40 の端末が現れることを確認してください。',
         fixes: ['nat'], verify: { device: 'EDGE-RT01', cmd: /^show ip nat translations$|^ping 8\.8\.8\.8 source gi0\/1\.40$/, label: '<code>show ip nat translations</code> など' },
         explain: '<pre>interface GigabitEthernet0/1.40\n ip nat inside</pre>VLAN 新設の手順書テンプレートに「NAT inside」「DHCP リレー」「ACL」「監視登録」などの付帯設定チェックリストを入れておくと漏れを防げます。' },

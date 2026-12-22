@@ -310,7 +310,7 @@ ${cpOn(a) ? '*~10.0.99.10      133.243.238.164  2     12     64     3  1.204  -0
   const sdLab = {
     id: 'sdwan-app-route-design', stage: 2, level: 2, type: 'design', time: '30分',
     title: '2 回線の拠点で、アプリケーションごとに使う回線を決める',
-    skills: ['SD-WAN', 'color・TLOC', 'SLA の閾値', 'ローカルブレイクアウト'],
+    skills: ['SD-WAN', 'color・TLOC', 'SLA のしきい値', 'ローカルブレイクアウト'],
     scenario: `
       <p>拠点 40 か所の WAN を SD-WAN に移します。各拠点の WAN Edge は、キャリアの閉域網（color <code>mpls</code>）とインターネット（color <code>biz-internet</code>）の 2 回線を持ち、本社にコントローラがあります。</p>
       <p>アプリケーションの要件は次のとおりです。</p>
@@ -337,7 +337,7 @@ ${cpOn(a) ? '*~10.0.99.10      133.243.238.164  2     12     64     3  1.204  -0
         answerText: '基幹: mpls・本社　電話: mpls・本社　M365: biz-internet・拠点　その他の Web: どちらでも・本社' },
       { kind: 'choice', title: '品質が落ちたとき', q: '閉域網の損失が 2% になりました（回線は切れていない）。基幹システムの通信はどうなりますか？',
         options: ['閉域網のトンネルのまま', 'BFD で測った損失が SLA の 1% を超えたので、アプリケーションを考慮した経路（AAR）で biz-internet のトンネルに移る', '通信が止まる', 'OSPF の再計算を待ってから移る'],
-        answer: 1, explain: 'WAN Edge はトンネルごとに BFD で損失・遅延・ジッタを測り、SLA の閾値を超えたらそのアプリケーションを別のトンネルに移します。両方の回線のトンネルが張られているので、経路の再計算を待たずに移ります（Cisco の設計ガイド）。' },
+        answer: 1, explain: 'WAN Edge はトンネルごとに BFD で損失・遅延・ジッタを測り、SLA のしきい値を超えたらそのアプリケーションを別のトンネルに移します。両方の回線のトンネルが張られているので、経路の再計算を待たずに移ります（Cisco の設計ガイド）。' },
       { kind: 'multi', title: '回線側の FW', q: '拠点の回線側に FW がある場合、SD-WAN のために通す必要がある通信をすべて選んでください。',
         options: ['コントローラ（Validator・Controller・Manager）への DTLS / TLS の制御の接続', 'WAN Edge の間の IPsec のトンネル（UDP）', '拠点 LAN から本社のプロキシへの通信（オーバーレイの中を通る）', 'すべての通信を拒否してよい'],
         answer: [0, 1], explain: '回線側の FW・NAT では、制御の接続とトンネルの UDP を通します（ポートは製品の文書で確かめる）。拠点 LAN の通信はトンネルの中を通るので、回線側の FW の個別の許可は要りません。' },

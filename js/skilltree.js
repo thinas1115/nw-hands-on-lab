@@ -95,6 +95,10 @@ NW.skilltree = {
   "base-l4": "C",
   "base-icmp": "E",
   "design-param": "E",
+  "design-flow": "E",
+  "req-def": "E",
+  "design-basic": "E",
+  "design-detail": "E",
   "ops-init": "D",
   "wan-isp": "C",
   "ip-mtu": "C",
@@ -165,7 +169,11 @@ NW.skilltree = {
   "ts-logs": "ログ追跡",
   "ts-complex": "複合障害",
   "ts-incident": "障害対応",
-  "req-nfr": "要件定義",
+  "req-nfr": "非機能要件",
+  "design-flow": "設計の工程",
+  "req-def": "要件定義",
+  "design-basic": "基本設計",
+  "design-detail": "詳細設計",
   "test-coverage": "試験観点",
   "test-perf": "性能試験",
   "test-ha": "切替試験",
@@ -178,7 +186,7 @@ NW.skilltree = {
   "ts-host": "端末側の確認",
   "ip-binary": "2 進数",
   "ip-addr": "アドレスの種類",
-  "rt-svi": "SVI・L3 SW",
+  "rt-svi": "SVI・L3 スイッチ",
   "base-l4": "TCP/UDP・ポート",
   "base-icmp": "ICMP・traceroute",
   "design-param": "パラメータシート",
@@ -1101,7 +1109,7 @@ NW.skilltree = {
       },
       {
        "skill": "rt-redist",
-       "stage": "デフォルトを流す・フィルタ",
+       "stage": "デフォルトルートを流す・フィルタ",
        "lab": "ospf-default-from-bgp"
       },
       {
@@ -1600,6 +1608,18 @@ NW.skilltree = {
      "name": "要件と品質",
      "nodes": [
       {
+       "skill": "design-flow",
+       "stage": "工程と成果物",
+       "lab": "test-plan-from-requirements",
+       "rel": 1
+      },
+      {
+       "skill": "req-def",
+       "stage": "範囲・機能・規模",
+       "lab": "design-basic-from-requirements",
+       "rel": 1
+      },
+      {
        "skill": "req-nfr",
        "stage": "非機能要件",
        "lab": "test-nfr-availability"
@@ -1616,6 +1636,17 @@ NW.skilltree = {
      "short": "設計書",
      "name": "設計書",
      "nodes": [
+      {
+       "skill": "design-basic",
+       "stage": "方式を選ぶ",
+       "lab": "design-basic-from-requirements"
+      },
+      {
+       "skill": "design-detail",
+       "stage": "値と資料",
+       "lab": "param-sheet-review-pair",
+       "rel": 1
+      },
       {
        "skill": "design-param",
        "stage": "項目を決める・レビュー",
@@ -1977,6 +2008,19 @@ NW.skilltree = {
   ],
   "design-param": [
    "ops-change"
+  ],
+  "design-flow": [
+   "ops-change"
+  ],
+  "req-def": [
+   "design-flow"
+  ],
+  "design-basic": [
+   "req-def",
+   "ha-fhrp"
+  ],
+  "design-detail": [
+   "design-basic"
   ],
   "ops-init": [
    "base-cli"

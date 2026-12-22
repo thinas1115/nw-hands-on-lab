@@ -13,4 +13,4 @@ links:
   - {type: wan-circuit, endpoints: ["HQ-R1:Gi0/0/1", dx], circuit: c1}
   - {type: wan-circuit, endpoints: ["HQ-R1:Gi0/0/2", inet], circuit: c2}
 views:
-  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "どちらの回線の先も AWS の仮想ゲートウェイ（AS 64512、VPC 10.100.0.0/16）。BGP のネイバーは Direct Connect が 169.254.10.1、VPN が 169.254.20.1（トンネル 1）。拠点は省略"}
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "どちらの回線の先も AWS の仮想ゲートウェイ（AS 64512、VPC 10.100.0.0/16）。BGP ピアは Direct Connect が 169.254.10.1、VPN が 169.254.20.1（トンネル 1）。拠点は省略"}

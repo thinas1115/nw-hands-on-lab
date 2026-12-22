@@ -84,15 +84,15 @@
     'qos-voice-policy': [{ fig: cmp('QoS はキューが溜まる場所でしか効かない。契約 50M の回線は、ルータで 50M にシェーピングしてから優先制御する', [
       { head: '今回: trust が無く EF が 0 に書き換わり、WAN IF に service-policy も無い。キャリアが音声も同じ割合で捨てる', tone: 'r', h: 290, draw: (x, y) => { const c = qosNet(x, y, '!trust なし: EF → 0', '!service-policy なし');
         return c.s + c.go(0, 1, { c: 'b' }) + c.go(1, 2, { c: 'b' }) + c.go(2, 3, { c: 'b', label: '82M（1G で出る）' })
-          + bw(x + 20, y + 170, [[2, 'b', ''], [48, 'k', '50M まで送られる'], [32, 'r', '捨てられる 32M']], 5.2, 'キャリアの入口: voice 2M + bulk 80M = 82M、50M を超えた分は区別なく廃棄')
+          + bw(x + 20, y + 170, [[2, 'b', ''], [48, 'k', '50M まで送られる'], [32, 'r', '捨てられる 32M']], 5.2, 'キャリアの入口: voice 2M + bulk 80M = 82M、50M を超えた分は区別なく破棄')
           + t(x + 20, y + 222, '捨てられる割合 = (82 − 50) ÷ 82 ≒ 39%（voice も 39%）', { size: 11, fill: C.red, bold: true }); },
         note: ['ルータの出口は物理 1G なので空いて見え、キューが溜まらず優先制御が働きません。', '確認: tgen run の voice 行 Loss %、BR-RT03 の show policy-map interface Gi0/0 が空、ACC-BR03 の show mls qos interface Gi0/5 が not trusted。'] },
       { head: '修正: ACC-BR03 Gi0/5・Gi0/24 に mls qos trust dscp、BR-RT03 Gi0/0 に service-policy output WAN-SHAPE', tone: 'g', h: 290, draw: (x, y) => { const c = qosNet(x, y, 'trust dscp: EF のまま', 'shape 50M + LLQ');
         return c.s + c.go(0, 1, { c: 'b' }) + c.go(1, 2, { c: 'b' }) + c.go(2, 3, { c: 'g', label: '50M 以内' })
           + bw(x + 20, y + 170, [[2, 'g', ''], [48, 'k', 'bulk 48M']], 5.2, 'BR-RT03 の出口 50M: voice 2M は LLQ で先に全量、残り 48M を他のクラスで分ける')
-          + t(x + 20, y + 222, 'bulk の超過 32M はルータで捨てる。voice のロス 0%', { size: 11, fill: C.green, bold: true }); },
+          + t(x + 20, y + 222, 'bulk の超過 32M はルータで捨てる。voice の損失 0%', { size: 11, fill: C.green, bold: true }); },
         note: ['キャリアに捨てられる前に、自分で 50M に並べ替えて送ります。', '片方だけでは直りません。シェーピングだけなら音声を見分けられず、trust だけならキャリアで捨てられます。', '確認: show policy-map interface Gi0/0 の VOICE (LLQ) の packets、tgen run で voice の Loss 0%。'] },
-      { head: '追加試験: voice を 15M にすると LLQ の上限 10M を超えた 5M が捨てられ、他クラスは守られる', tone: 'a', h: 150, draw: (x, y) => bw(x + 20, y + 40, [[10, 'g', '10M'], [40, 'k', '他のクラス 40M']], 5.2, 'BR-RT03 の出口 50M（緑 = voice）') + bw(x + 20 + 50 * 5.2 + 10, y + 40, [[5, 'r', '5M']], 5.2, '') + t(x + 20 + 50 * 5.2 + 10, y + 82, 'voice の超過分を廃棄', { size: 11, fill: C.red }),
+      { head: '追加試験: voice を 15M にすると LLQ の上限 10M を超えた 5M が捨てられ、他クラスは守られる', tone: 'a', h: 150, draw: (x, y) => bw(x + 20, y + 40, [[10, 'g', '10M'], [40, 'k', '他のクラス 40M']], 5.2, 'BR-RT03 の出口 50M（緑 = voice）') + bw(x + 20 + 50 * 5.2 + 10, y + 40, [[5, 'r', '5M']], 5.2, '') + t(x + 20 + 50 * 5.2 + 10, y + 82, 'voice の超過分を破棄', { size: 11, fill: C.red }),
         note: ['LLQ は輻輳時に上限を超えた分を捨て、他のクラスの帯域を取り上げません。', 'G.711 1 通話 ≒ 87kbps なので、10M は約 100 通話分。同時通話数の上限として運用に伝えます。'] },
     ]) }],
     'wlan-channel-design': [{ fig: cmp('無線 LAN は 1 つのチャネルを AP と端末で分け合う。隣の AP と重ならないチャネルを使い、AP 1 台の端末数を見積もる', [

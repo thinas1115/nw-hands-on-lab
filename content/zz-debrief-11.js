@@ -54,22 +54,22 @@ Vl10 Active / Vl20 Standby                 同じ
   },
 
   'hsrp-preempt-missing': {
-    why: `<p>HSRP は既定では preempt（優先度が高い側がアクティブを奪い返す動作）をしません。CORE-SW01 が再起動している間に CORE-SW02 がアクティブになり、CORE-SW01 が戻ってきても、preempt が無いので CORE-SW02 がアクティブのままです。</p>
+    why: `<p>HSRP は既定では preempt（優先度が高い側が Active を奪い返す動作）をしません。CORE-SW01 が再起動している間に CORE-SW02 が Active になり、CORE-SW01 が戻ってきても、preempt が無いので CORE-SW02 が Active のままです。</p>
 <p>一方、STP のルートブリッジは CORE-SW01 のままなので、アクセススイッチからの L2 の経路は CORE-SW01 を向いています。端末から GW（仮想 IP）へのフレームは CORE-SW01 に届き、Po1 を渡って CORE-SW02 でルーティングされます。L2 の経路と L3 の出口がずれると、コア間リンクに余計なトラフィックが流れます。</p>
 <div class="calc">Po1 の使用率  修正前 約 1.7 Gbps（in 1,712,000,000 bps）→ 修正後 約 42 Mbps
-端末 → ACC → CORE-SW01（STP ルート）→ Po1 → CORE-SW02（HSRP アクティブ）→ 上流
+端末 → ACC → CORE-SW01（STP ルート）→ Po1 → CORE-SW02（HSRP Active）→ 上流
 preempt delay minimum 60 → 起動後 60 秒は奪わない（OSPF・STP・アップリンクの収束待ち）</div>`,
     qa: [
-      `<b>設問1（原因）</b> 正解は「CORE-SW01 に preempt が無い」です。<code>show standby brief</code> の P 列が空です。プライオリティは 110 で CORE-SW02 の 100 より高く、バージョンも v2 で揃っています。Vlan10 がダウンしていれば Standby にもなりません。`,
+      `<b>設問1（原因）</b> 正解は「CORE-SW01 に preempt が無い」です。<code>show standby brief</code> の P 列が空です。優先度は 110 で CORE-SW02 の 100 より高く、バージョンも v2 で揃っています。Vlan10 がダウンしていれば Standby にもなりません。`,
       `<b>設問2（Po1 の使用率）</b> 正解は「STP のルートは CORE-SW01 なので、端末 → GW の通信が CORE-SW01 を経由して Po1 を渡る」です。HSRP の hello は数 kbps で、使用率には影響しません。CORE-SW02 の性能や ARP の量とも関係ありません。`,
       `<b>設問3（修正）</b> <code>standby 10 preempt delay minimum 60</code> を入れ、<code>show standby brief</code> で CORE-SW01 が Active になったことを確認して保存します。delay を付けないと、次回の再起動直後に経路が無いまま奪い返し、通信が一時的に途切れます。`,
     ],
     field: `<ol><li>FHRP の設計では、preempt を戻したい側に設定し、delay で収束を待つようにします。</li>
-<li>VLAN ごとに HSRP のアクティブと STP のルートを同じ機器に揃えます。</li>
-<li>保守作業の事後確認に <code>show standby brief</code> を入れ、作業前とアクティブが同じかを比べます。</li>
+<li>VLAN ごとに HSRP の Active と STP のルートを同じ機器に揃えます。</li>
+<li>保守作業の事後確認に <code>show standby brief</code> を入れ、作業前と Active が同じかを比べます。</li>
 <li>コア間リンクの使用率の急増は、L2 と L3 のずれ（今回）やループのサインとして監視します。</li></ol>`,
     pit: [
-      `preempt を入れずに運用し、再起動のたびにアクティブが入れ替わる。`,
+      `preempt を入れずに運用し、再起動のたびに Active が入れ替わる。`,
       `preempt delay を付けず、起動直後に奪い返してブラックホールを作る。`,
       `HSRP だけ揃えて STP のルートを揃えない（またはその逆）。`,
     ],
@@ -79,7 +79,7 @@ preempt delay minimum 60 → 起動後 60 秒は奪わない（OSPF・STP・ア�
   },
 
   'archive-diff-rollback': {
-    why: `<p>IOS の archive 機能を有効にすると、設定の保存時や一定間隔で設定ファイルを自動で残し、<code>log config</code> で「誰が・いつ・どのコマンドを入れたか」も記録できます。2 つの設定ファイルの差分は <code>show archive config differences</code> で出せます。</p>
+    why: `<p>IOS の archive 機能を有効にすると、設定の保存時や一定間隔でコンフィグを自動で残し、<code>log config</code> で「誰が・いつ・どのコマンドを入れたか」も記録できます。2 つのコンフィグの差分は <code>show archive config differences</code> で出せます。</p>
 <div class="calc">archive log（昨夜 ope03 が削除した行）
   no 30 permit udp ... host 10.0.5.20 eq snmp
   no 40 permit tcp ... host 10.0.5.20 eq 9100   ← プリンタの RAW 印刷

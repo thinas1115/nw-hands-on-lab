@@ -37,28 +37,28 @@
   };
   NW.setDebriefFigs({
     'stp-root-design': [{ fig: cmp('ルートブリッジの決まり方と、VLAN ごとにブロックされるアップリンク', [
-      { head: '既定値のまま（全台プライオリティ 32768）: MAC が最小の ACC-SW01 がルートになる', tone: 'r', h: 270, draw: (x, y) => stp3(x, y, null, { a0: '!ルート', s0: '7c0e.ce21.a000', s1: '7c0e.ce21.b000' }),
-        note: ['ブリッジ ID は「プライオリティ＋VLAN 番号」と MAC を並べた値で、小さい方がルートになります。', 'プライオリティが同じなら MAC で決まり、MAC が最小の ACC-SW01（0019.e7a0.1100、古い機種）がルートになります。', 'ACC-SW02・03 の通信がコアから ACC-SW01 を経由し、1G のアップリンクに集中します。'] },
+      { head: '既定値のまま（全台優先度 32768）: MAC が最小の ACC-SW01 がルートになる', tone: 'r', h: 270, draw: (x, y) => stp3(x, y, null, { a0: '!ルート', s0: '7c0e.ce21.a000', s1: '7c0e.ce21.b000' }),
+        note: ['ブリッジ ID は「優先度＋VLAN 番号」と MAC を並べた値で、小さい方がルートになります。', '優先度が同じなら MAC で決まり、MAC が最小の ACC-SW01（0019.e7a0.1100、古い機種）がルートになります。', 'ACC-SW02・03 の通信がコアから ACC-SW01 を経由し、1G のアップリンクに集中します。'] },
       { head: 'VLAN 10: CORE-SW01 を priority 4096 でルートにする（HSRP Active も CORE-SW01）', tone: 'g', h: 270, draw: (x, y) => stp3(x, y, 0, { s0: 'ルート / HSRP Active' }),
         note: ['各アクセスはルートまでのコストが小さい方をルートポートにします（ショート方式: 1G = 4、2G の Po = 3）。', 'ACC-SW02 から見て CORE-SW01 直結は 4、CORE-SW02 経由は 4 + 3 = 7 なので、CORE-SW02 へのアップリンクが代替ポート（破棄）になります。', '確認: アクセスで show spanning-tree vlan 10 の Role 列（Root / Altn）。'] },
       { head: 'VLAN 20: CORE-SW02 を priority 4096 でルートにする（HSRP Active も CORE-SW02）', tone: 'g', h: 270, draw: (x, y) => stp3(x, y, 1, { s1: 'ルート / HSRP Active' }),
         note: ['VLAN 20 では逆に CORE-SW01 へのアップリンクが代替ポートになります。', 'Rapid PVST+ は VLAN ごとに計算するので、2 本のアップリンクを VLAN ごとに使い分けられます。', 'STP のルートと HSRP の Active を同じコアにそろえると、端末から GW までが最短になります。'] },
     ]) }],
     'stp-root-moved': [{ fig: cmp('持ち込みのスイッチがルートを奪い、本社の通信が倉庫を経由した', [
-      { head: '設計: VLAN 10/20 のルートは CORE-SW01（ただしプライオリティは未設定の 32768 のまま）', tone: 'a', h: 260, draw: (x, y) => wh(x, y, 0),
+      { head: '設計: VLAN 10/20 のルートは CORE-SW01（ただし優先度は未設定の 32768 のまま）', tone: 'a', h: 260, draw: (x, y) => wh(x, y, 0),
         note: ['設計書ではルートは CORE-SW01 でしたが、実機には spanning-tree vlan … priority が入っておらず、全台 32768 のままでした。', 'この状態では MAC が一番小さいスイッチが来た時点でルートが移ります。'] },
       { head: '今回: WH-SW01（MAC 0011.2133.5e00）がルートになり、CORE-SW01 も倉庫方向をルートポートにした', tone: 'r', h: 380, draw: (x, y) => wh(x, y, 1),
         note: ['ブリッジ ID が最小の WH-SW01 がルートになり、全スイッチがルートまでの最短経路を選び直しました。', 'CORE-SW01 は倉庫方向の Gi1/0/24 をルートポート、Gi1/0/2 を代替ポート（BLK）にし、本社の通信が倉庫を経由して 1G が飽和しました。', '2 本つないだループは STP がブロックしているのでストームにはなっていません。', '確認: CORE-SW01 の show spanning-tree root（Root Port Gi1/0/24、Cost 8）、ログの ROOTCHANGE。'] },
       { head: '修正: CORE-SW01 に priority 4096 を明示し、Gi1/0/24 に root guard', tone: 'g', h: 380, draw: (x, y) => wh(x, y, 2),
         note: ['spanning-tree vlan 10,20 priority 4096 でルートを取り戻します（root primary マクロは 24576 で、後からもっと小さい機器が来ると負けます）。', 'spanning-tree guard root は、このポートで自分より優位な BPDU を受けるとポートを root-inconsistent（ブロック）にします。配下にスイッチがあること自体は許します。', '運用面では、エッジポートに BPDU Guard を全面適用し、設計値と実機を定期的に突き合わせます。'] },
     ]) }],
-    'lag-member-suspended': [{ fig: cmp('EtherChannel のメンバーは Po と同じ条件でないと束ねられない', [
+    'lag-member-suspended': [{ fig: cmp('LAG のメンバは Po と同じ条件でないと束ねられない', [
       { head: '設計: Gi0/1・Gi0/2 とも trunk 許可 10,20,30 で Po1 に束ねる', tone: 'g', h: 160, draw: (x, y) => po(x, y, false),
-        note: ['速度・デュプレックス・モード・許可 VLAN・ネイティブ VLAN が Po と一致しているメンバーだけが (P) で束ねられます。'] },
+        note: ['速度・デュプレックス・モード・許可 VLAN・ネイティブ VLAN が Po と一致しているメンバだけが (P) で束ねられます。'] },
       { head: '今回: 先月の作業で Gi0/2 だけ許可 VLAN を 10,20 に変更 → suspended', tone: 'r', h: 170, draw: (x, y) => po(x, y, true),
         note: ['ログに「vlan mask is different」と出て、Gi0/2 は (s) suspended になりました。', '1 本残っていれば通信はできるので苦情は出ず、帯域 1G・冗長なしの状態が 1 か月続きました。', '確認: show etherchannel summary のフラグ、show interfaces Po1 | include BW の 1000000 Kbit/sec。'] },
       { head: '修正: interface Po1 で switchport trunk allowed vlan 10,20,30 に揃える', tone: 'g', h: 160, draw: (x, y) => po(x, y, false),
-        note: ['Po に入れた設定は全メンバーに反映されるので、メンバーごとの不一致が起きません。', '両端（ACC-SW03 と DIST-SW01）の show etherchannel summary で (P) を確かめます。'] },
+        note: ['Po に入れた設定は全メンバに反映されるので、メンバごとの不一致が起きません。', '両端（ACC-SW03 と DIST-SW01）の show etherchannel summary で (P) を確かめます。'] },
     ]) }],
   });
 })();

@@ -28,7 +28,7 @@ NW.addLearnCfg({
     ],
   },
   'sec-nat': {
-    'PAT（送信元 NAT）': [
+    'NAPT（送信元 NAT）': [
       ['設定例: 社内からインターネットへ（外側 IF の IP に変換）', [
         'interface GigabitEthernet0/1',
         ' ip nat inside',

@@ -18,4 +18,4 @@ links:
   - {type: wan-circuit, endpoints: ["BR-RT03:Gi0/0", wan], circuit: c1}
   - {type: wan-circuit, endpoints: ["受信機:port2", wan], circuit: c2}
 views:
-  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "WAN は物理 1G・契約 50M (超過分はキャリアで廃棄)。本社側の機器は省略"}
+  - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "WAN は物理 1G・契約 50M (超過分はキャリアで破棄)。本社側の機器は省略"}

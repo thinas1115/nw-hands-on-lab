@@ -61,7 +61,7 @@
     s += wire(94, 150, 180, 150) + wire(236, 138, 374, 72) + wire(236, 162, 372, 228) + wire(426, 72, 564, 138) + wire(428, 228, 564, 162) + wire(620, 150, 662, 150);
     s += side(236, 138, 374, 72, { off: -14, c: 'b' }) + side(426, 72, 564, 138, { off: -14, c: 'b' }) + t(400, 22, '往路: R1 の経路表で R2 経由', { size: 11.5, anchor: 'middle', fill: C.blue });
     s += side(564, 162, 428, 228, { off: -14, c: 'r', ng: true, trim: [10, 30] }) + t(560, 236, '復路: R4 の経路表で FW 経由', { size: 11.5, fill: C.red });
-    s += t(400, 300, 'FW は往路のセッションを見ていないので、戻りのパケットを廃棄する', { size: 11.5, anchor: 'middle', fill: C.red });
+    s += t(400, 300, 'FW は往路のセッションを見ていないので、戻りのパケットを破棄する', { size: 11.5, anchor: 'middle', fill: C.red });
     return svg(720, 316, s, '往路と復路が別の経路を通るとき');
   })();
 
@@ -100,8 +100,8 @@
   after('rt-principle', 'ネクストホップの再帰検索', { h: '往路と復路', fig: asym, memo: 'rt-principle:5', body: {
     need: '行きの経路だけを確かめて、通信できると判断してしまうことがあります。',
     what: '往路は送信側から順に各ルータの経路表で、復路は受信側から順に各ルータの経路表で、別々に決まります。',
-    result: '往路と復路が別の経路を通ると（非対称）、途中のステートフルな FW はセッションの片側しか見ないので、戻りのパケットを廃棄します。復路の経路がないと、往路が届いても通信は成立しません。',
-    check: '両方向から <code>traceroute</code> を実行し、通過するルータを比べます。FW のログで、セッションのない戻りのパケットを廃棄した記録を見ます。',
+    result: '往路と復路が別の経路を通ると（非対称）、途中のステートフルな FW はセッションの片側しか見ないので、戻りのパケットを破棄します。復路の経路がないと、往路が届いても通信は成立しません。',
+    check: '両方向から <code>traceroute</code> を実行し、通過するルータを比べます。FW のログで、セッションのない戻りのパケットを破棄した記録を見ます。',
   } });
   after('rt-principle', '往路と復路', { h: '使用例: 拠点ルータの経路表', fig: usePrin, memo: 'rt-principle:6', body: {
     need: '拠点ルータは、本社への閉域網（OSPF）と、インターネット回線（デフォルトルート）の 2 つの出口を持ちます。',
@@ -113,11 +113,11 @@
   // ================================================================ rt-static
   // 対向の先で障害が起きても、スタティックは消えない
   const remote = (() => {
-    const P = panels(2, { dir: 'v', arrow: false, h: 176, heads: ['① 平常時: R1 の Gi0/1 は事業者の L2 装置につながり、その先に本社の R2', '② R2 が止まった: R1 の Gi0/1 は up のまま。スタティックは消えず、通信は止まる'], tones: ['k', 'r'] });
+    const P = panels(2, { dir: 'v', arrow: false, h: 176, heads: ['① 平常時: R1 の Gi0/1 はキャリアの L2 装置につながり、その先に本社の R2', '② R2 が止まった: R1 の Gi0/1 は up のまま。スタティックは消えず、通信は止まる'], tones: ['k', 'r'] });
     let s = P.s;
     [0, 1].forEach(i => {
       const y = P.ys[i] + 84;
-      s += rtr(90, y, 'R1', 'Gi0/1 up') + dev(330, y, 'switch', '事業者の L2 装置') + rtr(560, y, 'R2', '10.255.1.1');
+      s += rtr(90, y, 'R1', 'Gi0/1 up') + dev(330, y, 'switch', 'キャリアの L2 装置') + rtr(560, y, 'R2', '10.255.1.1');
       s += wire(120, y, 298, y, { w: 2 }) + wire(362, y, 530, y, { w: 2, c: i ? 'r' : 'k', dash: !!i });
       s += side(120, y, 298, y, { off: -16, c: 'b', trim: [6, 6] }) + side(362, y, 530, y, i ? { off: -16, c: 'r', trim: [6, 70], ng: true } : { off: -16, c: 'b', trim: [6, 6] });
       s += t(40, P.ys[i] + P.h - 14, i ? 'R1 の経路表: S 10.0.0.0/16 via 10.255.1.1 は残る（IF が up で、ネクストホップも直結のサブネット）' : 'R1 の経路表: S 10.0.0.0/16 via 10.255.1.1', { size: 11.5, fill: i ? C.red : C.ink });
@@ -167,7 +167,7 @@
   tag('rt-static', '戻りの経路', 'rt-static:1');
   tag('rt-static', 'フローティングスタティック', 'rt-static:2');
   append('rt-static', '切り替わる流れ', [{ fig: remote, memo: 'rt-static:3', body: {
-    need: '主回線と R1 の間に事業者の L2 装置がある回線では、本社側のルータや回線の先が止まっても、R1 の IF はリンクアップのままです。',
+    need: '主回線と R1 の間にキャリアの L2 装置がある回線では、本社側のルータや回線の先が止まっても、R1 の IF はリンクアップのままです。',
     what: 'スタティックは、出力 IF がダウンするか、ネクストホップに届く経路がなくなったときだけ経路表から消えます。ネクストホップ 10.255.1.1 は直結のサブネットの中なので、IF が up の間は有効と判定されます。',
     result: '主経路が残ったままなので、フローティングの予備経路は経路表に入らず、通信は止まったままになります。',
     check: '<code>show ip route static</code> で主経路が残っているか、<code>show ip arp 10.255.1.1</code> でネクストホップの ARP が Incomplete になっていないかを見ます。',
@@ -285,7 +285,7 @@
   } }, { fig: mtuFig, memo: 'rt-ospf-adj:3', body: {
     need: 'Hello の値がすべて合っていても、IF の MTU が違うと隣接が Full になりません。',
     what: 'DBD には送信側の IF の MTU が入っていて、受信側は自分の MTU より大きい値の DBD を受け取りません（RFC 2328 10.6）。',
-    result: 'MTU の小さい側は ExStart、大きい側は Exchange で止まり、数分ごとに Down からやり直します。<code>ip ospf mtu-ignore</code> はこの確認を止めるだけで、大きいパケットが廃棄される状態は変わらないので、MTU をそろえます。',
+    result: 'MTU の小さい側は ExStart、大きい側は Exchange で止まり、数分ごとに Down からやり直します。<code>ip ospf mtu-ignore</code> はこの確認を止めるだけで、大きいパケットが破棄される状態は変わらないので、MTU をそろえます。',
     check: '両方で <code>show ip ospf neighbor</code>（EXSTART / EXCHANGE）と <code>show interfaces Gi0/1</code> の MTU の行を見ます。',
   } }]);
   tag('rt-ospf-adj', 'passive-interface', 'rt-ospf-adj:5');
@@ -426,7 +426,7 @@
       } else {
         s += term(330, Y + 140, 350, ['CORE# show ip route ospf', '!O IA  10.2.0.0/22 [110/20] via 10.0.0.2'], { size: 11 });
         s += term(330, Y + 200, 350, ['ABR# show ip route 10.2.0.0 255.255.252.0', 'O  10.2.0.0/22 is a summary, Null0'], { size: 11 });
-        s += t(40, Y + 160, ['10.2.3.0/24 が切れても、', '範囲の中の経路が 1 本でも残っていれば', 'ABR は /22 を出し続けるので、', 'CORE の経路表は変わらない。', 'ABR には Null0 の経路が入る', '（範囲内の存在しない宛先は廃棄）。'], { size: 12, lh: 19 });
+        s += t(40, Y + 160, ['10.2.3.0/24 が切れても、', '範囲の中の経路が 1 本でも残っていれば', 'ABR は /22 を出し続けるので、', 'CORE の経路表は変わらない。', 'ABR には Null0 の経路が入る', '（範囲内の存在しない宛先は破棄）。'], { size: 12, lh: 19 });
       }
     });
     return svg(720, P.ys[1] + H + 8, s, '集約の前後の CORE の経路表');
@@ -483,13 +483,13 @@
   append('rt-ospf-design', 'コストと参照帯域', [{ fig: costCmp, memo: 'rt-ospf-design:5', body: {
     need: '10G と 1G のリンクが同じ宛先に並んでいるとき、参照帯域が 100M のままだと、どちらもコスト 1 になります。',
     what: 'コスト = 参照帯域 ÷ IF の帯域（1 未満は 1）です。参照帯域を 100G（100000 Mbps）にすると、10G は 10、1G は 100 になります。',
-    result: '既定のままだと ECMP で 1G にもフローが振り分けられ、1G の帯域を超えると廃棄されます。参照帯域を上げると 10G だけを使い、1G は 10G が切れたときの迂回路になります。',
+    result: '既定のままだと ECMP で 1G にもフローが振り分けられ、1G の帯域を超えると破棄されます。参照帯域を上げると 10G だけを使い、1G は 10G が切れたときの迂回路になります。',
     check: '<code>show ip ospf interface brief</code> の Cost 列と、<code>show ip route ospf</code> の via の行数（2 行なら ECMP）を見ます。',
   } }]);
   append('rt-ospf-design', 'ABR での集約', [{ fig: sumRt, memo: 'rt-ospf-design:4', body: {
     need: '集約しないと、拠点の /24 が 1 本切れるたびに、エリア 0・2 の全ルータの経路表から 1 行消えます。',
     what: 'ABR に area 1 range を書くと、範囲の中のエリア 1 の経路を 1 本の Type 3 にまとめて出します。範囲の中の経路が 1 本でも残っていれば、集約経路を出し続けます。',
-    result: 'CORE の経路表は 10.2.0.0/22 の 1 行になり、拠点の /24 が切れても変わりません。ABR には Null0 への集約経路が入り、範囲の中の存在しない宛先はループせずに廃棄されます。',
+    result: 'CORE の経路表は 10.2.0.0/22 の 1 行になり、拠点の /24 が切れても変わりません。ABR には Null0 への集約経路が入り、範囲の中の存在しない宛先はループせずに破棄されます。',
     check: 'CORE で <code>show ip route ospf</code> の O IA の行、ABR で <code>show ip route 10.2.0.0 255.255.252.0</code> の「is a summary, Null0」を見ます。',
   } }]);
   after('rt-ospf-design', 'ABR での集約', { h: '使用例: 本社と拠点のエリア', fig: useDes, memo: 'rt-ospf-design:7', body: {
@@ -523,7 +523,7 @@
   // 状態遷移: 正常と Active
   const bgpSeq = (() => {
     const A = 'R1（10.0.0.1）', B = 'ISP-R（10.0.0.2）', H1 = 10 * 30 + 92, H2 = 5 * 30 + 92;
-    const P1 = panels(1, { y: 0, h: H1, heads: ['① 正常: TCP の接続 → OPEN → KEEPALIVE → Established'] }), P2 = panels(1, { y: H1 + 20, h: H2, heads: ['② TCP 179 が ACL で廃棄されるとき: Active で止まる'] });
+    const P1 = panels(1, { y: 0, h: H1, heads: ['① 正常: TCP の接続 → OPEN → KEEPALIVE → Established'] }), P2 = panels(1, { y: H1 + 20, h: H2, heads: ['② TCP 179 が ACL で破棄されるとき: Active で止まる'] });
     let s = P1.s + P2.s;
     s += seq([[A, 150], [B, 470]], [
       [A, B, 'SYN（宛先ポート 179）', 'b'], [B, A, 'SYN-ACK', 'b'], [A, B, 'ACK', 'b'],
@@ -639,7 +639,7 @@
   append('rt-bgp-peer', 'ピアの状態', [{ fig: bgpSeq, memo: 'rt-bgp-peer:1', body: {
     need: '状態の名前だけでは、Active で止まっているときに何が届いていないのかが分かりません。',
     what: 'BGP は先に TCP 179 の接続を作り、OPEN で AS 番号・保持時間・ルータ ID を交換し、KEEPALIVE を受けると Established になります。TCP がつながらないと Connect と Active を繰り返します。',
-    result: 'Active は TCP の接続ができていない状態です（相手の IP に届かない、ACL で 179 が廃棄、送信元 IP が相手の neighbor の設定と違う）。OPEN の値が違うと NOTIFICATION を送って Idle に戻ります。',
+    result: 'Active は TCP の接続ができていない状態です（相手の IP に届かない、ACL で 179 が破棄、送信元 IP が相手の neighbor の設定と違う）。OPEN の値が違うと NOTIFICATION を送って Idle に戻ります。',
     check: '<code>show ip bgp summary</code> の State/PfxRcd 列、<code>show ip bgp neighbors 10.0.0.2</code> の「BGP state =」と「Last reset」の行を見ます。',
   } }]);
   append('rt-bgp-peer', 'update-source', [{ fig: updFail, memo: 'rt-bgp-peer:5', body: {
@@ -966,7 +966,7 @@
       if (i < rows.length - 1) s += arrow(L0 + LW / 2, y + 40, L0 + LW / 2, y + 80, { c: 'k' }) + (i ? t(L0 + LW / 2 + 8, y + 64, '一致しない', { size: 11, fill: C.sub }) : '');
       if (r) s += arrow(L0 + LW, y + 20, RX - 4, y + 20, { c: c === 'b' ? 'b' : 'k' }) + (i < 3 ? t((L0 + LW + RX) / 2, y + 12, '一致', { size: 11, anchor: 'middle', fill: C.sub }) : '') + box(RX, y, RW, 40, r, { c: c === 'b' ? 'b' : 'w', size: 11.5, bold: c === 'b' });
     });
-    s += t(20, 356, ['ACL の deny に当たった通信は「一致しない」になり、次の seq に進む。', 'route-map の deny の seq に一致した通信と、最後まで一致しなかった通信は、通常の経路表で転送される（廃棄されない）。'], { size: 12, lh: 19 });
+    s += t(20, 356, ['ACL の deny に当たった通信は「一致しない」になり、次の seq に進む。', 'route-map の deny の seq に一致した通信と、最後まで一致しなかった通信は、通常の経路表で転送される（破棄されない）。'], { size: 12, lh: 19 });
     return svg(720, 396, s, 'PBR の route-map を上から評価する');
   })();
 
@@ -995,7 +995,7 @@
     s += dev(PC[0], PC[1], 'pc', 'PC', { sub: '10.1.10.5' }) + rtr(R1[0], R1[1], 'R1') + rtr(R2[0], R2[1], 'R2') + dev(SV[0], SV[1], 'server', 'サーバ', { sub: '10.2.0.10' }) + dev(FW[0], FW[1], 'fw', 'FW');
     s += t(300, 246, '回線 B', { size: 11.5, anchor: 'middle' });
     s += term(20, 306, 680, ['FW# show logging | include 106015', '%ASA-6-106015: Deny TCP (no connection) from 10.2.0.10/443 to 10.1.10.5/51234', '               flags SYN ACK on interface outside'], { size: 11 });
-    s += t(20, 396, ['PBR は R1 で受けた往路にだけ効く。戻りは R2 の経路表で決まるので回線 B を通り、', 'FW は SYN を見ていないので SYN-ACK を廃棄する。戻りの R2 にも同じ PBR を入れるか、FW を両方の経路に置く。'], { size: 12, lh: 19 });
+    s += t(20, 396, ['PBR は R1 で受けた往路にだけ効く。戻りは R2 の経路表で決まるので回線 B を通り、', 'FW は SYN を見ていないので SYN-ACK を破棄する。戻りの R2 にも同じ PBR を入れるか、FW を両方の経路に置く。'], { size: 12, lh: 19 });
     return svg(720, 434, s, '往路と復路で通る回線が違うとき');
   })();
 
@@ -1029,25 +1029,25 @@
       + '<ul class="lead-pts"><li>経路表は宛先しか見ないので、送信元・ポート番号で出口を変えたいときに使います。</li><li>一致しなかったパケットは、通常の経路表で転送されます。</li><li>効くのは受信した IF に付けた方向だけです。戻りの通信は相手側の経路表で決まるので、非対称になることがあります。</li><li>行き先の回線が止まったときの動作を、verify-availability と track で決めておきます。</li></ul>'; }
   NW.addLearnIntro({ 'rt-pbr': [{ h: 'PBR とは', fig: pbrWhat, memo: 'rt-pbr:1', body: {
     need: '経路表は宛先だけで出口を決めるので、同じ宛先への通信を送信元ごとに別の回線へ出すことができません。',
-    what: 'PBR は受信した IF に route-map を付け、match（ACL で送信元などを指定）に一致したパケットを、set で指定した next-hop に転送します。',
+    what: 'PBR は受信した IF に route-map を付け、match（ACL で送信元などを指定）に一致したパケットを、set で指定したネクストホップに転送します。',
     result: 'ゲストの VLAN から来た通信だけがインターネット回線に出て、社員の通信は経路表どおり閉域網に出ます。',
     check: '<code>show ip policy</code> で IF と route-map の対応、<code>show route-map PBR-GUEST</code> の Policy routing matches の数が増えるかを見ます。',
   } }] });
   append('rt-pbr', '設定の形', [{ fig: pbrOrder, memo: 'rt-pbr:2', body: {
     need: 'route-map に複数の seq や deny があると、どのパケットが PBR の対象になり、どれが経路表で転送されるのかが分かりにくくなります。',
     what: 'route-map は seq の小さい順に評価し、最初に一致した seq で決まります。permit の seq なら set の行き先へ、deny の seq なら PBR をせずに経路表で転送します。',
-    result: 'どの seq にも一致しないパケットも経路表で転送されます。PBR の route-map の deny は廃棄ではありません。',
+    result: 'どの seq にも一致しないパケットも経路表で転送されます。PBR の route-map の deny は破棄ではありません。',
     check: '<code>show route-map PBR-GUEST</code> で seq ごとの Policy routing matches の数を見ます。',
   } }]);
-  after('rt-pbr', '設定の形', { h: 'next-hop と default next-hop', fig: pbrNh, memo: 'rt-pbr:3', body: {
+  after('rt-pbr', '設定の形', { h: 'set ip next-hop と set ip default next-hop', fig: pbrNh, memo: 'rt-pbr:3', body: {
     need: '社内宛の通信は閉域網、それ以外はインターネット回線、のように経路表と組み合わせたいときは、set ip next-hop では足りません。',
     what: 'set ip next-hop は経路表より先に使われます。set ip default next-hop は、経路表に宛先の明示的な経路（デフォルトルート以外）がないときだけ使われます。',
     result: 'default next-hop にすると、経路表に 10.0.0.0/8 がある社内宛は閉域網、デフォルトルートしかない宛先はインターネット回線に出ます。',
     check: '<code>show route-map</code> の Set clauses の行（ip next-hop / ip default next-hop）と、<code>show ip route 10.2.0.5</code> を見ます。',
   } });
-  after('rt-pbr', 'next-hop と default next-hop', { h: '往路と復路が違う回線を通るとき', fig: pbrAsym, memo: 'rt-pbr:4', body: {
+  after('rt-pbr', 'set ip next-hop と set ip default next-hop', { h: '往路と復路が違う回線を通るとき', fig: pbrAsym, memo: 'rt-pbr:4', body: {
     need: 'PBR で往路の回線を変えても、戻りの通信は相手側のルータの経路表で決まります。',
-    what: 'R1 の PBR で SYN が回線 A を通り、サーバの SYN-ACK は R2 の経路表で回線 B を通ります。回線 B の FW は SYN を見ていないので、セッションのない SYN-ACK として廃棄します。',
+    what: 'R1 の PBR で SYN が回線 A を通り、サーバの SYN-ACK は R2 の経路表で回線 B を通ります。回線 B の FW は SYN を見ていないので、セッションのない SYN-ACK として破棄します。',
     result: 'TCP の接続ができません。戻りの R2 にも PBR を入れて同じ回線に戻すか、FW を通る経路を往復でそろえます。',
     check: 'FW のログ（ASA なら %ASA-6-106015 Deny TCP (no connection) ... flags SYN ACK）と、R2 で <code>show ip route 10.1.10.0</code> の出力 IF を見ます。',
   } });
@@ -1059,7 +1059,7 @@
   }, cfg: [['設定例: R1', ['ip sla 2', ' icmp-echo 203.0.113.1 source-interface Gi0/2', ' frequency 5', 'ip sla schedule 2 life forever start-time now', 'track 2 ip sla 2 reachability', 'route-map PBR-GUEST permit 10', ' set ip next-hop verify-availability 203.0.113.1 10 track 2']]] });
   after('rt-pbr', 'verify-availability と track', { h: '使用例: ゲスト VLAN だけインターネット回線に出す', fig: useP, memo: 'rt-pbr:6', body: {
     need: '拠点のゲスト VLAN 50（10.1.50.0/24）の通信を、閉域網に入れずにインターネット回線から出します。',
-    what: 'ACL GUEST で送信元 10.1.50.0/24 を指定し、route-map PBR-GUEST でインターネット回線の 203.0.113.1 を next-hop にします。Vlan50 に ip policy route-map で付けます。',
+    what: 'ACL GUEST で送信元 10.1.50.0/24 を指定し、route-map PBR-GUEST でインターネット回線の 203.0.113.1 をネクストホップにします。Vlan50 に ip policy route-map で付けます。',
     result: 'ゲストの通信は宛先によらずインターネット回線に出て、インターネット側で NAT されます。業務 VLAN の通信は経路表どおりです。',
     check: '<code>show ip policy</code>、<code>show route-map PBR-GUEST</code> の Policy routing matches、ゲスト PC から <code>tracert</code> で 1 ホップ目の次が回線のアドレスかを見ます。',
   }, cfg: [['設定例: R1', ['ip access-list extended GUEST', ' permit ip 10.1.50.0 0.0.0.255 any', 'route-map PBR-GUEST permit 10', ' match ip address GUEST', ' set ip next-hop verify-availability 203.0.113.1 10 track 2', 'interface Vlan50', ' ip policy route-map PBR-GUEST']]] });
@@ -1088,7 +1088,7 @@
       s += box(230, Y + 154, 260, 52, ['vrf SUB の経路表', '172.16.0.0/16 via 192.168.2.2（Gi0/4）'], { c: i ? 'b' : 'w', size: 11.5, bold: !!i });
       s += t(40, Y + 94, 'Gi0/1（vrf HQ）', { size: 11, fill: C.sub }) + t(40, Y + 174, 'Gi0/2（vrf SUB）', { size: 11, fill: C.sub }) + t(560, Y + 94, 'Gi0/3（vrf HQ）', { size: 11, fill: C.sub }) + t(560, Y + 174, 'Gi0/4（vrf SUB）', { size: 11, fill: C.sub });
       if (!i) s += arrow(40, Y + 100, 226, Y + 100, { c: 'b' }) + arrow(494, Y + 100, 680, Y + 100, { c: 'b' }) + t(40, Y + 122, '宛先 10.2.0.5', { size: 11, fill: C.blue });
-      else s += arrow(40, Y + 180, 226, Y + 180, { c: 'b' }) + t(40, Y + 202, '宛先 10.2.0.5', { size: 11, fill: C.blue }) + ng(510, Y + 186) + t(530, Y + 222, ['vrf SUB に 10.2.0.0/16 がない', '→ 廃棄（vrf HQ は見ない）'], { size: 11, lh: 15, fill: C.red });
+      else s += arrow(40, Y + 180, 226, Y + 180, { c: 'b' }) + t(40, Y + 202, '宛先 10.2.0.5', { size: 11, fill: C.blue }) + ng(510, Y + 186) + t(530, Y + 222, ['vrf SUB に 10.2.0.0/16 がない', '→ 破棄（vrf HQ は見ない）'], { size: 11, lh: 15, fill: C.red });
     });
     return svg(720, P.ys[1] + H + 8, s, '受けた IF の VRF の経路表だけを引く');
   })();
@@ -1103,8 +1103,8 @@
     s += rtr(R1[0], R1[1], 'R1') + rtr(R2[0], R2[1], 'R2');
     s += t(360, 214, '物理は Gi0/0 の 1 本（802.1Q トランク）', { size: 11.5, anchor: 'middle' });
     s += term(20, 280, 680, ['R1# show ip route vrf SUB ospf', 'O     10.1.2.0/24 [110/2] via 192.168.20.2, 00:05:12, GigabitEthernet0/0.20', 'R1# show ip ospf neighbor', 'Neighbor ID  Pri State     Dead Time  Address        Interface', '10.255.0.2     1 FULL/DR   00:00:35   192.168.10.2   GigabitEthernet0/0.10', '10.255.0.2     1 FULL/DR   00:00:33   192.168.20.2   GigabitEthernet0/0.20'], { size: 11 });
-    s += t(20, 422, 'VRF ごとにサブインターフェースと OSPF のプロセスを分ける。経路も隣接も VRF ごとに独立している。', { size: 12 });
-    return svg(720, 440, s, 'VRF ごとにサブインターフェースで 2 台をつなぐ');
+    s += t(20, 422, 'VRF ごとにサブ IF と OSPF のプロセスを分ける。経路も隣接も VRF ごとに独立している。', { size: 12 });
+    return svg(720, 440, s, 'VRF ごとにサブ IF で 2 台をつなぐ');
   })();
 
   // L3VPN の経路の流れ（RD と RT）
@@ -1149,7 +1149,7 @@
     let s = zone(20, 40, 210, 180, 'global（業務）', 'k') + zone(500, 40, 200, 236, 'vrf MGMT', 'b');
     s += wire(114, 140, SW[0] - 34, SW[1]) + wire(SW[0] + 34, SW[1] - 8, 580, 92) + wire(SW[0] + 34, SW[1] + 8, 580, 194);
     s += side(114, 140, SW[0] - 34, SW[1], { off: -14, c: 'b' }) + side(SW[0] + 34, SW[1] - 8, 580, 92, { off: -14, c: 'r', ng: true, trim: [10, 118] });
-    s += dev(90, 140, 'pc', '業務 PC', { sub: 'VLAN 10' }) + dev(SW[0], SW[1], 'l3', 'コア L3 SW') + dev(620, 90, 'server', '監視サーバ', { sub: '10.99.9.10' }) + dev(620, 200, 'switch', '機器の管理 IF');
+    s += dev(90, 140, 'pc', '業務 PC', { sub: 'VLAN 10' }) + dev(SW[0], SW[1], 'l3', 'コア L3 スイッチ') + dev(620, 90, 'server', '監視サーバ', { sub: '10.99.9.10' }) + dev(620, 200, 'switch', '機器の管理 IF');
     s += t(620, 158, 'VLAN 999', { size: 11, anchor: 'middle', fill: C.sub }) + t(560, 250, 'VLAN 99 10.99.0.0/24', { size: 11, anchor: 'middle', fill: C.sub });
     s += term(20, 292, 680, ['SW# show ip route 10.99.0.1', '% Network not in table', 'SW# show ip route vrf MGMT | begin Gateway', 'S*    0.0.0.0/0 [1/0] via 10.99.9.254', 'C     10.99.0.0/24 is directly connected, Vlan99', 'C     10.99.9.0/24 is directly connected, Vlan999'], { size: 11 });
     s += t(20, 434, ['業務の経路表に 10.99.0.0/16 がないので、業務 PC から機器の管理アドレスには届かない。', '監視サーバと機器は vrf MGMT の中で通信し、syslog も vrf MGMT から送る。'], { size: 12, lh: 19 });
@@ -1158,7 +1158,7 @@
 
   { const S = L('rt-vrf');
     S.lead = 'VRF（Virtual Routing and Forwarding）は、1 台のルータや L3 スイッチの中に、独立した経路表を複数持たせる機能です。IF ごとにどの VRF に属するかを決めます。'
-      + '<ul class="lead-pts"><li>VRF が違う IF の間では、設定しなければ通信できません。同じアドレスを VRF ごとに重ねて使えます。</li><li>受けたパケットは、受けた IF の VRF の経路表だけで転送されます。</li><li>複数台をまたぐときは、VRF ごとにサブインターフェースなどでリンクを分けます（VRF-lite）。キャリアの閉域網（MPLS L3VPN）は、PE が VRF でお客さまを分けます。</li><li>VRF ごとに ping・SNMP・syslog などの送信元を指定する必要があります。</li></ul>'; }
+      + '<ul class="lead-pts"><li>VRF が違う IF の間では、設定しなければ通信できません。同じアドレスを VRF ごとに重ねて使えます。</li><li>受けたパケットは、受けた IF の VRF の経路表だけで転送されます。</li><li>複数台をまたぐときは、VRF ごとにサブ IF などでリンクを分けます（VRF-lite）。キャリアの閉域網（MPLS L3VPN）は、PE が VRF でお客さまを分けます。</li><li>VRF ごとに ping・SNMP・syslog などの送信元を指定する必要があります。</li></ul>'; }
   NW.addLearnIntro({ 'rt-vrf': [{ h: 'VRF とは', fig: vrfWhat, memo: 'rt-vrf:1', body: {
     need: '経路表が 1 つだと、同じサブネットを 2 つの IF に設定できず、合併した会社どうしや検証網のようにアドレスが重なる網を 1 台に収容できません。分けたい網どうしも経路表で互いに見えます。',
     what: 'VRF は 1 台の中に別々の経路表を作ります。IF に vrf forwarding を設定すると、その IF の直結経路・スタティック・ルーティングプロトコルの経路は、その VRF の経路表にだけ入ります。',
@@ -1168,14 +1168,14 @@
   append('rt-vrf', 'VRF', [{ fig: vrfIf, memo: 'rt-vrf:2', body: {
     need: 'VRF を使うと、同じ宛先でもどの経路表を引くかで転送先が変わります。',
     what: 'ルータは受けた IF の VRF を見て、その VRF の経路表だけで宛先を引きます。ほかの VRF の経路表に経路があっても使いません。',
-    result: 'vrf SUB の IF で受けた 10.2.0.5 宛は、vrf SUB に経路がないので廃棄されます。ping も VRF を指定しないと global の経路表で送られます。',
+    result: 'vrf SUB の IF で受けた 10.2.0.5 宛は、vrf SUB に経路がないので破棄されます。ping も VRF を指定しないと global の経路表で送られます。',
     check: '<code>show ip route vrf SUB 10.2.0.5</code>、<code>ping vrf HQ 10.2.0.5</code> のように VRF を指定して確かめます。',
   } }]);
   after('rt-vrf', 'VRF', { h: 'VRF-lite で 2 台をまたぐ', fig: vrfLite, memo: 'rt-vrf:3', body: {
     need: 'VRF は 1 台の中の分け方なので、2 台のルータをつなぐリンクが 1 本だと、そのリンクをどの VRF に入れるかで片方の VRF しかつながりません。',
-    what: '物理リンクを 802.1Q のトランクにして、VRF ごとにサブインターフェース（VLAN）を作ります。OSPF も VRF ごとにプロセスを分けて、それぞれの VRF の中で経路を交換します。',
-    result: 'VRF HQ と SUB は、2 台をまたいでも別々の経路表のまま通信できます。VRF を増やすたびに、サブインターフェースとルーティングの設定を全ルータに足します。',
-    check: '<code>show ip ospf neighbor</code> で VRF ごとのサブインターフェースに隣接があるか、<code>show ip route vrf SUB</code> で相手側の経路を見ます。',
+    what: '物理リンクを 802.1Q のトランクにして、VRF ごとにサブ IF（VLAN）を作ります。OSPF も VRF ごとにプロセスを分けて、それぞれの VRF の中で経路を交換します。',
+    result: 'VRF HQ と SUB は、2 台をまたいでも別々の経路表のまま通信できます。VRF を増やすたびに、サブ IF とルーティングの設定を全ルータに足します。',
+    check: '<code>show ip ospf neighbor</code> で VRF ごとのサブ IF に隣接があるか、<code>show ip route vrf SUB</code> で相手側の経路を見ます。',
   }, cfg: [['設定例: R1', ['interface Gi0/0.10', ' encapsulation dot1Q 10', ' vrf forwarding HQ', ' ip address 192.168.10.1 255.255.255.252', 'interface Gi0/0.20', ' encapsulation dot1Q 20', ' vrf forwarding SUB', ' ip address 192.168.20.1 255.255.255.252', 'router ospf 10 vrf HQ', ' network 192.168.10.0 0.0.0.3 area 0', 'router ospf 20 vrf SUB', ' network 192.168.20.0 0.0.0.3 area 0']]] });
   append('rt-vrf', 'MPLS L3VPN', [{ fig: l3Route, memo: 'rt-vrf:4', body: {
     need: 'キャリアの網には多数のお客さまがいて、同じ 10.1.0.0/16 を使うお客さまもいます。PE どうしで経路を交換するとき、お客さまごとに区別する必要があります。',
@@ -1193,5 +1193,5 @@
     what: 'コアの L3 スイッチで vrf MGMT を作り、管理用の VLAN 99 と監視サーバの VLAN 999 だけを MGMT に入れます。MGMT のデフォルトルートと syslog の送信先も VRF を指定して設定します。',
     result: '業務網の経路表に 10.99.0.0/16 がないので、業務 PC から管理アドレスには届きません。監視サーバと機器は MGMT の中で通信します。',
     check: '<code>show ip route 10.99.0.1</code>（global にない）、<code>show ip route vrf MGMT</code>、<code>ping vrf MGMT 10.99.9.10</code> を見ます。',
-  }, cfg: [['設定例: コア L3 SW', ['vrf definition MGMT', ' address-family ipv4', 'interface Vlan99', ' vrf forwarding MGMT', ' ip address 10.99.0.1 255.255.255.0', 'interface Vlan999', ' vrf forwarding MGMT', ' ip address 10.99.9.1 255.255.255.0', 'ip route vrf MGMT 0.0.0.0 0.0.0.0 10.99.9.254', 'logging host 10.99.9.10 vrf MGMT']]] });
+  }, cfg: [['設定例: コア L3 スイッチ', ['vrf definition MGMT', ' address-family ipv4', 'interface Vlan99', ' vrf forwarding MGMT', ' ip address 10.99.0.1 255.255.255.0', 'interface Vlan999', ' vrf forwarding MGMT', ' ip address 10.99.9.1 255.255.255.0', 'ip route vrf MGMT 0.0.0.0 0.0.0.0 10.99.9.254', 'logging host 10.99.9.10 vrf MGMT']]] });
 })();

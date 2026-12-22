@@ -69,7 +69,7 @@ show access-lists のマッチ数: 10 行目 18234 / 20 行目 0 / 30 行目 991
 show ip nat statistics: Inside interfaces に Gi0/1.40 が加わり、translations が増える</div>
 <p>社内（他 VLAN）への通信は inside → inside なので、もともと NAT されません。だから「社内は通るのにインターネットだけ通らない」になります。</p>`,
     qa: [
-      `<b>設問1（原因）</b> 正解は「Gi0/1.40 に ip nat inside が無い」です。NAT-SRC は 10.0.0.0/8 なので 10.40.0.0/24 も含まれます。outside は Gi0/0 に設定済みで、既存 VLAN は通っています。PAT のポート枯渇なら既存 VLAN も影響を受け、<code>show ip nat statistics</code> のエラーやログに出ます。`,
+      `<b>設問1（原因）</b> 正解は「Gi0/1.40 に ip nat inside が無い」です。NAT-SRC は 10.0.0.0/8 なので 10.40.0.0/24 も含まれます。outside は Gi0/0 に設定済みで、既存 VLAN は通っています。NAPT のポート枯渇なら既存 VLAN も影響を受け、<code>show ip nat statistics</code> のエラーやログに出ます。`,
       `<b>設問2（修正と確認）</b> <code>interface Gi0/1.40</code> → <code>ip nat inside</code> を入れます。<code>show ip nat translations</code> の Inside local に 10.40.0.x が現れ、Inside global が 203.0.113.2:ポート番号になっていれば変換されています。ルータから <code>ping 8.8.8.8 source Gi0/1.40</code> でも確認できます（送信元を inside の IF にすると NAT が効きます）。`,
     ],
     field: `<ol><li>インターネットに出られない申告では、まず <code>show ip nat statistics</code> で Inside/Outside の IF 一覧、NAT ルール、変換数を確認します。</li>

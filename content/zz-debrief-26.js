@@ -71,7 +71,7 @@ COPP-MGMT: SSH（22）と SNMP だけ → NTP（UDP 123）は class-default の 
 <li>RFC 6192 Protecting the Router Control Plane</li></ul>`,
   },
   'sdwan-app-route-design': {
-    why: `<p>SD-WAN では、WAN Edge が回線ごとの TLOC（color で区別）の間にトンネルを張り、トンネルごとに BFD で損失・遅延・ジッタを測ります。アプリケーションごとに SLA の閾値と優先する color を決めると、閾値を超えたときに別のトンネルに移ります。閉域網のように届かない組み合わせのある color には restrict を付けます。</p>
+    why: `<p>SD-WAN では、WAN Edge が回線ごとの TLOC（color で区別）の間にトンネルを張り、トンネルごとに BFD で損失・遅延・ジッタを測ります。アプリケーションごとに SLA のしきい値と優先する color を決めると、しきい値を超えたときに別のトンネルに移ります。閉域網のように届かない組み合わせのある color には restrict を付けます。</p>
 <div class="calc">基幹・電話: mpls を優先、損失 1%・遅延 150 ms（電話はジッタ 30 ms）を超えたら biz-internet
 Microsoft 365: biz-internet から拠点で直接出す（ローカルブレイクアウト）
 そのほかの Web: 本社のプロキシへ（オーバーレイの中を通る）
@@ -84,11 +84,11 @@ mpls に restrict、回線側の FW は制御の接続とトンネルの UDP を
       `<b>設問5（期待しすぎない）</b> 回線と出口以外の遅延は SD-WAN では直りません。`,
     ],
     field: `<ol><li>color の付け方を全拠点で同じ表にし、拠点ごとの差を作りません。</li>
-<li>SLA の閾値は、アプリケーションの要件（基幹・電話の損失・遅延・ジッタ）から決めて設計書に書きます。</li>
+<li>SLA のしきい値は、アプリケーションの要件（基幹・電話の損失・遅延・ジッタ）から決めて設計書に書きます。</li>
 <li>拠点の回線側の FW・NAT の許可は、製品の文書のポートで事前に確かめます。</li></ol>`,
     pit: [
       'color の付け方が拠点ごとに違い、トンネルの張れない組み合わせが出る。',
-      'SLA の閾値を要件から決めず、切り替わりが頻繁に起きる。',
+      'SLA のしきい値を要件から決めず、切り替わりが頻繁に起きる。',
       'SD-WAN にすれば SaaS や拠点 LAN の遅延も直ると思い込む。',
     ],
     ref: `<ul><li>Cisco Catalyst SD-WAN Design Guide（TLOC・color・restrict、BFD、AAR）</li>

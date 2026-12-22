@@ -1,6 +1,6 @@
 nwdsl: "0.1"
 network: {name: vrf-ip-removed}
-sites: [{id: dc, name: 共用データセンター}]
+sites: [{id: dc, name: 共用データセンタ}]
 devices:
   - id: SHARED-RT01
     site: dc

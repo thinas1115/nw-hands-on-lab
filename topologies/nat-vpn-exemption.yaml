@@ -24,4 +24,4 @@ links:
   - {type: logical, endpoints: ["BR-RT15", "HQ-VPN"], via: inet, description: "IPsec (暗号化対象 10.15.0.0/24 → 10.0.0.0/16)"}
 views:
   - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "拠点のスイッチ、本社のコア・FW は省略"}
-  - {id: logical, title: 論理構成 (サブネット / VPN), layers: [logical], show_l3: all, order: declared, note: "BR-RT15 はインターネット宛てを 198.51.100.15 に PAT（ローカルブレイクアウト）"}
+  - {id: logical, title: 論理構成 (サブネット / VPN), layers: [logical], show_l3: all, order: declared, note: "BR-RT15 はインターネット宛てを 198.51.100.15 に NAPT（ローカルブレイクアウト）"}

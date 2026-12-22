@@ -43,7 +43,7 @@ VLAN、STP、OSPF、BGP、NAT、DHCP など 58 のスキルすべてに、図を
   </tr>
   <tr>
     <td width="33%"><a href="https://thinas1115.github.io/nw-hands-on-lab/#/learn/rt-bgp-policy"><img src="docs/img/learn/rt-bgp-policy.png" alt="BGP のベストパスの選び方"></a><br><sub>BGP のベストパスの選び方</sub></td>
-    <td width="33%"><a href="https://thinas1115.github.io/nw-hands-on-lab/#/learn/sec-nat"><img src="docs/img/learn/sec-nat.png" alt="PAT で 1 つの外側 IP を大勢で使う"></a><br><sub>PAT で 1 つの外側 IP を大勢で使う</sub></td>
+    <td width="33%"><a href="https://thinas1115.github.io/nw-hands-on-lab/#/learn/sec-nat"><img src="docs/img/learn/sec-nat.png" alt="NAPT で 1 つの外側 IP を大勢で使う"></a><br><sub>NAPT で 1 つの外側 IP を大勢で使う</sub></td>
     <td width="33%"><a href="https://thinas1115.github.io/nw-hands-on-lab/#/learn/svc-dhcp"><img src="docs/img/learn/svc-dhcp.png" alt="DHCP の 4 つのやり取り（DORA）"></a><br><sub>DHCP の 4 つのやり取り（DORA）</sub></td>
   </tr>
 </table>
@@ -158,7 +158,7 @@ python tools/build_topologies.py
 構成図の書き方の決まり:
 - 物理図: ケーブルに `speed` / `media`（例 1G UTP Cat6）とポート名だけを書き、VLAN やトランクなど論理情報は書かない。範囲を絞った図は `views[].note` で「※ ○○のみ記載」と明記する。IP 電話と PC は別ノードで SW → 電話 → PC の順につなぐ。
 - 論理図: `layers: [logical]`、`show_l3: all` で VLAN/サブネットのセグメントに端末をぶら下げる（物理ケーブルと混在させない）。
-- LAG は `links[].lag: Po1` をメンバーごとに付ける（メンバーを個別に描き、楕円と Po 番号でまとめる）。無線は `type: wireless`。
+- LAG は `links[].lag: Po1` をメンバごとに付ける（メンバを個別に描き、楕円と Po 番号でまとめる）。無線は `type: wireless`。
 - ルーティング: OSPF エリアは `domains[].members` に `"機器:IF"` を並べて線に沿った帯で示し、ネイバーは `type: logical` の線（`description` に「OSPF 隣接 (FULL)」など）で書く。link 側に `domain` を付けると `description` が出なくなるので、状態やサブネットを線に書きたいときは付けない。BGP の AS は拠点名に書くか `domains[].members` に機器を並べる。
 - 凡例: 課題ページの図は横幅が限られるので、`build_topologies.py` が各ビューに `legend: bottom` を付けて凡例を図の下に置きます（YAML に `legend` を書いたビューはそちらが優先）。
 - 停止中・故障中の機器は `devices[].status: down`（箱が赤枠と✕印になり、つながる線は赤破線）。抜線中のケーブルだけなら `links[].status: down`。
@@ -166,4 +166,5 @@ python tools/build_topologies.py
 ### 変更の進め方
 - 変更は Issue を立て、Issue に紐づくブランチ・PR で行います。
 - 教材の本文から節・図・説明文を減らしたり「詳しく」へ移したりする PR は、PR 説明に 1 件ずつ理由を書きます。理由がないとチェックが失敗します（[docs/learn-diff.md](docs/learn-diff.md)）。
+- 同じものは同じ言葉で呼びます。使う言葉は [docs/terms.md](docs/terms.md) の一覧にあり、`node tools/terms.js` で確かめられます。PR ごとに自動でも走ります。
 - 画面や課題文、構成図など見た目・表現が変わる PR は、変更した表現ごとに変更前後の比較画像（左: main、右: PR）を PR 説明に貼ります。

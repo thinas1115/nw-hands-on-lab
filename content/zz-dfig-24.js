@@ -46,7 +46,7 @@
         note: ['CORE1 の show ip route 0.0.0.0:', '% Network not in table。', 'OSPF の隣接は FULL です。', '!redistribute では、デフォルトルートは', '!外部経路として広告されません。'] },
       { head: '修正後: default-information originate → CORE1 に O*E2 0.0.0.0/0', tone: 'g', h: 170, draw: (x, y) => { const c = chain(x + 40, y + 80, 190, [['l3', 'CORE1', 'O*E2 0.0.0.0/0'], ['router', 'EDGE-R1', 'default-info originate'], ['isp', 'ISP']], { labels: ['OSPF', 'eBGP'], colors: ['g', 'k'] });
         return c.s + go2(c, y + 80, 2, 1, '0.0.0.0/0', 'b') + c.go(1, 0, { c: 'g', trim: [4, 40] }) + t((c.X[0] + c.X[1]) / 2, y + 120, '0.0.0.0/0', { size: 11, anchor: 'middle', fill: C.green }); },
-        note: ['always を付けていないので、', 'EDGE-R1 が BGP のデフォルトを失うと、', '広告も止まります。', 'CORE1: Gateway of last resort is 10.0.255.1'] },
+        note: ['always を付けていないので、', 'EDGE-R1 が BGP のデフォルトルートを失うと、', '広告も止まります。', 'CORE1: Gateway of last resort is 10.0.255.1'] },
     ]) }],
     'os-upgrade-boot-system': [{ fig: cmp('起動するファイルは BOOT variable で決まる。ファイルを置いただけでは変わらない', [
       { head: '今: flash: に新しいファイルはあるが、BOOT variable が古いまま', tone: 'r', h: 180, draw: (x, y) => box(x + 20, y + 20, 200, 70, ['flash:', '17.06.04.SPA.bin', '17.09.05.SPA.bin（MD5 一致）'], { c: 'k', size: 11 }) + box(x + 250, y + 20, 200, 70, ['show boot', 'BOOT variable =', '!17.06.04.SPA.bin'], { c: 'r', size: 11 }) + arrow(x + 350, y + 92, x + 350, y + 118, { c: 'r' }) + t(x + 350, y + 136, '再起動 → Version 17.06.04', { size: 11, anchor: 'middle', fill: C.red }),
@@ -62,7 +62,7 @@
         return s; },
         note: ['交換品なので、機種が同じでもシリアル番号は変わります。', '!OS は交換品に入っていた 17.6.4 のままです。', '設定（管理 IP・アップリンク）は戻っています。'] },
       { head: '台帳の更新と、その先の対応', tone: 'g', h: 150, draw: (x, y) => stepsRow(x + 10, y + 30, [['台帳', 'SN・OS を更新', 'ok'], ['保守契約', 'SN を切替', 'ok'], ['OS 更新', 'を計画', 'k'], ['手順書', '記録欄を追加', 'k']]),
-        note: ['保守契約はシリアル番号で登録しているので、保守業者に切り替えを依頼します。'] },
+        note: ['保守契約はシリアル番号で登録しているので、保守業者に切替を依頼します。'] },
     ]) }],
     'span-source-direction': [{ fig: cmp('SPAN の向きは送信元ポート（Gi1/0/10）から見る。rx は受信、tx は送信', [
       { head: '今: RX Only → SV1 が送ったフレームだけが解析用 PC に複製される', tone: 'r', h: 250, draw: (x, y) => spanFig(x, y, false),

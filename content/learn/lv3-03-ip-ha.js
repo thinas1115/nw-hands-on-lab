@@ -62,7 +62,7 @@
     ['役割', 'Active / Standby / Listen', 'Master / Backup'],
     ['プリエンプト', '既定で無効', '既定で有効'],
     ['実 IP と同じ仮想 IP', '不可', '可（その機器は優先度 255 で Master）'],
-  ], ['Active（Master）は、仮想 IP の ARP に仮想 MAC で答えます。端末のゲートウェイの MAC は仮想 MAC なので、Active が入れ替わっても端末の ARP テーブルは変わりません。', '新しい Active は、仮想 MAC を送信元にした GARP を送り、スイッチの MAC テーブルを自分のポートへ向け直します。'], { mono: [] });
+  ], ['Active（Master）は、仮想 IP の ARP に仮想 MAC で答えます。端末のゲートウェイの MAC は仮想 MAC なので、Active が入れ替わっても端末の ARP テーブルは変わりません。', '新しい Active は、仮想 MAC を送信元にした GARP を送り、スイッチの MAC アドレステーブルを自分のポートへ向け直します。'], { mono: [] });
 
   const hsrpSeq = (() => {
     const A = [['CORE1（110）', 110], ['CORE2（100）', 360]];

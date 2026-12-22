@@ -24,13 +24,13 @@ TcpTestSucceeded       : ${ok ? 'True' : 'False'}`;
     title: 'ローカルブレイクアウトに切り替えた拠点で、Outlook だけがつながらない',
     skills: ['ローカルブレイクアウト', 'PAC ファイル', 'FW のポリシー', 'Microsoft 365 の宛先'],
     scenario: `
-      <p>拠点 BR12 で、Microsoft 365 の通信を拠点から直接出す切り替え（ローカルブレイクアウト）を行いました。拠点に PPPoE の回線と FW（BR12-FW、inside に ACL INSIDE_IN）を置き、PAC ファイルを次のように変えています。</p>
+      <p>拠点 BR12 で、Microsoft 365 の通信を拠点から直接出す切替（ローカルブレイクアウト）を行いました。拠点に PPPoE の回線と FW（BR12-FW、inside に ACL INSIDE_IN）を置き、PAC ファイルを次のように変えています。</p>
       <pre>function FindProxyForURL(url, host) {
   if (host == "outlook.office365.com" || host == "outlook.office.com")
     return "DIRECT";
   return "PROXY proxy.example.jp:8080";
 }</pre>
-      <p>切り替えの後、Teams の会議は以前より安定しましたが、拠点の利用者から「Outlook がつながらない」と連絡がありました。ほかの Web は問題ありません。拠点の PC-21 と BR12-FW にログインできます。</p>`,
+      <p>切替の後、Teams の会議は以前より安定しましたが、拠点の利用者から「Outlook がつながらない」と連絡がありました。ほかの Web は問題ありません。拠点の PC-21 と BR12-FW にログインできます。</p>`,
     topology: `
    [PC-21 10.12.0.21] ── inside [BR12-FW] outside ── PPPoE ── インターネット（Microsoft 365）
           └─ WAN ── 本社のプロキシ proxy.example.jp:8080（ほかの Web）`,
@@ -76,7 +76,7 @@ Ethernet adapter Ethernet:
         options: ['名前の解決ができていない', 'PAC の DIRECT で拠点から出た TCP 443 が、BR12-FW の INSIDE_IN の最後の deny で拒否されている', 'PPPoE の回線が切れている', '本社のプロキシが Outlook を拒否している'],
         answer: 1, hint: 'ログの [ ] の中のハッシュ値を、show access-list の行の末尾の値と比べます。',
         explain: '名前は 52.96.88.146 に解決できています。ログの 106023 のハッシュ値 0x2f6b9a40 は line 3 の deny ip any any log です。INSIDE_IN には Teams のメディア（UDP 3478〜3481）の許可しかなく、Exchange Online の TCP 443 の許可がありません。' },
-      { kind: 'choice', title: '設計の漏れ', q: 'この切り替えの設計で漏れていたことは？',
+      { kind: 'choice', title: '設計の漏れ', q: 'この切替の設計で漏れていたことは？',
         options: ['PAC ファイルで DIRECT にした宛先を、拠点の FW でも許可すること（PAC と FW を同じ宛先の一覧からそろえる）', 'Teams を DIRECT にすること', 'ほかの Web を本社のプロキシに送ること', 'DNS を拠点で引くこと'],
         answer: 0, explain: 'PAC はブラウザやアプリが直接出すかを決めるだけで、FW の許可は別に要ります（Microsoft「Managing Microsoft 365 endpoints」）。PAC・FW・プロキシの迂回の一覧を、同じ版の宛先の一覧から作ります。' },
       { kind: 'fix', title: '修正', q: 'BR12-FW の INSIDE_IN の deny より上に、拠点の利用者（10.12.0.0/24）から Exchange Online の 52.96.0.0/14 への HTTPS を許可する行を入れて、保存してください。',
@@ -98,10 +98,10 @@ Ethernet adapter Ethernet:
     title: '攻撃者のサーバと通信した社内の端末を特定し、隔離する',
     skills: ['セキュリティインシデント', 'FW のログ', 'ARP・MAC アドレスの表', '隔離 VLAN'],
     scenario: `
-      <p>外部の機関から「貴社のアドレス <code>203.0.113.10</code> が、攻撃者の C2 サーバ <code>198.51.100.66</code> と通信している」と通報がありました。203.0.113.10 は本社の FW01 の PAT のアドレスで、社内の全端末がこのアドレスでインターネットに出ます。</p>
+      <p>外部の機関から「貴社のアドレス <code>203.0.113.10</code> が、攻撃者の C2 サーバ <code>198.51.100.66</code> と通信している」と通報がありました。203.0.113.10 は本社の FW01 の NAPT のアドレスで、社内の全端末がこのアドレスでインターネットに出ます。</p>
       <p>対応の手順書では、端末を特定したら、判断者の承認のもとで端末のポートを隔離用の VLAN 999 に移すことになっています（電源は切らない）。判断者の承認は得ています。FW01・CORE1・ACC-3F にログインできます。</p>`,
     topology: `
-   [端末] ── ACC-3F ── Gi1/0/24 [CORE1] ── [FW01 PAT 203.0.113.10] ── インターネット ── C2 198.51.100.66`,
+   [端末] ── ACC-3F ── Gi1/0/24 [CORE1] ── [FW01 NAPT 203.0.113.10] ── インターネット ── C2 198.51.100.66`,
     cli: {
       devices: {
         'FW01': {
@@ -186,7 +186,7 @@ end`,
         fixes: ['iso'], verify: { device: 'ACC-3F', cmd: /^sh\S* int\S* gi\S*1\/0\/14 status$/i, label: 'ACC-3F で <code>show interfaces Gi1/0/14 status</code>' }, save: 'ACC-3F',
         explain: '<pre>interface GigabitEthernet1/0/14\n switchport access vlan 999</pre>Vlan が 999 になり、FW01 の <code>show conn address 198.51.100.66</code> のセッションも 0 になります。変更の前後の出力は、時刻・機器・作業者・承認者とともに記録に残します。' },
       { kind: 'choice', title: '次に調べること', q: '隔離の後、ネットワークの担当が続けて行うこととして最も適切なものは？',
-        options: ['対応を終える', 'FW01 で 198.51.100.66 への通信を拒否するルールをログ付きで入れ、ほかの端末が同じ宛先に出ようとしていないかをログとフローで遡って調べる', 'ACC-3F を交換する', 'PAT のアドレスを変える'],
+        options: ['対応を終える', 'FW01 で 198.51.100.66 への通信を拒否するルールをログ付きで入れ、ほかの端末が同じ宛先に出ようとしていないかをログとフローで遡って調べる', 'ACC-3F を交換する', 'NAPT のアドレスを変える'],
         answer: 1, explain: '1 台を隔離しても、ほかの端末が感染している可能性があります。宛先を拒否してログを取れば、同じ宛先に出ようとする端末が分かります。過去の通信は FW のログとフローの記録で遡ります。どの機器の時刻も NTP でそろっていることが前提です。' },
     ],
   };

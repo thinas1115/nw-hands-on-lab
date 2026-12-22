@@ -32,7 +32,7 @@
     ${[6, 7].map(i => `<line x1="${rtA.col(rtL[i].length - 1) + 6}" y1="${rtA.row(i)}" x2="548" y2="${rtA.row(i)}" stroke="${C.gray}" stroke-dasharray="3 2"/>`).join('')}
     <line x1="548" y1="${rtA.row(6)}" x2="548" y2="${rtA.row(7)}" stroke="${C.gray}"/><line x1="548" y1="${(rtA.row(6) + rtA.row(7)) / 2}" x2="556" y2="${(rtA.row(6) + rtA.row(7)) / 2}" stroke="${C.gray}"/>
     ${t(560, rtA.row(6) + 4, '④ 同じコストが 2 本', { size: 11, bold: true, fill: C.red })}${t(560, rtA.row(7) + 4, '→ 両方使う（ECMP）', { size: 11, fill: C.red })}
-    ${table(20, 184, [40, 640], [['①', '種類: S スタティック / C 直結 / O OSPF / B BGP（* はデフォルトルート）'], ['②', '[AD / メトリック]: [110/20] = OSPF で、コストの合計 20'], ['③', '次の行き先（via ネクストホップ）、覚えてからの時間、出ていくインターフェース']], { rh: 28, head: false, size: 12 })}
+    ${table(20, 184, [40, 640], [['①', '種類: S スタティック / C 直結 / O OSPF / B BGP（* はデフォルトルート）'], ['②', '[AD / メトリック]: [110/20] = OSPF で、コストの合計 20'], ['③', '次の行き先（via ネクストホップ）、覚えてからの時間、出ていく IF']], { rh: 28, head: false, size: 12 })}
     ${t(20, 286, ['時刻（00:15:02）が短すぎる・何度もリセットされるなら経路が不安定です。'], { size: 12 })}`, '経路表の読み方');
 
   // ---------------------------------------------------------------- スタティック
@@ -73,7 +73,7 @@
       [0, 1, ['*ネイバーに出てこない / Init のまま', 'Hello の値（エリア・タイマ・マスク・認証）が合わない → 出てこない。片方向だけ届く → Init']],
       [2, 2, ['*2-Way のまま', 'DR / BDR 以外同士（DROTHER 同士）なら正常。Full にはならない']],
       [3, 4, ['*ExStart / Exchange のまま', 'MTU の不一致（大きい DBD パケットを相手が受け取れない）']],
-      [5, 5, ['*Loading のまま', 'LSA の要求に答えが返らない（まれ。パケットロスなど）']],
+      [5, 5, ['*Loading のまま', 'LSA の要求に答えが返らない（まれ。損失など）']],
       [6, 6, ['*正常', 'show ip ospf neighbor の State 列で確認']],
     ])}
     ${t(20, 436, '止まった状態から原因の見当を付けます。', { size: 12 })}`, '隣接の状態遷移');
@@ -91,7 +91,7 @@
     ], { rh: 26, size: 11, hl: (i, j) => i === 5 && j === 2 ? 'r' : null })}`, 'Hello で確かめ合う項目');
 
   const passive = svg(720, 300, `
-    ${dev(360, 50, 'l3', 'L3SW')}${dev(130, 180, 'router', 'R-WAN', { sub: '隣のルータ' })}${dev(590, 180, 'pc', 'PC の VLAN', { sub: '10.1.10.0/24' })}
+    ${dev(360, 50, 'l3', 'L3 スイッチ')}${dev(130, 180, 'router', 'R-WAN', { sub: '隣のルータ' })}${dev(590, 180, 'pc', 'PC の VLAN', { sub: '10.1.10.0/24' })}
     ${wire(330, 64, 156, 166, { c: 'g', w: 2.5 })}${wire(390, 64, 570, 160, { c: 'k', w: 2 })}
     ${t(200, 110, 'Hello を出す → 隣接', { size: 12, fill: C.green, bold: true, anchor: 'end' })}
     ${t(520, 92, 'passive: Hello を出さない', { size: 12, fill: C.blue, bold: true })}${t(520, 110, 'でも 10.1.10.0/24 は広報する', { size: 12, fill: C.blue })}
@@ -111,7 +111,7 @@
     ${table(20, 6, [120, 220, 220], [['帯域', 'コスト（参照帯域 100M、既定）', 'コスト（参照帯域 100G）'], ['100M', '1', '1000'], ['1G', '!1（区別できない）', '100'], ['10G', '!1（区別できない）', '10'], ['100G', '!1（区別できない）', '1']], { rh: 28, size: 12 })}
     ${dev(530, 200, 'router', 'R1')}${dev(670, 200, 'router', 'R2')}
     ${wire(560, 190, 640, 190, { c: 'g', w: 3, label: '10G' })}${wire(552, 214, 648, 214, { c: 'k', w: 1.5, label: '1G', ly: 16 })}
-    ${note(20, 160, 450, ['コスト = 参照帯域 ÷ インターフェースの帯域', '既定の 100M のままだと 1G も 10G もコスト 1 で、', '帯域の小さいリンクにも流れてしまう。', 'auto-cost reference-bandwidth 100000 を', '!全ルータでそろえて設定する。'])}`, 'コストと参照帯域');
+    ${note(20, 160, 450, ['コスト = 参照帯域 ÷ IF の帯域', '既定の 100M のままだと 1G も 10G もコスト 1 で、', '帯域の小さいリンクにも流れてしまう。', 'auto-cost reference-bandwidth 100000 を', '!全ルータでそろえて設定する。'])}`, 'コストと参照帯域');
 
   const osum = svg(720, 250, `
     ${dev(110, 80, 'router', '拠点群', { sub: '10.2.0.0/24 〜 10.2.3.0/24' })}${dev(360, 80, 'router', 'ABR')}${dev(610, 80, 'router', 'コア')}
@@ -146,9 +146,9 @@
   const nhs = svg(720, 290, `
     ${dev(80, 70, 'router', 'ISP-R', { sub: '203.0.113.1' })}${dev(330, 70, 'router', 'R1')}${dev(600, 70, 'router', 'R2')}
     ${wire(110, 70, 300, 70, { c: 'a', w: 2, label: 'eBGP' })}${wire(360, 70, 570, 70, { c: 'b', w: 2, dash: true, label: 'iBGP' })}
-    ${box(390, 110, 310, 44, ['R2 が受け取る経路: 8.8.8.0/24', 'next-hop 203.0.113.1（ISP 側の IP）'], { c: 'r', size: 11 })}
+    ${box(390, 110, 310, 44, ['R2 が受け取る経路: 8.8.8.0/24', 'ネクストホップ 203.0.113.1（ISP 側の IP）'], { c: 'r', size: 11 })}
     ${t(400, 176, 'R2 は 203.0.113.1 への道を知らない → 使えない', { size: 12, fill: C.red, bold: true })}
-    ${note(20, 200, 680, ['iBGP は、eBGP で受けた経路の next-hop を書き換えずに渡します。', '対策: R1 で neighbor 10.255.0.2 next-hop-self（next-hop を R1 自身にして渡す）。', 'show ip bgp で経路の先頭に > が付かない（ベストにならない）ときは next-hop を確認します。'])}`, 'next-hop-self');
+    ${note(20, 200, 680, ['iBGP は、eBGP で受けた経路のネクストホップを書き換えずに渡します。', '対策: R1 で neighbor 10.255.0.2 next-hop-self（ネクストホップを R1 自身にして渡す）。', 'show ip bgp で経路の先頭に > が付かない（ベストにならない）ときはネクストホップを確認します。'])}`, 'next-hop-self');
 
   // ---------------------------------------------------------------- BGP ポリシー
   const best = svg(720, 300, `
@@ -198,7 +198,7 @@
 
   const pbrcfg = svg(720, 260, `
     ${term(20, 0, 470, ['access-list 150 permit ip 10.1.50.0 0.0.0.255 any', '!', 'route-map GUEST permit 10', ' match ip address 150', ' set ip next-hop verify-availability 198.51.100.1 1 track 20', '!', 'interface Vlan50', ' ip policy route-map GUEST'], { size: 11 })}
-    ${note(500, 0, 200, ['① 対象の通信を ACL で選ぶ', '② 行き先（next-hop）を決める', '③ 入ってくる側の', '　 インターフェースに付ける', '', 'ACL に当たらない通信は', '普通のルーティングになる'])}
+    ${note(500, 0, 200, ['① 対象の通信を ACL で選ぶ', '② 行き先（ネクスト', '　 ホップ）を決める', '③ 入ってくる側の', '　 IF に付ける', '', 'ACL に当たらない通信は', '普通のルーティングになる'])}
     ${note(20, 170, 680, ['!ISP-2 が落ちたときの扱いを決めておく（track で消えたら通常経路へ戻す）。何もしないとゲストが全部止まります。', '社内宛ての通信まで ISP-2 に送らないよう、ACL で社内宛てを deny してから any を permit します。'])}`, 'PBR の設定の形');
 
   // ---------------------------------------------------------------- VRF
@@ -219,7 +219,7 @@
 
   const vrfip = svg(720, 270, `
     ${term(20, 0, 330, ['interface Gi0/1', ' ip address 10.9.1.1 255.255.255.0', '!', '#R1(config-if)# vrf forwarding CUST-A', '!% Interface Gi0/1 IPv4 disabled', '!  and address(es) removed due to', '!  enabling VRF CUST-A'], { size: 11 })}
-    ${note(370, 0, 330, ['インターフェースを VRF に入れると、', 'そのインターフェースの IP が消えます。', '', '→ vrf forwarding の後に、', '　 ip address を入れ直す'])}
+    ${note(370, 0, 330, ['IF を VRF に入れると、', 'その IF の IP が消えます。', '', '→ vrf forwarding の後に、', '　 ip address を入れ直す'])}
     ${note(20, 150, 680, ['手順書では「VRF に入れる → IP を入れ直す → show ip vrf interfaces で確認」を 1 セットで書きます。', '確認や ping も VRF を指定しないと、普通の経路表で探してしまいます（ping vrf CUST-A 10.9.1.2）。'])}`, 'VRF を設定するときの落とし穴');
 
   NW.addLearn({
@@ -266,17 +266,17 @@
       secs: [
         { h: '状態遷移', fig: ostate, body: `<p>隣接が上がらないときは、まず <code>show ip ospf neighbor</code> でどこまで進んでいるかを見ます。</p><p>相手が一覧に出てこないなら Hello の段階、ExStart で止まるなら MTU の可能性が高いです。</p>` },
         { h: 'Hello で確かめ合う項目', fig: hellomatch, body: `<p>両端の <code>show ip ospf interface</code> を並べて比べると、違いが見つかります。</p><p>ログに出る OSPF のメッセージ（mismatch など）もヒントになります。</p>` },
-        { h: 'passive-interface', fig: passive, body: `<p>PC のセグメントに Hello を出す必要はないので passive にします。経路の広報は続きます。</p><p><code>passive-interface default</code> で全部を passive にして、ルータ同士をつなぐインターフェースだけ <code>no passive-interface</code> で開ける書き方もよく使います。</p>` },
+        { h: 'passive-interface', fig: passive, body: `<p>PC のセグメントに Hello を出す必要はないので passive にします。経路の広報は続きます。</p><p><code>passive-interface default</code> で全部を passive にして、ルータ同士をつなぐ IF だけ <code>no passive-interface</code> で開ける書き方もよく使います。</p>` },
       ],
       cmds: [
         ['show ip ospf neighbor', '隣接の一覧と状態（FULL / 2WAY / EXSTART など）'],
         ['show ip ospf interface Gi0/1', 'エリア・タイマ・ネットワークタイプ・passive かどうか'],
-        ['show ip ospf interface brief', 'OSPF が動いているインターフェースの一覧'],
+        ['show ip ospf interface brief', 'OSPF が動いている IF の一覧'],
         ['debug ip ospf adj', '隣接の過程を表示（本番では短時間だけ）'],
       ],
       pitfalls: [
         'MTU が違うのに、Hello の条件ばかり調べる（ExStart で止まっていたら MTU）。',
-        '新しいインターフェースが network 文の範囲に入っていない。',
+        '新しい IF が network 文の範囲に入っていない。',
         'passive-interface default の後に、アップリンクの no passive を忘れる。',
       ],
     },
@@ -284,12 +284,12 @@
       lead: '大きな OSPF はエリアに分け、ABR で集約して変化を閉じ込めます。コストは参照帯域を全ルータでそろえて、帯域の差が経路に表れるようにします。',
       secs: [
         { h: 'エリア', fig: areas, body: `<p>すべてのエリアはエリア 0（バックボーン）につながります。エリア同士の通信もエリア 0 を通ります。</p><p>小さな構成なら全部エリア 0 で十分です。拠点やルータが増えて、変化の影響を抑えたくなったら分けます。</p>` },
-        { h: 'コストと参照帯域', fig: cost, body: `<p>既定の参照帯域は 100M なので、それより速いインターフェースは全部コスト 1 になります。10G と 1G が並んでいると、同じコストとして両方に流れてしまいます。</p><p>参照帯域は全ルータで同じ値にしないと、コストの計算がちぐはぐになります。</p>` },
+        { h: 'コストと参照帯域', fig: cost, body: `<p>既定の参照帯域は 100M なので、それより速い IF は全部コスト 1 になります。10G と 1G が並んでいると、同じコストとして両方に流れてしまいます。</p><p>参照帯域は全ルータで同じ値にしないと、コストの計算がちぐはぐになります。</p>` },
         { h: 'ABR での集約', fig: osum, body: `<p>集約しておくと、拠点の回線が切れたり戻ったりしてもコア側の計算は変わりません。</p><p>集約経路を出したルータには、自動で Null0 への経路が入り、存在しないネットワーク宛てのループを防ぎます。</p>` },
       ],
       cmds: [
         ['auto-cost reference-bandwidth 100000', '参照帯域を 100G にする（全ルータで）'],
-        ['ip ospf cost 50', 'インターフェースのコストを直接決める'],
+        ['ip ospf cost 50', 'IF のコストを直接決める'],
         ['area 1 range 10.2.0.0 255.255.252.0', 'ABR でエリア 1 の経路を集約'],
         ['show ip ospf border-routers', 'ABR / ASBR の一覧'],
       ],
@@ -300,23 +300,23 @@
       ],
     },
     'rt-bgp-peer': {
-      lead: 'BGP は TCP 179 で相手と接続して経路を交換します。iBGP はループバック同士で張り、next-hop が届くかに気を付けます。',
+      lead: 'BGP は TCP 179 で相手と接続して経路を交換します。iBGP はループバック同士で張り、ネクストホップが届くかに気を付けます。',
       secs: [
-        { h: 'eBGP と iBGP', fig: ebgp, body: `<p>eBGP は普通、直結のインターフェースの IP 同士で張ります。iBGP は直結でなくてもよく、ループバック同士で張るのが基本です。</p><p>iBGP で受けた経路は、別の iBGP の相手には渡しません（フルメッシュかルートリフレクタが必要）。</p>` },
+        { h: 'eBGP と iBGP', fig: ebgp, body: `<p>eBGP は普通、直結の IF の IP 同士で張ります。iBGP は直結でなくてもよく、ループバック同士で張るのが基本です。</p><p>iBGP で受けた経路は、別の iBGP の相手には渡しません（フルメッシュかルートリフレクタが必要）。</p>` },
         { h: 'ピアの状態', fig: bstate, body: `<p><code>show ip bgp summary</code> で状態を確認します。Established にならないときは、まず相手の IP に ping が届くか、TCP 179 が ACL で止まっていないかを見ます。</p>` },
         { h: 'update-source', fig: upd, body: `<p>BGP は「neighbor に書いた IP から来た接続」だけを受け付けます。ループバック同士で張るなら、送信元もループバックにする設定が必要です。</p>` },
-        { h: 'next-hop-self', fig: nhs, body: `<p>経路を受け取っても、next-hop に届かないとその経路は使われません。iBGP の相手には next-hop-self で自分を次の行き先として渡すのが一般的です。</p>` },
+        { h: 'next-hop-self', fig: nhs, body: `<p>経路を受け取っても、ネクストホップに届かないとその経路は使われません。iBGP の相手には next-hop-self で自分を次の行き先として渡すのが一般的です。</p>` },
       ],
       cmds: [
         ['show ip bgp summary', 'ピアの一覧、状態、受け取った経路の数'],
         ['show ip bgp neighbors 10.255.0.2', 'ピアの詳細（送信元 IP、最後に切れた理由）'],
-        ['show ip bgp 8.8.8.0', 'その経路の詳細（next-hop、属性、ベストかどうか）'],
+        ['show ip bgp 8.8.8.0', 'その経路の詳細（ネクストホップ、属性、ベストかどうか）'],
         ['show ip bgp neighbors 203.0.113.1 advertised-routes', '相手に出している経路'],
       ],
       pitfalls: [
         'Active を「正常に動いている」と読んでしまう。',
         'iBGP の update-source と next-hop-self の入れ忘れ。',
-        '経路を受けているのに経路表に入らない理由を、next-hop の到達性で確認しない。',
+        '経路を受けているのに経路表に入らない理由を、ネクストホップの到達性で確認しない。',
       ],
     },
     'rt-bgp-policy': {
@@ -357,18 +357,18 @@
       ],
     },
     'rt-pbr': {
-      lead: 'PBR は宛先ではなく、送信元やポート番号で出口を決める仕組みです。対象の通信を ACL で選び、入ってくるインターフェースに付けます。',
+      lead: 'PBR は宛先ではなく、送信元やポート番号で出口を決める仕組みです。対象の通信を ACL で選び、入ってくる IF に付けます。',
       secs: [
         { h: '宛先以外で出口を変える', fig: pbr, body: `<p>「ゲストのインターネット通信だけ別の回線に出したい」といった要件に使います。</p><p>普通のルーティングより処理が複雑なので、対象を必要なものに絞ります。</p>` },
-        { h: '設定の形', fig: pbrcfg, body: `<p>route-map の match で対象、set で行き先を決め、通信が入ってくる側のインターフェースに <code>ip policy route-map</code> で付けます。</p><p>ルータ自身が出す通信（ping など）には効かないので、試験は PC から行います。</p>` },
+        { h: '設定の形', fig: pbrcfg, body: `<p>route-map の match で対象、set で行き先を決め、通信が入ってくる側の IF に <code>ip policy route-map</code> で付けます。</p><p>ルータ自身が出す通信（ping など）には効かないので、試験は PC から行います。</p>` },
       ],
       cmds: [
         ['show route-map GUEST', 'route-map の内容と、当たったパケット数'],
-        ['show ip policy', 'PBR を付けているインターフェース'],
+        ['show ip policy', 'PBR を付けている IF'],
         ['debug ip policy', 'どの通信が PBR に当たったか（本番では短時間だけ）'],
       ],
       pitfalls: [
-        '出ていく側のインターフェースに付けてしまう（入ってくる側に付ける）。',
+        '出ていく側の IF に付けてしまう（入ってくる側に付ける）。',
         '社内宛ての通信まで別回線に送ってしまう。',
         'PBR の行き先が落ちたときの扱いを決めていない。',
       ],
@@ -376,15 +376,15 @@
     'rt-vrf': {
       lead: 'VRF は 1 台のルータの中に別々の経路表を作る仕組みです。キャリアの閉域網（MPLS L3VPN）もこの仕組みでお客さまを分けています。',
       secs: [
-        { h: 'VRF', fig: vrf, body: `<p>VRF に入れたインターフェースは、その VRF の経路表だけを使います。別の VRF とは、何もしなければ通信できません。</p>` },
+        { h: 'VRF', fig: vrf, body: `<p>VRF に入れた IF は、その VRF の経路表だけを使います。別の VRF とは、何もしなければ通信できません。</p>` },
         { h: 'MPLS L3VPN', fig: l3vpn, body: `<p>キャリアの PE ルータが VRF でお客さまを分け、網の中は MPLS のラベルで運びます。お客さまから見ると、拠点同士が 1 つのルータにつながっているように見えます。</p>` },
-        { h: '設定の落とし穴', fig: vrfip, body: `<p>既存のインターフェースを VRF に入れると IP が消えるので、本番で実施するときは IP の入れ直しまでを続けて行います。</p>` },
+        { h: '設定の落とし穴', fig: vrfip, body: `<p>既存の IF を VRF に入れると IP が消えるので、本番で実施するときは IP の入れ直しまでを続けて行います。</p>` },
       ],
       cmds: [
-        ['show ip vrf', 'VRF の一覧と、所属するインターフェース'],
+        ['show ip vrf', 'VRF の一覧と、所属する IF'],
         ['show ip route vrf CUST-A', 'その VRF の経路表'],
         ['ping vrf CUST-A 10.9.1.2', 'VRF を指定して ping'],
-        ['show ip vrf interfaces', 'インターフェースごとの VRF と IP'],
+        ['show ip vrf interfaces', 'IF ごとの VRF と IP'],
       ],
       pitfalls: [
         'VRF に入れた後の IP の入れ直し忘れ。',

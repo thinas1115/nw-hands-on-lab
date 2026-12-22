@@ -34,22 +34,22 @@
     'ops-uplink-move-procedure': [{ fig: cmp('手順書は当日の作業者が迷わず進め、迷わず止められるように書く。設定は今動いているポートから写す', [
       { head: '今の構成と、今回つなぐ新しいリンク（青の破線）', tone: 'k', h: 290, draw: (x, y) => up7(x, y, 'now'),
         note: ['Gi1/0/7 ⇔ Gi1/0/49（1G）を Te2/0/7 ⇔ Te1/1/1（10G）に移します。CORE-SW02 向けはそのままです（灰色の破線 = STP の Alternate でブロック中）。', '2F は夜間も 24 時間稼働の監視端末があるので、瞬断の影響を手順書の「影響」に書きます。'] },
-      { head: '新ポートに入れる設定（今のポートの running-config から写す）', tone: 'k', h: 220, draw: (x, y) => table(x + 20, y + 14, [110, 170, 160], [['設定', 'CORE-SW01 Te2/0/7', 'ACC-SW07 Te1/1/1'], ['description', 'DL-ACC-SW07', 'UL-CORE-SW01'], ['mode', 'trunk', 'trunk'], ['native VLAN', '999', '999'], ['allowed VLAN', '10,20,30,99', '10,20,30,99'], ['storm-control', 'broadcast level 5.00', '（なし）']], { rh: 28, size: 11, hl: (i, j) => i === 5 && j === 1 ? 'b' : i === 4 && j ? 'b' : null }),
+      { head: '新ポートに入れる設定（今のポートの running-config から写す）', tone: 'k', h: 220, draw: (x, y) => table(x + 20, y + 14, [110, 170, 160], [['設定', 'CORE-SW01 Te2/0/7', 'ACC-SW07 Te1/1/1'], ['description', 'DL-ACC-SW07', 'UL-CORE-SW01'], ['mode', 'trunk', 'trunk'], ['ネイティブ VLAN', '999', '999'], ['allowed VLAN', '10,20,30,99', '10,20,30,99'], ['storm-control', 'broadcast level 5.00', '（なし）']], { rh: 28, size: 11, hl: (i, j) => i === 5 && j === 1 ? 'b' : i === 4 && j ? 'b' : null }),
         note: ['storm-control のように後から足された設定は、設計書に残っていないことが多いです。', '許可 VLAN に管理用の 99 を入れ忘れると、移設後に ACC-SW07 が監視から見えなくなります。'] },
       { head: 'Gi1/0/49 を抜いた直後: Gi1/0/50（CORE-SW02 側）が Root ポートに', tone: 'a', h: 290, draw: (x, y) => up7(x, y, 'cut'),
-        note: ['RSTP の切り替えで 1 秒未満の瞬断があります。', 'この ping 落ちは想定どおりの影響です。手順書に書いておくと、作業者が慌てて切り戻すのを防げます。'] },
+        note: ['RSTP の切替で 1 秒未満の瞬断があります。', 'この ping 落ちは想定どおりの影響です。手順書に書いておくと、作業者が慌てて切り戻すのを防げます。'] },
       { head: '新リンクがつながった後: Te1/1/1（コスト 2）が Gi1/0/50（コスト 4）より良いので Root に', tone: 'g', h: 290, draw: (x, y) => up7(x, y, 'new'),
         note: ['ここでもう一度、1 秒未満の瞬断があります。', '事後確認: Te1/1/1 が 10G connected・Root FWD、MAC 数 79 前後、CRC 増加なし、監視端末へ ping OK。'] },
       { head: '作業の流れと切り戻し', tone: 'k', h: 300, draw: (x, y) => steps([[1, '事前確認', '今の設定・状態・MAC 数を記録'], [2, '新ポートの設定', '上の表の値を両側に入れる'], [3, 'ケーブル差し替え', '作業員にタグ名・ポートを指定して依頼'], [4, '事後確認', '数値で OK / NG を判断'], [5, '旧ポートを止めて保存', '事後確認が終わるまで旧ポートは残す']], { x: x + 20, w: 440, y: y + 6, gap: 54 }),
         note: ['切り戻しの判断基準: リンクアップしない、疎通や MAC 数が戻らない、エラーが増え続ける。', '判断の時刻は作業枠の終わり（23:00）から逆算して決め、過ぎたら原因を調べずに戻します。旧ポートを残しておけば、ケーブルを戻すだけで済みます。'] },
     ]) }],
     'ops-branch-build': [{ fig: cmp('構築は下の層から順に設定し、層ごとに確かめる。インターネットへは行き・戻りの経路と NAT がそろって通る', [
-      { head: '層ごとに設定して確かめる', tone: 'k', h: 260, draw: (x, y) => steps([[1, 'L2', 'VLAN、アクセスポート、trunk（10,20）→ show interfaces trunk'], [2, 'L3（LAN）', 'ip routing、SVI、helper → PC が IP を取得、SRV01 へ ping'], [3, 'L3（WAN）', 'ルーテッドポート、OSPF、デフォルト経路 → FULL、O*E2'], [4, 'NAT', 'inside / outside、ACL、overload → 8.8.8.8 へ ping']], { x: x + 20, w: 440, y: y + 6, gap: 56 }),
+      { head: '層ごとに設定して確かめる', tone: 'k', h: 260, draw: (x, y) => steps([[1, 'L2', 'VLAN、アクセスポート、trunk（10,20）→ show interfaces trunk'], [2, 'L3（LAN）', 'ip routing、SVI、helper → PC が IP を取得、SRV01 へ ping'], [3, 'L3（WAN）', 'ルーテッドポート、OSPF、デフォルトルート → FULL、O*E2'], [4, 'NAT', 'inside / outside、ACL、overload → 8.8.8.8 へ ping']], { x: x + 20, w: 440, y: y + 6, gap: 56 }),
         note: ['全部入れてから試験すると、つながらなかったときにどこが悪いのか分かりにくくなります。', 'つまずきやすいのは ip routing（ないと VLAN をまたいだ転送をしない）、Gi1/0/24 の no switchport、BR-RT01 の IF の no shutdown です。'] },
       { head: 'インターネットへの通信に必要な 3 つ（ACC-SW01 は省略）', tone: 'g', h: 250, draw: (x, y) => { const c = chain(x + 40, y + 50, 130, [['pc', 'PC-A', '10.20.10.101'], ['l3', 'CORE-SW01'], ['router', 'BR-RT01'], ['cloud', 'インターネット']]);
           return c.s + c.go(0, 3, { c: 'g', label: '行き' }) + c.go(3, 0, { c: 'g', label: '戻り', ly: 18 }) + tag(c.X[1], y + 130, '① 0.0.0.0/0（O*E2）', 'b', { anchor: 'middle' }) + tag(c.X[2] + 20, y + 164, '② 10.20.10.0/24（O）', 'b', { anchor: 'middle' }) + tag(c.X[2] + 20, y + 198, '③ NAT → 203.0.113.2', 'b', { anchor: 'middle' }); },
         note: ['① CORE-SW01 の行きの経路: BR-RT01 の default-information originate で受け取る。BR-RT01 自身がデフォルトルートを持っていないと配られません。', '② BR-RT01 の戻りの経路: OSPF で LAN の経路を受け取る。', '③ BR-RT01 の NAT。どれか 1 つ欠けても ping は通らないので、tracert でどこまで届くかを見ます。'] },
-      { head: '試験の記録には確認した値を残す', tone: 'k', h: 210, draw: (x, y) => table(x + 20, y + 14, [200, 240], [['試験項目', '確認した値'], ['PC-A の IP（VLAN 10）', '10.20.10.101'], ['PC-B の IP（VLAN 20）', '10.20.20.101'], ['OSPF ネイバー', 'FULL'], ['CORE-SW01 のデフォルト経路', 'O*E2 0.0.0.0/0'], ['NAT の Inside global', '203.0.113.2']], { rh: 28, size: 11 }),
+      { head: '試験の記録には確認した値を残す', tone: 'k', h: 210, draw: (x, y) => table(x + 20, y + 14, [200, 240], [['試験項目', '確認した値'], ['PC-A の IP（VLAN 10）', '10.20.10.101'], ['PC-B の IP（VLAN 20）', '10.20.20.101'], ['OSPF ネイバー', 'FULL'], ['CORE-SW01 のデフォルトルート', 'O*E2 0.0.0.0/0'], ['NAT の Inside global', '203.0.113.2']], { rh: 28, size: 11 }),
         note: ['OK / NG だけでなく値を残すと、後で問題が起きたときに構築時と比べられます。', 'O*E2 の * はデフォルトルートの候補、E2 は OSPF の外部経路（タイプ 2）です。'] },
     ]) }],
   });

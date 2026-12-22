@@ -73,7 +73,7 @@
         note: ['プリンタは RAW 印刷（TCP 9100）を使います。50 行目（515 / LPR）は残っていますが、使われていません。', '確認: show logging | include SEC-6 の「denied tcp 10.30.0.41(49152) -> 10.0.5.20(9100)」、show access-lists VLAN30-IN の 70 行目の matches。'] },
       { head: '変更の特定: show archive log config all（誰が・いつ・どのコマンドか）', tone: 'k', h: 190, draw: (x, y) => { const L = ['#CORE-SW01# show archive log config all（抜粋）', ' idx  user@line   Logged command', ' 202  ope03@vty0  | no 30 permit udp … eq snmp', ' 203  ope03@vty0  | no 40 permit tcp … eq 9100', ' 204  ope03@vty0  | no 60 permit tcp … eq telnet'];
         return cli(x + 20, y + 14, 440, L, [[3, 'no 40', C.red], [3, '9100', C.red]]) + t(x + 24, y + 150, '30（SNMP）と 60（telnet）は不要と確認済み → 戻さない', { size: 11, fill: C.sub }); },
-        note: ['show archive config differences でも 2 つの設定ファイルの差分を出せます。', 'configure replace は設定全体を前日の状態に置き換えるので、正しく消した 30 と 60 まで戻ります。1 行だけ戻すときは使いません。'] },
+        note: ['show archive config differences でも 2 つのコンフィグの差分を出せます。', 'configure replace は設定全体を前日の状態に置き換えるので、正しく消した 30 と 60 まで戻ります。1 行だけ戻すときは使いません。'] },
       { head: '修正: 40 permit tcp 10.30.0.0 0.0.0.255 host 10.0.5.20 eq 9100 を元の番号で入れる', tone: 'g', h: 290, draw: (x, y) => acl30(x, y, true),
         note: ['番号を省くと末尾（80）に入り、70 の deny の後ろになって効きません。', '確認: show access-lists VLAN30-IN で 40 行目の matches が増える。保存も忘れずに。'] },
     ]) }],

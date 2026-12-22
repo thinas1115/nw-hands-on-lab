@@ -90,12 +90,12 @@
   // ================================================================ ops-log
   const logWhat = (() => {
     let s = '';
-    s += dev(90, 50, 'router', 'BR1') + dev(90, 140, 'switch', 'CORE1') + dev(90, 230, 'fw', 'FW1') + dev(400, 140, 'server', 'ログサーバ LOG1', { sub: '10.9.0.20' });
+    s += dev(90, 50, 'router', 'BR1') + dev(90, 140, 'switch', 'CORE1') + dev(90, 230, 'fw', 'FW1') + dev(400, 140, 'server', 'syslog サーバ LOG1', { sub: '10.9.0.20' });
     s += wire(118, 56, 378, 132) + wire(118, 140, 378, 140) + wire(118, 224, 378, 148);
     s += side(118, 140, 378, 140, { off: 14, c: 'b', trim: [8, 8] }) + t(248, 172, 'syslog（UDP 514）', { size: 11.5, anchor: 'middle', fill: C.blue });
     s += t(470, 60, ['機器ごとのバッファは容量が小さく、', '再起動で消える。サーバに集めて', '保管し、全機器を時刻順に検索する'], { size: 12, lh: 19 });
     s += term(20, 290, 680, ['#LOG1 の検索結果（10:12〜10:13、全機器）', '10:12:03.118 CORE1 %PARSER-5-CFGLOG_LOGGEDCMD: User:ope1 logged command:ip ospf hello-interval 5', '!10:12:41.990 BR1   %OSPF-5-ADJCHG: Nbr 10.0.0.1 on Gi0/0 from FULL to DOWN, Dead timer expired', '10:12:42.004 FW1   %ASA-6-302014: Teardown TCP connection ... for outside:10.2.10.21/51344'], { size: 10.5 });
-    return svg(720, 290 + termH(4) + 8, s, '機器が出来事をログサーバに送り、サーバに集めて保管する');
+    return svg(720, 290 + termH(4) + 8, s, '機器が出来事を syslog サーバに送り、サーバに集めて保管する');
   })();
 
   const sevRange = (() => {
@@ -104,7 +104,7 @@
     const row = (y, lvl, title) => {
       let r = t(20, y - 12, title, { size: 12.5, bold: true });
       names.forEach((n, i) => { const sent = i <= lvl; r += box(20 + i * 85, y, 80, 46, [String(i), n], { c: sent ? 'g' : 'w', size: 10.5, ink: sent ? C.green : C.sub }); });
-      r += wire(20, y + 56, 20 + (lvl + 1) * 85 - 5, y + 56, { c: 'g', w: 2.4 }) + t(20 + (lvl + 1) * 85 / 2, y + 74, 'ログサーバに送る（0〜' + lvl + '）', { size: 11.5, anchor: 'middle', fill: C.green });
+      r += wire(20, y + 56, 20 + (lvl + 1) * 85 - 5, y + 56, { c: 'g', w: 2.4 }) + t(20 + (lvl + 1) * 85 / 2, y + 74, 'syslog サーバに送る（0〜' + lvl + '）', { size: 11.5, anchor: 'middle', fill: C.green });
       return r;
     };
     s += row(30, 6, 'logging trap informational（6）');
@@ -129,7 +129,7 @@
   const destLvl = (() => {
     let s = '';
     s += dev(90, 130, 'router', 'R1');
-    const d = [[40, 'console（コンソール接続の端末）', 'logging console critical', '0〜2 だけ表示。多く出すと CPU を使う', 'a'], [130, 'buffered（機器内のメモリ）', 'logging buffered 64000 informational', '0〜6 を 64,000 バイトまで。古いものから上書き', 'k'], [220, 'trap（ログサーバ LOG1）', 'logging trap informational', '0〜6 を UDP 514 で送る。サーバで保管・検索', 'b']];
+    const d = [[40, 'console（コンソール接続の端末）', 'logging console critical', '0〜2 だけ表示。多く出すと CPU を使う', 'a'], [130, 'buffered（機器内のメモリ）', 'logging buffered 64000 informational', '0〜6 を 64,000 バイトまで。古いものから上書き', 'k'], [220, 'trap（syslog サーバ LOG1）', 'logging trap informational', '0〜6 を UDP 514 で送る。サーバで保管・検索', 'b']];
     d.forEach(([y, h, cmd, note, c]) => {
       s += wire(118, 130, 300, y + 30, { c: 'k' }) + box(300, y, 400, 62, null, { c });
       s += t(312, y + 20, h, { size: 12, bold: true, halo: false }) + t(312, y + 38, cmd, { size: 11, mono: true, halo: false }) + t(312, y + 54, note, { size: 11, fill: C.sub, halo: false });
@@ -147,18 +147,18 @@
     return svg(720, y + termH(7) + 8, s, 'R1 のログを Loopback0 から LOG1 に送る');
   })();
 
-  lead('ops-log', 'syslog は、機器で起きた出来事（IF のダウン、ネイバーの切断、ログイン）を、時刻と重大度の付いたメッセージとして記録し、ログサーバへ送る仕組みです（RFC 5424、UDP 514）。', [
-    '1 行のログは 時刻・機能・重大度・種類・本文 でできています。', '重大度は 0（emergencies）〜7（debugging）で、送り先ごとに「どのレベルまで送るか」を決めます。', '機器内のバッファは再起動で消えるので、ログサーバに集めて保管します。', '全機器の時計を NTP でそろえないと、ログを並べたときに順序が逆に見えます。']);
+  lead('ops-log', 'syslog は、機器で起きた出来事（IF のダウン、ネイバーの切断、ログイン）を、時刻と重大度の付いたメッセージとして記録し、syslog サーバへ送る仕組みです（RFC 5424、UDP 514）。', [
+    '1 行のログは 時刻・機能・重大度・種類・本文 でできています。', '重大度は 0（emergencies）〜7（debugging）で、送り先ごとに「どのレベルまで送るか」を決めます。', '機器内のバッファは再起動で消えるので、syslog サーバに集めて保管します。', '全機器の時計を NTP でそろえないと、ログを並べたときに順序が逆に見えます。']);
   NW.addLearnIntro({ 'ops-log': [{ h: 'syslog とは', fig: logWhat, memo: 'ops-log:1', body: {
     need: 'ログが機器の中にしかないと、機器の再起動で消え、複数の機器にまたがる障害で何が先に起きたかを追えません。',
-    what: '各機器は出来事をメッセージにして、UDP 514 でログサーバに送ります。ログサーバは機器ごと・時刻ごとに保管し、全機器を横断して検索できるようにします。',
-    result: '障害の後でも、ログサーバで時刻の範囲を指定して全機器のログを並べ、最初の出来事と、その前の設定変更を探せます。',
-    check: '機器で <code>show logging</code> の Logging to 10.9.0.20 の行（送った数）、ログサーバで送信元アドレスごとの受信を見ます。',
+    what: '各機器は出来事をメッセージにして、UDP 514 で syslog サーバに送ります。syslog サーバは機器ごと・時刻ごとに保管し、全機器を横断して検索できるようにします。',
+    result: '障害の後でも、syslog サーバで時刻の範囲を指定して全機器のログを並べ、最初の出来事と、その前の設定変更を探せます。',
+    check: '機器で <code>show logging</code> の Logging to 10.9.0.20 の行（送った数）、syslog サーバで送信元アドレスごとの受信を見ます。',
   } }] });
   tag('ops-log', 'ログの読み方', 'ops-log:2');
   append('ops-log', '重大度', [{ fig: sevRange, memo: 'ops-log:3', body: {
     need: '送るレベルを高く絞りすぎると、障害の調査に要るログがサーバに残りません。',
-    what: '<code>logging trap</code> にレベルを指定すると、その値以下（数値が小さく重大な方）のメッセージだけがログサーバに送られます。',
+    what: '<code>logging trap</code> にレベルを指定すると、その値以下（数値が小さく重大な方）のメッセージだけが syslog サーバに送られます。',
     result: 'informational（6）なら 0〜6 が届きます。warnings（4）にすると、ネイバーの変化（重大度 5）が届かず、障害の時系列が追えません。',
     check: '<code>show logging</code> の Trap logging: level の値を見ます。',
   } }]);
@@ -169,13 +169,13 @@
     check: '各機器で <code>show clock detail</code> の Time source is NTP を見ます。Cisco IOS ではログの時刻の前に * があれば、時計が同期していません。',
   } });
   append('ops-log', 'ログの保管', [{ fig: destLvl, memo: 'ops-log:5', body: {
-    need: 'コンソールに大量のログを出すと CPU を使い、ログサーバに送るレベルが低いと調査に要るログが残りません。',
-    what: 'ログの送り先は console（コンソール）、monitor（SSH の画面）、buffered（機器内のメモリ）、trap（ログサーバ）に分かれ、それぞれに送るレベルを設定します。',
-    result: 'コンソールは重大なものだけ、バッファとログサーバは informational まで、と分けると、作業の画面を汚さずに調査用のログを残せます。',
+    need: 'コンソールに大量のログを出すと CPU を使い、syslog サーバに送るレベルが低いと調査に要るログが残りません。',
+    what: 'ログの送り先は console（コンソール）、monitor（SSH の画面）、buffered（機器内のメモリ）、trap（syslog サーバ）に分かれ、それぞれに送るレベルを設定します。',
+    result: 'コンソールは重大なものだけ、バッファと syslog サーバは informational まで、と分けると、作業の画面を汚さずに調査用のログを残せます。',
     check: '<code>show logging</code> の Console logging / Buffer logging / Trap logging の各行の level を見ます。',
   } }]);
   after('ops-log', '時刻をそろえて並べる', { h: '使用例: ログをサーバに集める', fig: useLog, memo: 'ops-log:6', body: {
-    need: 'ルータ R1 のログを、他の機器のログと一緒にログサーバ LOG1 で保管・検索できるようにします。',
+    need: 'ルータ R1 のログを、他の機器のログと一緒に syslog サーバ LOG1 で保管・検索できるようにします。',
     what: 'ミリ秒とタイムゾーン付きの時刻を付け、informational までを LOG1 に送ります。送信元を Loopback0 に固定し、経路が変わっても LOG1 から同じアドレスに見えるようにします。',
     result: 'R1 のログが 10.0.0.11 から LOG1 に届き、他の機器のログと時刻で並べられます。dropped の数が 0 なら、機器の中で送れずに失ったログはありません。',
     check: '<code>show logging</code> の Trap logging の level と Logging to 10.9.0.20 の行の message lines logged、dropped を見ます。',
@@ -602,7 +602,7 @@
   const docWhat = (() => {
     let s = '';
     s += box(20, 110, 150, 60, ['9:12 拠点 BR1 の', 'WAN 回線の障害'], { c: 'r', bold: true, size: 12 });
-    const r = [[20, '作業記録', '担当者', '9:20 show interfaces Gi0/0 → down/down'], [120, '利用者への連絡', '拠点の利用者', '本社のシステムが使えません。復旧は未定、次の連絡は 10:00'], [220, '障害報告書', '管理者', '影響 40 名・36 分。原因は回線事業者の装置。副回線を追加']];
+    const r = [[20, '作業記録', '担当者', '9:20 show interfaces Gi0/0 → down/down'], [120, '利用者への連絡', '拠点の利用者', '本社のシステムが使えません。復旧は未定、次の連絡は 10:00'], [220, '障害報告書', '管理者', '影響 40 名・36 分。原因はキャリアの装置。副回線を追加']];
     r.forEach(([y, d, who, ex]) => {
       s += wire(170, 140, 230, y + 30, { c: 'k' }) + box(230, y + 10, 130, 40, d, { c: 'w', bold: true, size: 12 });
       s += t(372, y + 26, '読む人: ' + who, { size: 11, fill: C.sub }) + t(372, y + 44, ex, { size: 11 });
@@ -614,7 +614,7 @@
     let s = '';
     const x0 = 60, sc = 15;
     s += wire(x0, 90, x0 + 40 * sc, 90, { c: 'k' });
-    const ev = [[0, '9:12 発生', 'r', 'ログ'], [3, '9:15 検知', 'a', '監視'], [8, '9:20 連絡', 'k', '回線事業者へ'], [28, '9:40 回線復旧', 'b', '事業者'], [36, '9:48 業務を確認', 'g', '利用者']];
+    const ev = [[0, '9:12 発生', 'r', 'ログ'], [3, '9:15 検知', 'a', '監視'], [8, '9:20 連絡', 'k', 'キャリアへ'], [28, '9:40 回線復旧', 'b', '事業者'], [36, '9:48 業務を確認', 'g', '利用者']];
     ev.forEach(([m, l, c, src], i) => { const x = x0 + m * sc; s += num(x, 90, i + 1, c) + t(x, i % 2 ? 128 : 64, l, { size: 11.5, anchor: i === 0 ? 'start' : 'middle', bold: true }) + lbl(x, i % 2 ? 144 : 48, '根拠: ' + src, { anchor: i === 0 ? 'start' : 'middle' }); });
     s += arrow(x0, 172, x0 + 3 * sc, 172, { c: 'a', start: true }) + t(x0 + 3 * sc + 8, 176, '検知まで 3 分', { size: 11.5, fill: C.amber });
     s += arrow(x0, 200, x0 + 36 * sc, 200, { c: 'r', start: true }) + t(x0 + 36 * sc + 8, 204, '業務の停止 36 分', { size: 11.5, fill: C.red });
@@ -623,13 +623,13 @@
   })();
 
   const whyFig = svg(720, 5 * 62 + 4, flowV([['BR1 から 36 分通信できない', 'r'], ['回線の中継装置が故障', 'k'], ['BR1 は回線 1 本だけ', 'k'], ['拠点の冗長を見送った', 'k'], ['拠点の停止時間の要件がない', 'a']], [
-    [0, 0, '事象（影響）'], [1, 1, '直接の原因。回線事業者の装置で、自社では防げない'], [2, 3, 'なぜ止まったか: 迂回する経路がなかった。なぜ迂回できないか: 費用で副回線を見送った'], [4, 4, '仕組みの理由: 拠点ごとに許容する停止時間を決めていない → 恒久対策は要件の決定と副回線の追加'],
+    [0, 0, '事象（影響）'], [1, 1, '直接の原因。キャリアの装置で、自社では防げない'], [2, 3, 'なぜ止まったか: 迂回する経路がなかった。なぜ迂回できないか: 費用で副回線を見送った'], [4, 4, '仕組みの理由: 拠点ごとに許容する停止時間を決めていない → 恒久対策は要件の決定と副回線の追加'],
   ], { bw: 210, gap: 62, bh: 38 }), '直接の原因から、防げなかった仕組みの理由まで「なぜ」を繰り返す');
 
   const useDoc = (() => {
     let s = '';
     s += box(20, 0, 680, 300, null, { c: 'w' }) + t(40, 28, '障害報告書: 拠点 BR1 の WAN 回線障害（12/20）', { size: 14, bold: true });
-    const sec = [['影響', ['BR1 の 40 名が、本社の業務システム全般を使えなかった（9:12〜9:48、36 分）']], ['時系列', ['9:12 発生（BR1 のログ）/ 9:15 監視で検知 / 9:20 回線事業者へ連絡', '9:40 回線事業者が復旧 / 9:48 BR1 からの通信を確認']], ['原因', ['回線事業者の中継装置の故障。BR1 は副回線を持たない構成']], ['対策', ['暫定: 回線事業者の復旧連絡の窓口を確認（済）', '恒久: BR1 に LTE の副回線を追加（担当 NW 課、3 月末まで）']]];
+    const sec = [['影響', ['BR1 の 40 名が、本社の業務システム全般を使えなかった（9:12〜9:48、36 分）']], ['時系列', ['9:12 発生（BR1 のログ）/ 9:15 監視で検知 / 9:20 キャリアへ連絡', '9:40 キャリアが復旧 / 9:48 BR1 からの通信を確認']], ['原因', ['キャリアの中継装置の故障。BR1 は副回線を持たない構成']], ['対策', ['暫定: キャリアの復旧連絡の窓口を確認（済）', '恒久: BR1 に LTE の副回線を追加（担当 NW 課、3 月末まで）']]];
     let y = 56;
     sec.forEach(([h, L]) => { s += t(40, y + 4, h, { size: 12.5, bold: true, halo: false }) + t(120, y + 4, L, { size: 12, lh: 20, halo: false }); y += L.length * 20 + 24; });
     return svg(720, 308, s, '1 枚で影響・時系列・原因・対策が分かる報告書');

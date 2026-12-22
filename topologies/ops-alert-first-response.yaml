@@ -12,4 +12,4 @@ links:
   - {type: lan-cable, endpoints: ["CORE-SW02:Gi1/0/5", "ACC-SW05:Gi1/0/50"], speed: 10G, media: MMF SR}
   - {type: lan-cable, endpoints: ["ACC-SW05:Gi1/0/1-40", "2F の端末:eth0"], speed: 1G, media: UTP}
 views:
-  - {id: physical, title: 物理構成, layers: [lan-cable], note: "ACC-SW05 の管理 IP は 10.2.0.105、2F の複合機は 10.2.20.31。コア間は Po1 でつながっている (メンバーポートは省略)。FW01 から先のインターネット側と監視サーバ MON01 は省略"}
+  - {id: physical, title: 物理構成, layers: [lan-cable], note: "ACC-SW05 の管理 IP は 10.2.0.105、2F の複合機は 10.2.20.31。コア間は Po1 でつながっている (メンバポートは省略)。FW01 から先のインターネット側と監視サーバ MON01 は省略"}

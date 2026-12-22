@@ -21,7 +21,7 @@ Ping statistics for ${dst}:
       <p>来月開設する拠点 BR20 の構築を任されました。構築業者に渡すパラメータシートを、社内の規則から埋めます。拠点 BR20 には、アドレスのブロック <code>10.20.0.0/22</code> が割り当てられています。スイッチは 2 台（SW-BR20-01・02）、L3 はルータ BR-R20 です。</p>
       <table class="t"><tr><th>規則</th><th>内容</th></tr>
         <tr><td>サブネット</td><td>ブロックの先頭から /24 ずつ: 1 つ目 利用者 VLAN 10、2 つ目 音声 VLAN 20、3 つ目 予備、4 つ目 管理 VLAN 99</td></tr>
-        <tr><td>ゲートウェイ</td><td>各サブネットの先頭（.1）。BR-R20 のサブインターフェイス</td></tr>
+        <tr><td>ゲートウェイ</td><td>各サブネットの先頭（.1）。BR-R20 のサブ IF</td></tr>
         <tr><td>機器の管理 IP</td><td>管理 VLAN の .11 から、スイッチの番号順</td></tr>
         <tr><td>DHCP の配布範囲</td><td>利用者 VLAN の .101〜.200</td></tr>
         <tr><td>ホスト名</td><td>SW-&lt;拠点&gt;-&lt;2 桁の番号&gt;</td></tr></table>`,
@@ -59,7 +59,7 @@ Ping statistics for ${dst}:
     title: 'L3 スイッチで、利用者と音声の VLAN の間をルーティングする',
     skills: ['SVI', 'L3 スイッチ', 'ip routing', 'VLAN 間ルーティング'],
     scenario: `
-      <p>拠点 BR21 で、ルータのサブインターフェイスで行っていた VLAN 間のルーティングを、新しい L3 スイッチ L3SW-21 に移しています。L3SW-21 には VLAN 10（<code>10.21.0.0/24</code>）と VLAN 20（<code>10.21.1.0/24</code>）の SVI を作りました。</p>
+      <p>拠点 BR21 で、ルータのサブ IF で行っていた VLAN 間のルーティングを、新しい L3 スイッチ L3SW-21 に移しています。L3SW-21 には VLAN 10（<code>10.21.0.0/24</code>）と VLAN 20（<code>10.21.1.0/24</code>）の SVI を作りました。</p>
       <p>しかし、VLAN 10 の PC-A（<code>10.21.0.21</code>）から、ゲートウェイ（<code>10.21.0.1</code>）には ping が届くのに、VLAN 20 のプリントサーバ PS-B（<code>10.21.1.31</code>）には届きません。L3SW-21 と PC-A にログインできます。</p>`,
     topology: `
    [PC-A 10.21.0.21] ── VLAN 10 ── [L3SW-21] ── VLAN 20 ── [PS-B 10.21.1.31]
@@ -220,7 +220,7 @@ access-list OUTSIDE_IN line 4 extended permit tcp any host 10.50.0.20 eq https (
     skills: ['デフォルトルート', 'OSPF', '再配布', 'BGP（ISP）'],
     scenario: `
       <p>本社のインターネットの出口を、スタティックルートから ISP との eBGP に切り替えました。出口ルータ EDGE-R1（AS 65001）は ISP（AS 64500）からデフォルトルートだけを受け取ります。社内の経路は OSPF で、コアスイッチ CORE1 は EDGE-R1 と OSPF の隣接を張っています。</p>
-      <p>切り替えの後、社内の PC からインターネットに出られなくなりました。作業者のメモ:「OSPF に BGP を再配布したので、デフォルトルートも社内に流れるはず」。EDGE-R1・CORE1・PC-10 にログインできます。</p>`,
+      <p>切替の後、社内の PC からインターネットに出られなくなりました。作業者のメモ:「OSPF に BGP を再配布したので、デフォルトルートも社内に流れるはず」。EDGE-R1・CORE1・PC-10 にログインできます。</p>`,
     topology: `
    [PC-10] ── [CORE1] ── OSPF ── [EDGE-R1 AS 65001] ── eBGP ── ISP（AS 64500）── インターネット
                  10.0.255.2        10.0.255.1  / 203.0.113.2         203.0.113.1`,
@@ -287,7 +287,7 @@ O*E2  0.0.0.0/0 [110/1] via 10.0.255.1, 00:00:14, GigabitEthernet1/0/24` : 'Gate
       { kind: 'choice', title: 'どこで経路が切れているか', q: 'EDGE-R1 と CORE1 で <code>show ip route 0.0.0.0</code> を実行してください。分かることとして正しいものは？',
         options: ['EDGE-R1 も CORE1 もデフォルトルートを持っていない', 'EDGE-R1 は BGP でデフォルトルートを持つが、CORE1 は持っていない。OSPF の隣接は FULL なので、EDGE-R1 が OSPF にデフォルトルートを広告していない', 'CORE1 の OSPF の隣接が切れている', 'ISP との BGP が切れている'],
         answer: 1, explain: 'EDGE-R1 は Known via "bgp 65001" で 0.0.0.0/0 を持っています（State/PfxRcd 1）。CORE1 は % Network not in table で、OSPF の隣接は FULL です。経路は EDGE-R1 から OSPF に入っていません。' },
-      { kind: 'choice', title: '再配布でデフォルトが流れない理由', q: 'EDGE-R1 の OSPF には <code>redistribute bgp 65001 subnets</code> が入っています。それでもデフォルトルートが流れない理由として正しいものは？',
+      { kind: 'choice', title: '再配布でデフォルトルートが流れない理由', q: 'EDGE-R1 の OSPF には <code>redistribute bgp 65001 subnets</code> が入っています。それでもデフォルトルートが流れない理由として正しいものは？',
         options: ['subnets を付けたから', 'OSPF は、redistribute ではデフォルトルート（0.0.0.0/0）を広告しない。デフォルトルートは default-information originate で広告する', 'BGP の AS 番号が違うから', 'CORE1 が area 0 にいないから'],
         answer: 1, explain: 'IOS の OSPF は、再配布の対象にデフォルトルートがあっても、それを外部経路として広告しません。デフォルトルートを広告するのは <code>default-information originate</code> です。ISP からデフォルトルートだけを受けているので、redistribute bgp は何も流していません。' },
       { kind: 'fix', title: '修正', q: 'EDGE-R1 の OSPF でデフォルトルートを広告するようにして保存し、CORE1 の経路表で確かめてください。',
@@ -295,7 +295,7 @@ O*E2  0.0.0.0/0 [110/1] via 10.0.255.1, 00:00:14, GigabitEthernet1/0/24` : 'Gate
         explain: '<pre>router ospf 1\n default-information originate</pre>CORE1 に O*E2 0.0.0.0/0 が入り、Gateway of last resort が 10.0.255.1 になります。always を付けない場合、EDGE-R1 が BGP のデフォルトルートを失うと広告も止まります。不要になった redistribute bgp 65001 subnets は、変更の手順に沿って外します（ISP から多くの経路を受けるようになったとき、社内に流れてしまうため）。' },
       { kind: 'choice', title: 'always を付けるか', q: '将来、出口ルータを 2 台（ISP も 2 社）にする計画です。<code>default-information originate always</code> を付けると何が起きますか？',
         options: ['ISP との BGP が切れても、そのルータはデフォルトルートを広告し続け、社内の通信が切れた出口に流れることがある', '経路の数が減る', 'BGP のピアが早く上がる', '何も変わらない'],
-        answer: 0, explain: 'always は、自分がデフォルトルートを持っていなくても広告します。出口が 2 つあるときは、ISP 側が切れた出口にも社内の通信が向かうので、付けずに「BGP でデフォルトを受けている間だけ広告する」形にします。出口が 1 つで、上流の経路の有無に関係なく出口を決めたいときに使います。' },
+        answer: 0, explain: 'always は、自分がデフォルトルートを持っていなくても広告します。出口が 2 つあるときは、ISP 側が切れた出口にも社内の通信が向かうので、付けずに「BGP でデフォルトルートを受けている間だけ広告する」形にします。出口が 1 つで、上流の経路の有無に関係なく出口を決めたいときに使います。' },
     ],
   };
 

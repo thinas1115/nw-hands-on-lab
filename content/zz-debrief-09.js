@@ -25,7 +25,7 @@ BR-RT01 のスタティック: 10.200.1.0/24, 10.200.2.0/24 のみ（10.200.5.0/
   },
 
   'ospf-reference-bandwidth': {
-    why: `<p>OSPF のコストは「参照帯域 ÷ インターフェースの帯域」で、1 未満は 1 になります。IOS の既定の参照帯域は 100Mbps なので、100M 以上のリンクはすべてコスト 1 になり、10G と 1G の区別がつきません。区別がつかないと、コストの合計はホップ数と同じになり、ホップの少ない 1G 直結が選ばれます。</p>
+    why: `<p>OSPF のコストは「参照帯域 ÷ IF の帯域」で、1 未満は 1 になります。IOS の既定の参照帯域は 100Mbps なので、100M 以上のリンクはすべてコスト 1 になり、10G と 1G の区別がつきません。区別がつかないと、コストの合計はホップ数と同じになり、ホップの少ない 1G 直結が選ばれます。</p>
 <div class="calc">既定（参照帯域 100M）
   10G 経路: Te0/1 1 + Te1/0/2 1 + Vlan200 1 = 3
   1G 直結 : Gi0/2 1 + Vlan200 1             = 2   ← 選ばれる
@@ -33,7 +33,7 @@ BR-RT01 のスタティック: 10.200.1.0/24, 10.200.2.0/24 のみ（10.200.5.0/
   10G = 100000/10000 = 10、1G = 100000/1000 = 100（Vlan200 の SVI も既定 1G で 100）
   10G 経路: 10 + 10 + 100 = 120   ← 選ばれる
   1G 直結 : 100 + 100     = 200</div>
-<p>コストは「パケットを出す側のインターフェース」で加算されます。A-RT01 から見た経路は、A-RT01 の出口、DC-CORE01 の出口、DC-CORE02 の宛先セグメントの順に足します。参照帯域が機器ごとに違うと、同じ 10G でも機器によってコストが 1 だったり 10 だったりして、設計どおりに計算できなくなります。</p>`,
+<p>コストは「パケットを出す側の IF」で加算されます。A-RT01 から見た経路は、A-RT01 の出口、DC-CORE01 の出口、DC-CORE02 の宛先セグメントの順に足します。参照帯域が機器ごとに違うと、同じ 10G でも機器によってコストが 1 だったり 10 だったりして、設計どおりに計算できなくなります。</p>`,
     qa: [
       `<b>設問1（現状のコスト）</b> 3 です。100M ÷ 10G = 0.01 は 1 に切り上げなので、3 区間とも 1 です。1G 直結は 1+1 = 2 なので、こちらが選ばれて 1G 回線に全通信が乗りました。`,
       `<b>設問2（参照帯域の変更）</b> 3 台すべてで <code>router ospf 1</code> → <code>auto-cost reference-bandwidth 100000</code> を入れます。A-RT01 だけ変えても今回は経路が変わりますが（10+1+1=12 と 100+1=101）、他のルータから見たコストは古い基準のままで、別の経路で同じ問題が残ります。IOS が「全ルータで揃えて」と警告を出すのはそのためです。`,
@@ -45,13 +45,13 @@ BR-RT01 のスタティック: 10.200.1.0/24, 10.200.2.0/24 のみ（10.200.5.0/
 <li>「使用率が偏っている」アラートでは、まず経路（どの IF から出ているか）とコストを確認します。</li></ol>`,
     pit: [
       `1 台だけ参照帯域を変えて終わる。`,
-      `SVI や Port-channel の帯域を誤解する。SVI は既定 1G、Port-channel はメンバーの合計で、メンバーが減るとコストも変わります（設定次第）。`,
+      `SVI や Port-channel の帯域を誤解する。SVI は既定 1G、Port-channel はメンバの合計で、メンバが減るとコストも変わります（設定次第）。`,
       `<code>bandwidth</code> コマンドで速度表示を変えてコストを調整する。帯域を使う他の機能（QoS、EIGRP、監視）まで変わります。`,
       `バックアップ回線のコストを決めず、たまたまホップ数で主系が選ばれている状態のまま運用する。`,
     ],
     ref: `<ul><li><code>show ip ospf interface brief</code>、<code>show ip protocols</code>、<code>show ip route 10.200.1.0</code></li>
 <li><code>auto-cost reference-bandwidth 100000</code>、<code>ip ospf cost 100</code></li>
-<li>RFC 2328（OSPFv2、コストの定義はインターフェースの出力側）</li></ul>`,
+<li>RFC 2328（OSPFv2、コストの定義は IF の出力側）</li></ul>`,
   },
 
   'redist-route-map': {
@@ -82,20 +82,20 @@ E2 のメトリック 20 は再配布の既定値（内部コストを加算し�
   },
 
   'pbr-guest-isp2': {
-    why: `<p>通常のルーティングは宛先アドレスだけで出口を決めます。PBR（Policy Based Routing）は、送信元などの条件で出口を変える仕組みで、<code>ip policy route-map</code> を付けたインターフェースで<b>受信した</b>パケットにだけ効きます。</p>
+    why: `<p>通常のルーティングは宛先アドレスだけで出口を決めます。PBR（Policy Based Routing）は、送信元などの条件で出口を変える仕組みで、<code>ip policy route-map</code> を付けた IF で<b>受信した</b>パケットにだけ効きます。</p>
 <p>ゲストのパケットは Gi0/1.30 で受信して Gi0/0（ISP1）から出ます。PBR が Gi0/0 に付いていると、Gi0/0 で受信するのはインターネットからの戻りパケット（宛先が NAT 後のグローバルアドレス）だけで、ACL GUEST（送信元 10.30.0.0/24）に一致しません。そのため matches は 0 のままでした。</p>
-<div class="calc">修正前  Gi0/1.30 受信（10.30.0.x → インターネット）→ PBR なし → 既定経路 → ISP1
+<div class="calc">修正前  Gi0/1.30 受信（10.30.0.x → インターネット）→ PBR なし → デフォルトルート → ISP1
          Gi0/0 受信（インターネット → 203.0.113.x）→ PBR あり → ACL 不一致 → 0 packets
 修正後  Gi0/1.30 受信 → ACL 10: 社内宛て deny（通常ルーティング）
-                       → ACL 20: その他 permit → next-hop 198.51.100.1（track 2 が Up のとき）</div>
+                       → ACL 20: その他 permit → ネクストホップ 198.51.100.1（track 2 が Up のとき）</div>
 <p>PBR はルーティングの前に処理され、NAT（inside → outside）はルーティングの後に処理されます。ゲストの通信は ISP2 側の Gi0/2（ip nat outside）から出るので、ISP2 のアドレスで NAT されます。</p>`,
     qa: [
       `<b>設問1（原因）</b> 正解は「PBR が受信側でない Gi0/0 に付いている」です。<code>show ip policy</code> で適用 IF が分かります。ACL GUEST の範囲は正しく、track 2 は Up です。NAT はルーティングの後なので、PBR の判定には影響しません。`,
       `<b>設問2（修正）</b> Gi0/0 から <code>no ip policy route-map GUEST-PBR</code> で外し、Gi0/1.30 に <code>ip policy route-map GUEST-PBR</code> を付けます。<code>show route-map GUEST-PBR</code> の Policy routing matches が増えれば効いています。Gi0/0 に残すと無駄な処理が増えるだけでなく、後から ACL を変えたときに戻りパケットが一致して想定外の転送をするおそれがあります。`,
-      `<b>設問3（障害時の動作）</b> 正解は「track が Down の間は次ホップが無効になり、通常のルーティング（ISP1）で転送される」です。<code>verify-availability ... track</code> を付けない <code>set ip next-hop</code> は、次ホップが ARP で解決できる限り送り続けるので、ISP2 の先の障害ではゲストが通信できなくなります。`,
+      `<b>設問3（障害時の動作）</b> 正解は「track が Down の間はネクストホップが無効になり、通常のルーティング（ISP1）で転送される」です。<code>verify-availability ... track</code> を付けない <code>set ip next-hop</code> は、ネクストホップが ARP で解決できる限り送り続けるので、ISP2 の先の障害ではゲストが通信できなくなります。`,
     ],
     field: `<ol><li>PBR を設計するときは「どの IF で受けたパケットに効かせるか」を最初に決めます。ルータ自身が出すパケット（syslog、NTP など）は <code>ip local policy route-map</code> が必要です。</li>
-<li>次ホップの死活は IP SLA（ICMP echo を ISP2 の先の安定した宛先へ）と track で見て、Down 時に通常のルーティングへ戻すようにします。</li>
+<li>ネクストホップの死活は IP SLA（ICMP echo を ISP2 の先の安定した宛先へ）と track で見て、Down 時に通常のルーティングへ戻すようにします。</li>
 <li>確認は <code>show ip policy</code>、<code>show route-map</code> の matches、ゲスト端末からの traceroute（2 ホップ目が ISP2 側になること）で行います。</li>
 <li>PBR は show ip route に出ないため、障害時に気付かれにくい設定です。構成図と設計書に必ず書いておきます。</li></ol>`,
     pit: [
@@ -109,7 +109,7 @@ E2 のメトリック 20 は再配布の既定値（内部コストを加算し�
   },
 
   'vrf-ip-removed': {
-    why: `<p>VRF は 1 台のルータの中にルーティングテーブルを複数持たせる機能です。インターフェースはどれか 1 つの VRF に属し、そのアドレスと直結経路はその VRF のテーブルに入ります。IOS では、すでに IP アドレスがあるインターフェースに <code>vrf forwarding</code> を入れると、グローバルのテーブルからアドレスを外すために <b>IP アドレスを削除</b>します。作業ログの「IPv4 disabled and address(es) removed」がそのメッセージです。</p>
+    why: `<p>VRF は 1 台のルータの中に経路表を複数持たせる機能です。IF はどれか 1 つの VRF に属し、そのアドレスと直結経路はその VRF のテーブルに入ります。IOS では、すでに IP アドレスがある IF に <code>vrf forwarding</code> を入れると、グローバルのテーブルからアドレスを外すために <b>IP アドレスを削除</b>します。作業ログの「IPv4 disabled and address(es) removed」がそのメッセージです。</p>
 <div class="calc">投入順  ip address 10.1.1.1/24 → vrf forwarding TENANT-B
 結果    Gi0/3: VRF TENANT-B、IP unassigned → TENANT-B のテーブルに 10.1.1.0/24 なし
 正しい順 vrf forwarding TENANT-B → ip address 10.1.1.1/24</div>

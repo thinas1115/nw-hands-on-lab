@@ -60,7 +60,7 @@
     ['AF21', '18', '業務アプリ', '帯域を保証するキュー'],
     ['0（BE）', '0', 'その他すべて', '残りの帯域'],
     ['CS1', '8', 'バックアップ・更新', '空いているときだけ'],
-  ], { rh: 32, size: 12, boldCol: 0 }) + note(20, 238, 680, ['値と通信の対応は RFC 4594 の Figure 3 による。キューの割り当ては設定の例です。', '優先キューは常に先に出ますが、上限を超えた分は廃棄します（ほかのキューが送信できなくなるのを防ぐため）。', '!音声以外を EF にすると、優先キューの上限を超え、音声のパケットまで廃棄されます。']), 'よく使う DSCP の値');
+  ], { rh: 32, size: 12, boldCol: 0 }) + note(20, 238, 680, ['値と通信の対応は RFC 4594 の Figure 3 による。キューの割り当ては設定の例です。', '優先キューは常に先に出ますが、上限を超えた分は破棄します（ほかのキューが送信できなくなるのを防ぐため）。', '!音声以外を EF にすると、優先キューの上限を超え、音声のパケットまで破棄されます。']), 'よく使う DSCP の値');
 
   // トンネルがあるときの QoS の付け所（出典: Cisco 10106・QoS for VPNs・V3PN SRND）
   const tunQos = NW.K.cmpFig('トンネルがあるとき、QoS のポリシーをどこに付けるか（Cisco IOS）', [190, 220, 270], [
@@ -80,7 +80,7 @@
 
   // ポリシングとシェーピング
   const shape = (() => {
-    const P = panels(2, { y: 4, h: 250, heads: ['① ポリシング: 超えた分を廃棄', '② シェーピング: 超えた分をキューで遅らせる'], tones: ['r', 'g'] });
+    const P = panels(2, { y: 4, h: 250, heads: ['① ポリシング: 超えた分を破棄', '② シェーピング: 超えた分をキューで遅らせる'], tones: ['r', 'g'] });
     let s = P.s;
     const inp = [30, 80, 90, 20, 10, 85, 30, 10, 0, 0];
     const rate = 50, H = v => v * 1.6;
@@ -99,7 +99,7 @@
       });
       s += `<line x1="${x + 16}" y1="${y0}" x2="${x + 316}" y2="${y0}" stroke="${C.sub}"/>` + `<line x1="${x + 16}" y1="${y0 - H(rate)}" x2="${x + 316}" y2="${y0 - H(rate)}" stroke="${C.purple}" stroke-width="2" stroke-dasharray="5 3"/>`;
       s += t(x + 316, y0 - H(rate) - 6, '契約の帯域', { size: 11, fill: C.purple, bold: true, anchor: 'end' }) + t(x + 166, y0 + 16, '時間 →', { size: 11, fill: C.sub, anchor: 'middle' });
-      if (i === 0) s += t(x + 166, P.ys[i] + 46, '赤の点線 = 廃棄された分（TCP は再送で遅くなる）', { size: 11, fill: C.red, anchor: 'middle' });
+      if (i === 0) s += t(x + 166, P.ys[i] + 46, '赤の点線 = 破棄された分（TCP は再送で遅くなる）', { size: 11, fill: C.red, anchor: 'middle' });
       else s += t(x + 166, P.ys[i] + 46, '超えた分は後ろにずれて送られる（遅延が増える）', { size: 11, fill: C.green, anchor: 'middle' });
     });
     s += note(20, 274, 680, ['ポリシングは入力と出力のどちらにも付けられます（機種による）。シェーピングは出力のキューで', '待たせる仕組みなので、出力にだけ付けます（Cisco「Comparing Traffic Policing and Traffic Shaping」）。']);
@@ -120,7 +120,7 @@
       'DHCP リレー': [{ h: 'リレーで書き換わるもの', fig: relay, body: `<p>SVI はブロードキャストの Discover を受けると、送信元を自分の IP、giaddr を自分の IP にして、DHCP サーバへユニキャストで送ります。</p>`, cfg: [['ip helper-address が DHCP 以外を転送しないようにする', ['no ip forward-protocol udp tftp', 'no ip forward-protocol udp domain', 'no ip forward-protocol udp time', 'no ip forward-protocol udp netbios-ns', 'no ip forward-protocol udp netbios-dgm', 'no ip forward-protocol udp tacacs']]] }],
     },
     'svc-dns': {
-      'TTL とキャッシュ': [{ h: 'TTL を下げる順番', fig: ttlplan, body: `<p>DNS の切り替えは、レコードを変える日ではなく「TTL を下げる日」から始まります。移行の計画書には、TTL を下げる日と戻す日も書きます。</p>` }],
+      'TTL とキャッシュ': [{ h: 'TTL を下げる順番', fig: ttlplan, body: `<p>DNS の切替は、レコードを変える日ではなく「TTL を下げる日」から始まります。移行の計画書には、TTL を下げる日と戻す日も書きます。</p>` }],
     },
     'svc-ntp': {
       '同期の確認': [{ h: 'NTP の状態の読み方', fig: ntpas, body: `<p><code>show ntp status</code> で同期しているか、<code>show ntp associations</code> でどの相手と合わせているかを確かめます。</p>` }],
@@ -131,7 +131,7 @@
     'svc-qos': {
       'キューイング': [{ h: 'よく使う DSCP の値', fig: dscp, body: `<p>DSCP の値と用途の対応は、RFC 4594 の推奨をもとに社内で決めます。決めた表を全拠点・全機器で共通にしないと、途中で優先度が変わってしまいます。</p>` }],
       'QoS が効く場所': [
-        { h: 'ポリシングとシェーピング', fig: shape, body: `<p>どちらも帯域の上限を守るための仕組みですが、超えた分の扱いが違います。ポリシングは廃棄し、シェーピングはキューにためて後で送ります。</p>` },
+        { h: 'ポリシングとシェーピング', fig: shape, body: `<p>どちらも帯域の上限を守るための仕組みですが、超えた分の扱いが違います。ポリシングは破棄し、シェーピングはキューにためて後で送ります。</p>` },
         { h: 'トンネルがあるときは、トンネル IF と WAN の IF のどちらに付けるか', fig: tunQos, body: `<p>混むのは実際に送り出す物理 IF ですが、トンネル IF に付けたポリシーは暗号化・カプセル化の前の元のヘッダで分類でき、物理 IF に付けたポリシーはカプセル化した後の外側のヘッダで分類します。</p><p>拠点ごとに帯域を分けるならトンネル IF、物理 IF を通る全トンネルの合計を抑えるなら物理 IF に付けます。物理 IF に付けて元のヘッダで分類したいときは、トンネル IF に <code>qos pre-classify</code> を入れます。</p><p><code>show policy-map interface Tunnel0</code> と <code>show policy-map interface Gi0/1 output</code> で、どちらのポリシーのクラスに一致しているかを見ます。</p>` },
         { h: 'トンネル IF がない IPsec（crypto map）のとき', fig: ipsecQos, body: `<p>crypto map の IPsec には、ポリシーを付ける論理 IF がありません。ポリシーは crypto map を付けた物理 IF に付けます。</p><p>DSCP で分類するだけならそのまま効きます。宛先・ポート・プロトコルで分類するクラスがあるときは、crypto map の設定モードで <code>qos pre-classify</code> を入れます。</p><p><code>show policy-map interface Gi0/1 output</code> で、ポートで分けたクラスにパケットが一致しているかを見ます。</p>` },
       ],

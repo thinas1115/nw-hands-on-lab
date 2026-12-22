@@ -216,10 +216,10 @@ Vlan    Mac Address       Type        Ports
   const r1Mac = '00:1e:7a:a0:00:01', r2Mac = '50:0f:80:b2:11:02';
   const ospfHello = {
     id: 'capture-ospf-hello', stage: 9, level: 2, type: 'trouble', time: '25分',
-    title: 'ルータ交換後に OSPF のネイバーが上がらない（キャプチャで確認）',
-    skills: ['OSPF ネイバー', 'Hello/Dead タイマー', 'パケットキャプチャ'],
+    title: 'ルータ交換後に OSPF の隣接が上がらない（キャプチャで確認）',
+    skills: ['OSPF ネイバー', 'Hello/Dead タイマ', 'パケットキャプチャ'],
     scenario: `
-      <p>拠点 BR07 のルータを新機種 BR-RT07 に交換しました。設定は他拠点のテンプレートを元に作成しています。交換後、本社側 HQ-RT02 との OSPF ネイバーが確立せず、拠点の経路が本社に載りません。</p>
+      <p>拠点 BR07 のルータを新機種 BR-RT07 に交換しました。設定は他拠点のテンプレートを元に作成しています。交換後、本社側 HQ-RT02 との OSPF の隣接が確立せず、拠点の経路が本社に載りません。</p>
       <p>HQ-RT02 と BR-RT07 にログインできます。2 台の間のリンク（Gi0/1 ― Gi0/0、10.255.7.0/30）にはミラーポートがあり、キャプチャ（📡）も取れます。</p>`,
     topology: `
    [HQ-RT02] Gi0/1 10.255.7.1/30 ──（ミラー）── 10.255.7.2/30 Gi0/0 [BR-RT07] ── 10.70.0.0/24`,
@@ -269,7 +269,7 @@ end`,
         else if ((m = full.match(/^int\S* gi0\/0 \/ ip ospf dead-interval (\d+)$/))) { sim.vars.dead = +m[1]; sim.vars.deadAuto = false; }
         else if (/^int\S* gi0\/0 \/ no ip ospf dead-interval( \d+)?$/.test(full)) { sim.vars.dead = sim.vars.hello * 4; sim.vars.deadAuto = true; }
         else if (/^int\S* gi0\/0 \/ shut\S*$/.test(full)) { sim.trapsHit.push('shut'); return '⚠ 拠点の唯一の WAN を止めると、リモートでログインしている自分も切れます。'; }
-        if (/^ip ospf hello-interval (\d+)$/.test(full.split(' / ').pop()) && !/^int\S* gi0\/0/.test(full)) return '（このインタフェースは本社とのリンクではありません）';
+        if (/^ip ospf hello-interval (\d+)$/.test(full.split(' / ').pop()) && !/^int\S* gi0\/0/.test(full)) return '（この IF は本社とのリンクではありません）';
       },
       fixes: [{ id: 'timer', test: s => s.vars.hello === 10 && s.vars.dead === 40 }],
     },
@@ -296,16 +296,16 @@ end`,
     tasks: [
       { kind: 'input', title: 'Hello を比べる', q: '📡 キャプチャを取り、<code>ospf</code> でフィルタして各ルータの Hello の詳細を開いてください。BR-RT07（Source OSPF Router 10.255.0.7）の Hello Interval は何秒ですか？',
         placeholder: '例: 10', check: v => parseInt(v) === 5 || '詳細ツリーの「OSPF Hello Packet」→ Hello Interval を見ます。',
-        answerText: '5 秒（Dead 20 秒）', explain: 'HQ-RT02 は Hello 10 / Dead 40、BR-RT07 は Hello 5 / Dead 20 です。OSPF はこの 2 つが一致しないとネイバーになりません。テンプレートの元にした拠点が、短いタイマーを使う設計だったようです。' },
+        answerText: '5 秒（Dead 20 秒）', explain: 'HQ-RT02 は Hello 10 / Dead 40、BR-RT07 は Hello 5 / Dead 20 です。OSPF はこの 2 つが一致しないとネイバーになりません。テンプレートの元にした拠点が、短いタイマを使う設計だったようです。' },
       { kind: 'multi', title: 'キャプチャから分かること', q: '不一致の状態のキャプチャから読み取れることをすべて選んでください。',
         options: ['どちらの Hello にも Active Neighbor が入っていない（相手を認識していない）', 'BR-RT07 の Hello は 5 秒間隔で出ている', 'DB Description（DBD）の交換まで進んでいる', 'Hello 自体は双方から届いている（L1/L2 と IP は通っている）'],
         answer: [0, 1, 3], hint: '<code>ospf.hello.hello_interval!=10</code> や <code>ospf.msg==2</code> でフィルタしてみましょう。',
         explain: 'Hello が届いているので、リンク・IP・エリア番号までは問題ありません。パラメータ不一致の Hello は捨てられるため、Active Neighbor に相手が載らず、DBD に進みません。' },
-      { kind: 'fix', title: '修正', q: 'BR-RT07 の Gi0/0 のタイマーを本社側に合わせ（Hello 10 / Dead 40）、ネイバーが FULL になることを確認してください。設定は保存します。',
+      { kind: 'fix', title: '修正', q: 'BR-RT07 の Gi0/0 のタイマを本社側に合わせ（Hello 10 / Dead 40）、ネイバーが FULL になることを確認してください。設定は保存します。',
         fixes: ['timer'], verify: { device: 'HQ-RT02', cmd: /^show ip ospf neighbor$/, label: 'HQ-RT02 で <code>show ip ospf neighbor</code>' }, save: 'BR-RT07', noTrap: ['shut'],
         explain: '<pre>interface GigabitEthernet0/0\n no ip ospf hello-interval\n no ip ospf dead-interval</pre>（既定値 10 / 40 に戻す）。hello-interval だけ変えると dead は自動で 4 倍になりますが、dead を明示している場合は両方直します。修正後のキャプチャでは Active Neighbor と DBD の交換が見えます。' },
     ],
-    debrief: `<h3>OSPF ネイバーが上がらないときのチェック</h3><ul><li>Hello が両方向に出ているか（キャプチャ、<code>debug ip ospf hello</code>）</li><li>一致が必要な項目: エリア ID、Hello/Dead、サブネットマスク（ブロードキャスト型）、認証、スタブフラグ、MTU（DBD 交換時）</li><li>テンプレートで作った設定は、接続先との「対になる値」を確認してから投入する</li></ul>`,
+    debrief: `<h3>OSPF の隣接が上がらないときのチェック</h3><ul><li>Hello が両方向に出ているか（キャプチャ、<code>debug ip ospf hello</code>）</li><li>一致が必要な項目: エリア ID、Hello/Dead、サブネットマスク（ブロードキャスト型）、認証、スタブフラグ、MTU（DBD 交換時）</li><li>テンプレートで作った設定は、接続先との「対になる値」を確認してから投入する</li></ul>`,
   };
 
   // ---------------------------------------------------------------- PMTU ブラックホール（キャプチャ + iperf3）
@@ -364,7 +364,7 @@ end`,
         },
       },
       onConfig(sim, dev, full) {
-        if (dev === 'BR-RT09' && /^int\S* tu0 \/ ip mtu 1500$/.test(full)) { sim.trapsHit.push('mtu'); return '⚠ トンネルの外側（IPsec + GRE）のヘッダ分を考えると 1500 は入りません。下位で断片化や廃棄が起きます。'; }
+        if (dev === 'BR-RT09' && /^int\S* tu0 \/ ip mtu 1500$/.test(full)) { sim.trapsHit.push('mtu'); return '⚠ トンネルの外側（IPsec + GRE）のヘッダ分を考えると 1500 は入りません。下位で断片化や破棄が起きます。'; }
       },
       fixes: [{ id: 'mss', device: 'BR-RT09', any: [/^int\S* tu0 \/ ip tcp adjust-mss 13[0-6]\d$/] }],
     },

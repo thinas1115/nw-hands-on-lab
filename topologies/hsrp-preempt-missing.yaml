@@ -13,7 +13,7 @@ devices:
     platform: HSRP pri 100
     interfaces: [{name: Gi1/0/1}, {name: Gi1/0/2}, {name: Gi1/0/3}, {name: Vlan10, ipv4: 10.1.10.3/24, segment: v10}]
   - {id: ACC-SW01, site: hq, role: l2switch, interfaces: [{name: Gi0/1}, {name: Gi0/2}]}
-segments: [{id: v10, site: hq, name: VLAN10 (VIP 10.1.10.1), vlan: 10, ipv4: 10.1.10.0/24}]
+segments: [{id: v10, site: hq, name: VLAN10 (仮想 IP 10.1.10.1), vlan: 10, ipv4: 10.1.10.0/24}]
 links:
   - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/1", "CORE-SW02:Gi1/0/1"], lag: Po1, speed: 10G, media: DAC}
   - {type: lan-cable, endpoints: ["CORE-SW01:Gi1/0/2", "CORE-SW02:Gi1/0/2"], lag: Po1}
@@ -21,4 +21,4 @@ links:
   - {type: lan-cable, endpoints: ["CORE-SW02:Gi1/0/3", "ACC-SW01:Gi0/2"]}
 views:
   - {id: physical, title: 物理構成, layers: [lan-cable], note: "アクセススイッチは代表 1 台のみ記載。アップリンクは 2 本とも 1G SMF"}
-  - {id: logical, title: 論理構成 (VLAN / HSRP), layers: [logical], show_l3: all, note: "HSRP グループ 10、VIP 10.1.10.1"}
+  - {id: logical, title: 論理構成 (VLAN / HSRP), layers: [logical], show_l3: all, note: "HSRP グループ 10、仮想 IP 10.1.10.1"}

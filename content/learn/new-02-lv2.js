@@ -31,13 +31,13 @@
     s += box(430, y - 54, 250, 110, ['ホスト名・ドメイン名', '管理者のアカウント（RADIUS・ローカル）', '管理 IP とゲートウェイ', 'SSH（RSA 鍵・VTY）', 'NTP・syslog'], { c: 'k', size: 11.5 });
     s += arrow(368, y, 426, y, { c: 'k' });
     y = P.ys[1] + 90;
-    s += row(y, [[90, 'pc', '作業 PC', '本社 10.9.0.20'], [300, 'l3', 'L3SW', 'GW 192.0.2.1'], [560, 'switch', 'SW-BR12-01', '192.0.2.112']]);
+    s += row(y, [[90, 'pc', '作業 PC', '本社 10.9.0.20'], [300, 'l3', 'L3 スイッチ', 'GW 192.0.2.1'], [560, 'switch', 'SW-BR12-01', '192.0.2.112']]);
     s += flow(y, [[90, 'pc'], [300, 'l3'], [560, 'switch']], 0, 2, 'SSH（TCP 22）', 'b', { off: -30 });
     return svg(720, P.ys[1] + P.h + 8, s, '初期設定の流れ');
   })();
   const initIp = (() => {
     let s = '';
-    const D = [[90, 'pc', '作業 PC', '10.9.0.20'], [330, 'l3', 'L3SW', 'Vlan99 192.0.2.1'], [590, 'switch', 'SW-BR12-01', 'Vlan99 192.0.2.112']];
+    const D = [[90, 'pc', '作業 PC', '10.9.0.20'], [330, 'l3', 'L3 スイッチ', 'Vlan99 192.0.2.1'], [590, 'switch', 'SW-BR12-01', 'Vlan99 192.0.2.112']];
     s += zone(220, 10, 480, 138, '管理 VLAN 99（192.0.2.0/24）', 'k');
     s += row(92, D);
     s += flow(92, D, 0, 1, 'SSH（行き）', 'b', { off: -18 }) + flow(92, D, 2, 1, '応答（戻り）はゲートウェイへ', 'g', { off: -18 });
@@ -58,7 +58,7 @@
   })();
   const initRad = (() => {
     let s = seq([['作業 PC', 110], ['SW-BR12-01', 360], ['RAD1', 610]], [
-      ['作業 PC', 'SW-BR12-01', 'SSH でユーザー名・パスワード', 'b'],
+      ['作業 PC', 'SW-BR12-01', 'SSH でユーザ名・パスワード', 'b'],
       ['SW-BR12-01', 'RAD1', 'Access-Request（UDP 1812）', 'b'],
       ['RAD1', 'SW-BR12-01', 'Access-Accept', 'g'],
       ['SW-BR12-01', '作業 PC', 'ログイン成功（SW-BR12-01#）', 'g'],
@@ -68,7 +68,7 @@
     return svg(720, y + 30, s, '管理者のログインを RADIUS で認証する');
   })();
   const initMl = (() => {
-    const P = panels(2, { dir: 'v', arrow: false, h: 200, heads: ['① RADIUS が応答しない（ERROR）→ ローカルのユーザーで認証する', '② RADIUS が拒否した（FAIL）→ ローカルに進まず、ログインできない'], tones: ['g', 'r'] });
+    const P = panels(2, { dir: 'v', arrow: false, h: 200, heads: ['① RADIUS が応答しない（ERROR）→ ローカルのユーザで認証する', '② RADIUS が拒否した（FAIL）→ ローカルに進まず、ログインできない'], tones: ['g', 'r'] });
     let s = P.s;
     s += seq([['SW-BR12-01', 200], ['RAD1', 520]], [['SW-BR12-01', 'RAD1', 'Access-Request', 'b', { x: true }], ['SW-BR12-01', 'SW-BR12-01', '応答なし → 次の方式 local', 'g'], ['SW-BR12-01', 'SW-BR12-01', 'localadmin で認証 → 成功', 'g']], { y: P.ys[0] + 40, gap: 34 });
     s += seq([['SW-BR12-01', 200], ['RAD1', 520]], [['SW-BR12-01', 'RAD1', 'Access-Request', 'b'], ['RAD1', 'SW-BR12-01', 'Access-Reject', 'r'], ['SW-BR12-01', 'SW-BR12-01', 'ログイン失敗（local は試さない）', 'r']], { y: P.ys[1] + 40, gap: 34 });
@@ -79,7 +79,7 @@
     let s = '';
     const SW = [['SW-BR12-01', 70, 'switch'], ['SW-BR13-01', 170, 'switch'], ['BR12-R1', 270, 'router']];
     SW.forEach(([n, y, k]) => { s += dev(90, y, k, n) + line(90 + HW[k], y, 248, 170 + (y - 170) / 12, { c: 'k', w: 2, arrow: false }); });
-    s += dev(290, 170, 'cloud', 'WAN') + dev(410, 170, 'l3', '本社 L3SW');
+    s += dev(290, 170, 'cloud', 'WAN') + dev(410, 170, 'l3', '本社 L3 スイッチ');
     s += dev(640, 90, 'server', 'NTP', { sub: '198.51.100.20' }) + dev(640, 250, 'server', 'syslog', { sub: '198.51.100.30' });
     s += line(328, 170, 378, 170, { c: 'k', w: 2, arrow: false });
     s += line(442, 164, 622, 90, { c: 'k', w: 2, arrow: false, via: [[500, 164], [500, 90]] });
@@ -100,7 +100,7 @@
 
   L['ops-init'] = {
     lead: '初期設定（キッティング）は、新しい機器を設置する前に、管理に必要な共通の設定（ホスト名、管理 IP、SSH、管理者の認証、時刻、ログの送り先）を入れて、遠隔から管理できる状態にする作業です。値はパラメータシートから取ります。'
-      + '<ul class="lead-pts"><li>最初はコンソールで入れ、以後は管理 IP に SSH で接続します。</li><li>SSH の RSA 鍵はホスト名とドメイン名から作ります。</li><li>管理者のログインは RADIUS で認証し、届かないときだけローカルのユーザーを使います。</li><li>NTP と syslog で、全台の時刻とログをそろえます。</li></ul>',
+      + '<ul class="lead-pts"><li>最初はコンソールで入れ、以後は管理 IP に SSH で接続します。</li><li>SSH の RSA 鍵はホスト名とドメイン名から作ります。</li><li>管理者のログインは RADIUS で認証し、届かないときだけローカルのユーザを使います。</li><li>NTP と syslog で、全台の時刻とログをそろえます。</li></ul>',
     secs: [
       S('初期設定とは', 'ops-init:1', initWhat, {
         need: '新しい機器は、IP も管理者のアカウントもない状態で届きます。このままでは遠隔から作業できません。',
@@ -124,7 +124,7 @@
         need: '全台に同じローカルのパスワードを入れると、担当者が替わるたびに全台で変える必要があり、誰がログインしたかも残りません。',
         what: code('aaa new-model') + ' で AAA を有効にし、' + code('aaa authentication login default group radius local') + ' で、ログインの認証を RADIUS サーバに問い合わせます（RFC 2865）。',
         result: '管理者のアカウントは RADIUS サーバ 1 か所で追加・削除でき、ログインの記録もサーバに残ります。',
-        check: code('show aaa servers') + ' の State: UP と Authen の accept の数、' + code('test aaa group radius &lt;ユーザー&gt; &lt;パスワード&gt; new-code') + ' で認証の試験をします。',
+        check: code('show aaa servers') + ' の State: UP と Authen の accept の数、' + code('test aaa group radius &lt;ユーザ&gt; &lt;パスワード&gt; new-code') + ' で認証の試験をします。',
       }),
       S('メソッドリストの順番', 'ops-init:5', initMl, {
         need: 'RADIUS サーバに届かなくなったときに、誰もログインできなくなっては困ります。',
@@ -148,11 +148,11 @@
     cmds: [
       ['show ip ssh', 'SSH が有効か、バージョン'],
       ['show aaa servers', 'RADIUS サーバの状態（UP / DEAD）と応答の数'],
-      ['test aaa group radius &lt;ユーザー&gt; &lt;パスワード&gt; new-code', 'RADIUS での認証の試験'],
+      ['test aaa group radius &lt;ユーザ&gt; &lt;パスワード&gt; new-code', 'RADIUS での認証の試験'],
       ['show ntp status', '時刻が同期しているか'],
     ],
     pitfalls: [
-      'ローカルのユーザーを作らずに RADIUS だけの認証にし、RADIUS が止まったときにログインできなくなる。',
+      'ローカルのユーザを作らずに RADIUS だけの認証にし、RADIUS が止まったときにログインできなくなる。',
       'SSH で接続したまま aaa new-model を入れ、ログイン方式が変わって入れなくなる。',
       'L2 スイッチに ip default-gateway を入れず、同じ VLAN の中からしか管理できない。',
       'テンプレートのホスト名・管理 IP を書き換え忘れる。',
@@ -242,7 +242,7 @@
         check: '台帳（ドキュメントの教材）で、回線の ID と ISP の契約 ID を確かめてから連絡します。',
       }),
       S('PPPoE の接続手順', 'wan-isp:2', ispPppoe, {
-        need: 'Ethernet には、ISP がユーザー名とパスワードで利用者を確かめる仕組みがありません。',
+        need: 'Ethernet には、ISP がユーザ名とパスワードで利用者を確かめる仕組みがありません。',
         what: 'PPPoE は、Discovery（PADI → PADO → PADR → PADS）でセッション ID を決め、その上で PPP を使って CHAP か PAP で認証し、IPCP で IPv4 アドレスを受け取ります（RFC 2516）。',
         result: 'ISP の認証に通ると、Dialer IF に ISP のアドレスが付き、インターネットに出られます。',
         check: code('show pppoe session') + ' でセッションの状態、' + code('show ip interface brief') + ' で Dialer1 のアドレスを見ます。上がらないときは ' + code('debug ppp authentication') + ' で認証の失敗を見ます。',

@@ -86,7 +86,7 @@ Ping statistics for 10.0.20.10:
         options: ['Ethernet II の送信元 MAC アドレス', 'Ethernet II の宛先 MAC アドレス', 'IPv4 の送信元アドレス', 'IPv4 の宛先アドレス', 'IPv4 の Time to Live', 'TCP の宛先ポート'],
         answer: [0, 1, 4], hint: 'パケットを選び、Ethernet II、Internet Protocol Version 4、Transmission Control Protocol の行を開きます。',
         explain: 'A では送信元が PC-21（3c:52:82:61:0a:15）、宛先が BR-R1 Gi0/0（00:1e:7a:21:00:01）です。B では送信元が BR-R1 Gi0/1（00:1e:7a:21:00:02）、宛先が HQ-R1（00:1e:7a:10:00:02）に変わっています。Ethernet のヘッダは区間ごとに付け直されます。IP の送信元・宛先と TCP のポートは変わらず、TTL だけがルータで 1 減ります（128 → 127）。' },
-      { kind: 'choice', title: 'A の宛先 MAC は誰か', q: 'キャプチャ点 A の SYN の宛先 MAC アドレス 00:1e:7a:21:00:01 は、どの機器のどのインターフェイスのものですか？',
+      { kind: 'choice', title: 'A の宛先 MAC は誰か', q: 'キャプチャ点 A の SYN の宛先 MAC アドレス 00:1e:7a:21:00:01 は、どの機器のどの IF のものですか？',
         options: ['WEB01 の NIC', 'BR-R1 の Gi0/0（PC-21 のデフォルトゲートウェイ）', 'HQ-R1 の Gi0/1', '拠点スイッチのポート'],
         answer: 1, hint: 'PC-21 の <code>arp -a</code>、BR-R1 の <code>show interfaces Gi0/0 | include address</code> を見ます。',
         explain: 'WEB01 は別のネットワークにあるので、PC-21 はデフォルトゲートウェイ 10.20.1.1 の MAC アドレスを ARP で調べ、それを宛先にして送ります。宛先 IP は最後まで WEB01 のままです。スイッチは MAC アドレスを書き換えないので、スイッチのポートの MAC は出てきません。' },
@@ -267,7 +267,7 @@ Group  Port-channel  Protocol    Ports
   const lagLab = {
     id: 'lag-summary-read', stage: 1, level: 1, type: 'trouble', time: '15分',
     title: 'アップリンクのポートダウンの通知。LAG の状態を読み、影響を報告する',
-    skills: ['EtherChannel / LACP', 'show etherchannel summary', '冗長性', '報告'],
+    skills: ['LAG / LACP', 'show etherchannel summary', '冗長性', '報告'],
     scenario: `
       <p>夜間の監視で「SW-OSK-02 Gi1/1/2 リンクダウン」の通知が出ました。SW-OSK-02 は大阪拠点 3F のアクセススイッチで、アップリンクは DS1 への 2 本（Gi1/1/1・Gi1/1/2）を LACP で束ねた Po1 です。</p>
       <p>拠点からの問い合わせは来ていません。SW-OSK-02 にログインできます。設定は変えずに、状態と影響を確かめて報告してください。</p>`,
@@ -311,8 +311,8 @@ Gi1/1/2      UPLINK-DS1-2       notconnect   1            auto   auto 1000BaseLX
         answer: [0, 1, 2], hint: '<code>show interfaces Po1 | include BW</code> と、Po1 の括弧の中を見ます。',
         explain: 'LAG はメンバが 1 本でも残れば論理リンクを続けます。そのため利用者からの問い合わせはありません。ただし帯域は 1 本分になり、残りの 1 本が切れると 3F が孤立します。冗長性が失われた状態として、早めの対応が要ります。' },
       { kind: 'choice', title: '報告', q: '報告として最も適切なものは？',
-        options: ['利用者から問い合わせがないので、報告は不要', 'SW-OSK-02 Gi1/1/2 が 02:13 から notconnect（Po1 のメンバ D）。Po1 は Gi1/1/1 の 1 本で通信中（BW 1G、冗長なし）。Gi1/1/2 は 1000BaseLX の SFP で、DS1 側の状態と、光の受信レベル・ケーブル・SFP の確認が必要', 'Po1 を shutdown / no shutdown して張り直す', 'LACP のモードが合っていないので、passive に変える'],
-        answer: 1, explain: '時刻、IF、今の状態（何本で動いているか）、確認が必要な場所を報告します。notconnect は物理リンクの問題なので、対向 DS1 Gi1/0/22 の状態、SFP の DOM（受信レベル）、ケーブルを確かめます。Po1 を張り直すと、残っている 1 本の通信も止まります。' },
+        options: ['利用者から問い合わせがないので、報告は不要', 'SW-OSK-02 Gi1/1/2 が 02:13 から notconnect（Po1 のメンバ D）。Po1 は Gi1/1/1 の 1 本で通信中（BW 1G、冗長なし）。Gi1/1/2 は 1000BaseLX の SFP で、DS1 側の状態と、Rx パワー・ケーブル・SFP の確認が必要', 'Po1 を shutdown / no shutdown して張り直す', 'LACP のモードが合っていないので、passive に変える'],
+        answer: 1, explain: '時刻、IF、今の状態（何本で動いているか）、確認が必要な場所を報告します。notconnect は物理リンクの問題なので、対向 DS1 Gi1/0/22 の状態、SFP の DOM（Rx パワー）、ケーブルを確かめます。Po1 を張り直すと、残っている 1 本の通信も止まります。' },
     ],
   };
 
@@ -417,7 +417,7 @@ There is 1 interface on the system:
       <ul><li>PC-W01: 4F 東の倉庫の奥で使おうとしている</li><li>PC-W02: 先週、パスワードの期限切れでパスワードを変えた</li><li>PC-W03: 4F の会議室 A（AP-4F-03 の近く）</li></ul>
       <p>3 台にリモートで入れます。端末の状態から、それぞれ接続のどの段で止まっているかを分け、連絡先を決めてください。</p>`,
     topology: `
-   [PC-W01] ~~(電波?)~~ [AP-4F-01..04] ── [アクセス SW] ── [WLC]
+   [PC-W01] ~~(電波?)~~ [AP-4F-01..04] ── [アクセススイッチ] ── [WLC]
    [PC-W02] ~~~~~~~~~~ [AP-4F-02]          RADIUS / DHCP は本社
    [PC-W03] ~~~~~~~~~~ [AP-4F-03]`,
     cli: {

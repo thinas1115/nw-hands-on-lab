@@ -23,7 +23,7 @@ NW.setDebriefs({
 <li>RFC 2328（OSPFv2）</li></ul>`,
   },
   'build-pat-from-sheet': {
-    why: `<p>IOS の NAT は、inside の IF で受けて outside の IF から出るパケットのうち、ACL に一致した送信元を変換します。overload を付けると、送信元のポート番号も変換して、外側のアドレス 1 つを複数の端末で共有します（PAT）。</p>
+    why: `<p>IOS の NAT は、inside の IF で受けて outside の IF から出るパケットのうち、ACL に一致した送信元を変換します。overload を付けると、送信元のポート番号も変換して、外側のアドレス 1 つを複数の端末で共有します（NAPT）。</p>
 <div class="calc">変換の例（PC 192.168.60.21 → 198.51.100.10:443）
   変換前  送信元 192.168.60.21:51000
   変換後  送信元 203.0.113.62:51000（ポートが使用中なら別の番号へ）
@@ -70,19 +70,19 @@ overload なし → Inside global のアドレス 1 つを 1 台が専有し、2
   'design-hsrp-params': {
     why: `<p>HSRP は、同じグループ番号のルータ同士で Hello を交換し、priority の大きい方が Active になって仮想 IP と仮想 MAC に応答します。preempt がないと、priority の大きいルータが再起動から戻っても Active を取り戻しません。</p>
 <div class="calc">ルールの当てはめ
-  VLAN 10（偶数） グループ 10  VIP 10.1.10.1  SW01 110 / SW02 100
-  VLAN 20（偶数） グループ 20  VIP 10.1.20.1  SW01 110 / SW02 100
-  VLAN 31（奇数） グループ 31  VIP 10.1.31.1  SW01 100 / SW02 110
-  VLAN 45（奇数） グループ 45  VIP 10.1.45.1  SW01 100 / SW02 110</div>`,
+  VLAN 10（偶数） グループ 10  仮想 IP 10.1.10.1  SW01 110 / SW02 100
+  VLAN 20（偶数） グループ 20  仮想 IP 10.1.20.1  SW01 110 / SW02 100
+  VLAN 31（奇数） グループ 31  仮想 IP 10.1.31.1  SW01 100 / SW02 110
+  VLAN 45（奇数） グループ 45  仮想 IP 10.1.45.1  SW01 100 / SW02 110</div>`,
     qa: [
-      `<b>設問1（パラメータシート）</b> グループ番号は VLAN ID、VIP は .1、偶数は SW01 が 110、奇数は SW02 が 110 です。既定値の 100 は設定しなくても同じ値ですが、シートには明記しておくと、投入後の <code>show standby brief</code> との突き合わせがしやすくなります。`,
+      `<b>設問1（パラメータシート）</b> グループ番号は VLAN ID、仮想 IP は .1、偶数は SW01 が 110、奇数は SW02 が 110 です。既定値の 100 は設定しなくても同じ値ですが、シートには明記しておくと、投入後の <code>show standby brief</code> との突き合わせがしやすくなります。`,
       `<b>設問2（設定行）</b> <code>standby 31 priority 110</code> です。VLAN 31 は奇数なので CORE-SW02 が Active になります。グループ番号を省略すると 0 になり、ルールと合いません。`,
       `<b>設問3（ルールの意図）</b> VLAN ごとに Active を 2 台へ分け、外向きの通信を分散するためです。STP のルートブリッジを HSRP の Active と同じ側にそろえないと、通信がコア間のリンクを余計に通るので、そのような関連する値は設計担当に確認します。`,
     ],
     field: `<ol><li>ルールの文言をそのまま当てはめ、判断に迷うケース（VLAN ID が 1 や 4094、既存の VLAN と番号が重なるなど）は自分で決めずに設計担当へ確認します。</li>
 <li>パラメータシートには、決めた値と一緒に「どのルールの何番を当てはめたか」を書くと、レビューが早くなります。</li>
 <li>STP のルートブリッジや、track の対象など、HSRP と組み合わせる値も同じ VLAN の行にまとめておきます。</li></ol>`,
-    pit: ['偶数・奇数の当てはめを逆にする。', 'VIP と実 IP の割り当て（.1 / .2 / .3）を取り違える。', 'preempt の記載を落とし、障害復旧後に Active が戻らない。', 'HSRP の Active と STP のルートブリッジが別々の機器になる。'],
+    pit: ['偶数・奇数の当てはめを逆にする。', '仮想 IP と実 IP の割り当て（.1 / .2 / .3）を取り違える。', 'preempt の記載を落とし、障害復旧後に Active が戻らない。', 'HSRP の Active と STP のルートブリッジが別々の機器になる。'],
     ref: `<ul><li><code>standby &lt;グループ&gt; ip</code> / <code>priority</code> / <code>preempt</code></li>
 <li><code>show standby brief</code></li>
 <li>RFC 2281（HSRP）</li></ul>`,

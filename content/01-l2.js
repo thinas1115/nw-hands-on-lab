@@ -9,7 +9,7 @@
     skills: ['VLAN', 'アクセスポート', 'DHCP', '切り分け'],
     scenario: `
       <p>月曜朝、総務から「今日入社した社員の PC がネットワークにつながらない」と連絡がありました。
-      先週末に情シスの別メンバーが 3F の空き席 (3F-12) を用意し、アクセススイッチのポートにケーブルを結線したそうです。</p>
+      先週末に情シスの別メンバが 3F の空き席 (3F-12) を用意し、アクセススイッチのポートにケーブルを結線したそうです。</p>
       <ul><li>3F の他の社員（営業部 VLAN 20）は問題なく通信できている</li>
       <li>新入社員も営業部所属。PC は DHCP 設定（キッティング済み、他の席では正常だった）</li>
       <li>席番号 3F-12 のパッチパネルは ACCESS-SW03 の <b>Gi0/12</b> に結線されている（台帳より）</li></ul>
@@ -200,12 +200,12 @@ PING: transmit failed. General failure.
         q: 'ACCESS-SW03 と PC-NEW で調べ、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
         device: 'ACCESS-SW03',
         where: [/0\/12/, /vlan/i],
-        answerText: 'Gi0/12 が VLAN 1（デフォルト）に所属しており、VLAN 20 の DHCP リレー／GW に到達できない',
+        answerText: 'Gi0/12 が VLAN 1（既定）に所属しており、VLAN 20 の DHCP リレー／GW に到達できない',
         hint: '<code>show interfaces status</code> の Vlan 列と、正常な Gi0/11 の設定を比べてみましょう。',
         explain: '正常ポート Gi0/11 と比較すると <code>switchport access vlan 20</code> / <code>switchport mode access</code> が無く、未設定ポートの既定である VLAN 1 に入っています。MAC アドレステーブルでも VLAN 1 で学習されています。' },
       { kind: 'fix', title: '復旧と確認', q: 'Gi0/12 を正しい VLAN に設定し、<b>PC 側で IP アドレスの再取得と GW への疎通</b>を確認したうえで、ACCESS-SW03 の設定を保存してください。',
         fixes: ['vlan'], verify: { device: 'PC-NEW', cmd: /^ping 10\.3\.20\.1$/, when: s => s.vars.renewed, label: 'PC-NEW で <code>ipconfig /renew</code> の後、GW (10.3.20.1) へ ping' }, save: 'ACCESS-SW03',
-        explain: '投入例: <pre>conf t\n interface Gi0/12\n  switchport mode access\n  switchport access vlan 20\nend\nwrite memory</pre>確認は「設定が入ったこと」ではなく「ユーザー視点で通信できること」で行うのが原則です。' },
+        explain: '投入例: <pre>conf t\n interface Gi0/12\n  switchport mode access\n  switchport access vlan 20\nend\nwrite memory</pre>確認は「設定が入ったこと」ではなく「ユーザ視点で通信できること」で行うのが原則です。' },
     ],
     debrief: `
       <h3>切り分けの流れ（L1 → L2 → L3）</h3>
@@ -268,7 +268,7 @@ Ethernet adapter Ethernet:
   [CORE-SW01] (L3: VLAN10/20/30/100 の GW)
       │ Gi1/0/2  ──── trunk ────  Gi0/1
   [FLOOR2-SW]
-      ├ Gi0/5-20  業務PC (VLAN10) + IP電話 (voice VLAN30)
+      ├ Gi0/5-20  業務PC (VLAN10) + IP電話 (音声 VLAN30)
       └ Gi0/21-24 プリンタ (VLAN20)`,
     cli: {
       vars: { allowed: [10, 20, 99] },
@@ -440,7 +440,7 @@ end`,
   [ACC-PC07 192.168.10.23/24 (固定)]──┐
   [プリンタ 192.168.10.50]──────────────┤ VLAN10 (192.168.10.0/24)
   [他のPC (DHCP)]──────────────────────┤
-                                        │ GW: 192.168.10.1 (L3スイッチ)
+                                        │ GW: 192.168.10.1 (L3 スイッチ)
                                     [CORE] ─── サーバ 10.0.100.10`,
     cli: {
       devices: {
@@ -556,7 +556,7 @@ Network Destination        Netmask          Gateway       Interface  Metric
       { kind: 'multi', title: '事実の整理', q: 'PC で調査した結果から<b>正しく言えること</b>をすべて選んでください。',
         options: ['同一セグメント内（L2）の通信は正常', 'PC に設定されたデフォルトゲートウェイ 192.168.10.254 は ARP に応答しない', '正しい GW (192.168.10.1) とは通信できている', '会計サーバ側が停止している可能性が最も高い'],
         answer: [0, 1, 2], hint: '<code>ipconfig</code>、<code>ping 192.168.10.254</code>、<code>ping 192.168.10.1</code>、<code>arp -a</code> を確認しましょう。',
-        explain: '「Reply from <b>自分自身</b>: Destination host unreachable」は、PC 自身が次ホップ（GW）の ARP 解決に失敗したことを示します。サーバ停止なら「Request timed out」や GW からの unreachable になります。' },
+        explain: '「Reply from <b>自分自身</b>: Destination host unreachable」は、PC 自身がネクストホップ（GW）の ARP 解決に失敗したことを示します。サーバ停止なら「Request timed out」や GW からの unreachable になります。' },
       { kind: 'fix', title: '修正', q: 'PC の IP 設定を修正し、会計サーバへの疎通を確認してください。<br><span class="small">ヒント: Windows では <code>netsh interface ipv4 set address name="Ethernet" static &lt;IP&gt; &lt;マスク&gt; &lt;GW&gt;</code> で変更できます。</span>',
         fixes: ['gw'], verify: { device: 'ACC-PC07', cmd: /^ping 10\.0\.100\.10$|^tracert -d 10\.0\.100\.10$/, label: '<code>ping 10.0.100.10</code>' },
         explain: '設定後、ping / tracert でサーバまでの経路が GW (192.168.10.1) 経由になったことを確認します。' },
@@ -578,7 +578,7 @@ Network Destination        Netmask          Gateway       Interface  Metric
   const lab5 = {
     id: 'l2-duplex-mismatch', stage: 1, level: 2, type: 'trouble', time: '20分',
     title: 'ファイルサーバへのコピーが極端に遅い',
-    skills: ['速度/デュプレックス', 'インターフェースカウンタ', 'L1/L2障害'],
+    skills: ['速度/デュプレックス', 'IF カウンタ', 'L1/L2障害'],
     scenario: `
       <p>「ファイルサーバ <b>FS01</b> へのコピーが数百 KB/s しか出ない。ping は通る」との報告。
       FS01 は昨日、NIC 故障により交換されました。交換作業者は「念のため NIC を 100Mbps/Full 固定にした」とメモを残しています。</p>
