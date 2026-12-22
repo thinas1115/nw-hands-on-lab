@@ -103,7 +103,7 @@ end`,
         explain: '<pre>interface GigabitEthernet1/0/12\n switchport port-security maximum 2</pre>Maximum と Total が 2 になり、PC の MAC アドレスが VLAN 10 で学習されます。PC は DHCP でアドレスを受け取れます。' },
       { kind: 'choice', title: '違反時の動作', q: 'もしこのポートの Violation Mode が既定の shutdown だったら、どうなっていましたか？',
         options: ['今と同じく PC だけが通信できない', 'PC のフレームで違反した時点でポートが err-disabled になり、電話も止まる', '違反を無視して PC も通信できる', 'ログが出ない'],
-        answer: 1, explain: 'shutdown（既定）はポートを err-disabled にします。restrict は違反したフレームを破棄してログとカウンタを残し、protect は破棄だけでログを残しません（調査メモ l2-sec）。restrict では「ポートは up なのに一部の端末だけ通信できない」形で現れるので、<code>show port-security</code> の Violation Count を見ます。' },
+        answer: 1, explain: 'shutdown（既定）はポートを err-disabled にします。restrict は違反したフレームを破棄してログとカウンタを残し、protect は破棄だけでログを残しません。restrict では「ポートは up なのに一部の端末だけ通信できない」形で現れるので、<code>show port-security</code> の Violation Count を見ます。' },
     ],
   };
 
@@ -195,7 +195,7 @@ end`,
         explain: 'リンクは up ですが、Status は Init、MACsec-Peers は 0、Peer-RxSCI は 0000.0000.0000 です。MKA は CKN と CAK が一致した相手としかセッションを作らないので、相手が見つかりません。' },
       { kind: 'input', title: '食い違い', q: '両端の <code>show mka sessions</code> の CKN の欄を比べてください。BLD2-SW1 の CKN の値を書いてください。',
         placeholder: '例: 0A', accept: [/^1$/], answerText: '1',
-        explain: 'CORE1 の CKN は 01、BLD2-SW1 は 1 です。保守品に入れ直したとき、鍵チェーンの key の番号（CKN）を <code>key 1</code> と書いています。CKN は 16 進数の文字列として比べるので、01 と 1 は別の鍵名です（鍵の 0 埋めの扱いが機種で違う例もある、Cisco の文書）。' },
+        explain: 'CORE1 の CKN は 01、BLD2-SW1 は 1 です。保守品に入れ直したとき、鍵チェーンの key の番号（CKN）を <code>key 1</code> と書いています。CKN は 16 進数の文字列として比べるので、01 と 1 は別の鍵名です（鍵の 0 埋めの扱いが機種で違う例もある）。' },
       { kind: 'fix', title: '修正', q: 'BLD2-SW1 の鍵チェーン MKA-KEY を、CORE1 と同じ鍵名 01（同じ鍵の値、aes-256-cmac）にして保存してください。CORE1 から <code>ping 10.2.255.2</code> で確かめます。',
         fixes: ['key'], verify: { device: 'CORE1', cmd: /^ping 10\.2\.255\.2$/i, label: 'CORE1 で <code>ping 10.2.255.2</code>' }, save: 'BLD2-SW1',
         explain: '<pre>key chain MKA-KEY macsec\n no key 1\n key 01\n  cryptographic-algorithm aes-256-cmac\n  key-string &lt;保管庫の値&gt;</pre>Status が Secured になり、Peer-RxSCI に相手の値が入ります。暗号化されたフレームをやり取りできるようになり、ping が通ります。' },
@@ -204,7 +204,7 @@ end`,
         answer: 1, explain: 'MACsec の区間はリンクが up でも、MKA が Secured にならないと通信できません。設定は手で入れ直さずバックアップから戻し（鍵の値は保管庫の手順で入れる）、確認の項目に Status と Live Peer を入れます。' },
       { kind: 'multi', title: 'MTU', q: 'この区間を MACsec にするとき、MTU について確かめることをすべて選んでください。',
         options: ['フレームが最大 32 バイト増えることを、リンクの MTU に見込む', '両端の IF の MTU を同じにする', 'MACsec を入れると MTU が自動で小さくなるので何もしない', '大きいパケット（DF ビット付きの ping）が通るかを試す'],
-        answer: [0, 1, 3], explain: 'SecTAG と ICV で、1 フレームに最大 32 バイト増えます（Cisco の文書）。MTU に余裕がないと、小さいパケットは通るのに大きいパケットだけ落ちます。' },
+        answer: [0, 1, 3], explain: 'SecTAG と ICV で、1 フレームに最大 32 バイト増えます。MTU に余裕がないと、小さいパケットは通るのに大きいパケットだけ落ちます。' },
     ],
   };
 
@@ -343,7 +343,7 @@ ${cpOn(a) ? '*~10.0.99.10      133.243.238.164  2     12     64     3  1.204  -0
         answer: [0, 1], explain: '回線側の FW・NAT では、制御の接続とトンネルの UDP を通します（ポートは製品の文書で確かめる）。拠点 LAN の通信はトンネルの中を通るので、回線側の FW の個別の許可は要りません。' },
       { kind: 'choice', title: '期待しすぎない', q: '「SD-WAN にすれば、Microsoft 365 が遅い問題もすべて解決する」という意見への答えとして正しいものは？',
         options: ['正しい', 'SD-WAN は回線の選び方と出口を変えられるが、拠点 LAN や SaaS 側、インターネット区間の遅延は直らない。どこで遅いかを測ってから判断する', 'SD-WAN にすると回線の帯域が増える', 'SD-WAN では SaaS を使えない'],
-        answer: 1, explain: 'SD-WAN で変えられるのは、どの回線とどの出口を使うかです。拠点 LAN・端末・SaaS 側の遅延は残ります（調査メモ wan-sdwan の「よくある誤り」）。' },
+        answer: 1, explain: 'SD-WAN で変えられるのは、どの回線とどの出口を使うかです。拠点 LAN・端末・SaaS 側の遅延は残ります。' },
     ],
   };
 
@@ -426,7 +426,7 @@ ${eiOn(a) ? ' no passive-interface GigabitEthernet0/0/0\n' : ''} eigrp stub conn
     tasks: [
       { kind: 'choice', title: '隣接の状態', q: '両方で <code>show ip eigrp neighbors</code> を実行してください。分かることとして正しいものは？',
         options: ['HQ-R1 には BR22-R1（172.16.22.2）が載っていて、経路だけが来ない', '両方とも、相手が載っていない。WAN は ping が通るので、EIGRP の Hello のやり取りの設定を確かめる', 'BR22-R1 には HQ-R1 が載っている', 'WAN の回線が切れている'],
-        answer: 1, explain: 'HQ-R1 には既存の BR21-R1 と CORE1 だけが載り、BR22-R1 には何も載っていません。IP の到達性はあるので、AS 番号・K 値・Hello を送る IF の設定を確かめます（調査メモ rt-eigrp の確認方法）。' },
+        answer: 1, explain: 'HQ-R1 には既存の BR21-R1 と CORE1 だけが載り、BR22-R1 には何も載っていません。IP の到達性はあるので、AS 番号・K 値・Hello を送る IF の設定を確かめます。' },
       { kind: 'locate', title: '原因の特定', q: '<code>show ip protocols</code> を見て、原因の設定がある機器を選び、どこがどうなっているかを書いてください。',
         device: 'BR22-R1', where: [/passive/i, /gi\S*0\/0\/0|wan/i],
         answerText: 'BR22-R1 の router eigrp 100 が passive-interface default で、WAN の Gi0/0/0 も passive になっている。Hello を送らないので隣接ができない',
@@ -439,7 +439,7 @@ ${eiOn(a) ? ' no passive-interface GigabitEthernet0/0/0\n' : ''} eigrp stub conn
         answer: 1, explain: 'DUAL は Feasible Successor がないと Query を隣接に送ります。スタブのルータには Query が送られないので、拠点の多い網で Query が広がる範囲を小さくできます（RFC 7868）。' },
       { kind: 'choice', title: '移行中の経路', q: '来年の OSPF への移行中、本社で OSPF の経路を EIGRP に再配布すると、拠点ではその経路はどう見えますか？',
         options: ['D（AD 90）', 'D EX（AD 170）。同じ宛先を OSPF（AD 110）でも受けるルータでは OSPF の経路が優先される', 'O（AD 110）', '見えない'],
-        answer: 1, explain: '再配布した経路は EIGRP の外部経路（D EX、AD 170）になります。移行中は AD の違いで、どちらのプロトコルの経路が使われるかが変わるので、切替の手順で確かめます（調査メモ rt-eigrp）。' },
+        answer: 1, explain: '再配布した経路は EIGRP の外部経路（D EX、AD 170）になります。移行中は AD の違いで、どちらのプロトコルの経路が使われるかが変わるので、切替の手順で確かめます。' },
     ],
   };
 
@@ -547,7 +547,7 @@ end`,
         answer: 1, explain: 'IGMP のグループと (*,G) のエントリはあります。送信元のエントリ (S,G) がなく、<code>show ip mroute count</code> の転送数も 0 です。BR31-R1 から RP に向けた Join が先に届いていないと考えます。RP の対応は 10.0.255.1 で、本社と同じです。' },
       { kind: 'choice', title: 'どこで止まっているか', q: 'BR31-R1 の <code>show ip pim neighbor</code> と、HQ-R1 の <code>show ip pim interface</code> を見てください。正しいものは？',
         options: ['BR31-R1 に HQ-R1 が PIM の隣接として載っている', 'BR31-R1 には PIM の隣接がない。HQ-R1 の PIM の IF に BR31 向けの Gi0/0/3 がなく、Join を受け取る相手がいない', 'HQ-R1 の Gi0/0/2 に PIM がない', 'CORE1 が RP ではない'],
-        answer: 1, explain: 'RPF の隣接は 172.16.31.1（HQ-R1）ですが、PIM の隣接になっていません。HQ-R1 の PIM の IF は Gi0/0/0（CORE1 向け）と Gi0/0/2（BR30 向け）だけです。経路の途中のルータの 1 台だけ <code>ip pim sparse-mode</code> がないと、そこで配信が止まります（調査メモ rt-mcast）。' },
+        answer: 1, explain: 'RPF の隣接は 172.16.31.1（HQ-R1）ですが、PIM の隣接になっていません。HQ-R1 の PIM の IF は Gi0/0/0（CORE1 向け）と Gi0/0/2（BR30 向け）だけです。経路の途中のルータの 1 台だけ <code>ip pim sparse-mode</code> がないと、そこで配信が止まります。' },
       { kind: 'fix', title: '修正', q: 'HQ-R1 の BR31 向けの Gi0/0/3 で PIM-SM を有効にして保存してください。BR31-R1 で <code>show ip mroute 239.1.1.1</code> を確かめます。',
         fixes: ['pim'], verify: { device: 'BR31-R1', cmd: /^sh\S* ip mr\S* 239\.1\.1\.1$/i, label: 'BR31-R1 で <code>show ip mroute 239.1.1.1</code>' }, save: 'HQ-R1',
         explain: '<pre>interface GigabitEthernet0/0/3\n ip pim sparse-mode</pre>PIM の隣接ができ、BR31-R1 の Join が RP まで届きます。映像が RP 経由で届いた後、BR31-R1 は送信元への Join を送り、(10.0.50.10, 239.1.1.1) に T（SPT）が付きます。' },
@@ -556,7 +556,7 @@ end`,
         answer: 1, explain: 'ユニキャストの ping とルーティングの確認だけでは、PIM の設定漏れに気付けません。IF の設定は丸ごと移し、マルチキャストを使う区間では PIM の隣接とグループの受信を確認の項目に入れます。' },
       { kind: 'multi', title: 'ほかに映らない原因', q: '拠点でマルチキャストの映像が映らないとき、ほかに確かめることをすべて選んでください。',
         options: ['全ルータで RP のアドレスが同じか（<code>show ip pim rp mapping</code>）', '経路が非対称で RPF の確認で破棄されていないか（<code>show ip mroute count</code> の RPF failed）', '送信元の TTL が 1 になっていないか', 'グループに 224.0.0.X を使っていないか', 'ARP の表に送信元があるか'],
-        answer: [0, 1, 2, 3], explain: 'どれも調査メモ rt-mcast の「よくある誤り」です。224.0.0.X はルータを越えないローカルのグループで、業務の配信には使いません。' },
+        answer: [0, 1, 2, 3], explain: 'どれも誤りです。224.0.0.X はルータを越えないローカルのグループで、業務の配信には使いません。' },
     ],
   };
 

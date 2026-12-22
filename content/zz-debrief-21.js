@@ -243,7 +243,6 @@ Gi1/0/48: シート 許可 10,20,99 ／ 実機 Vlans allowed on trunk 10,20 → 
       '不一致を自分で直し、照合の記録を残さない。',
       'シートを実機に合わせて書き換え、設計の誤りか設定の誤りかを分けない。',
     ],
-    ref: `<ul><li><code>show running-config | include hostname</code>、<code>show running-config interface Vlan99</code>、<code>show vlan brief</code>、<code>show interfaces &lt;IF&gt; switchport</code>、<code>show interfaces trunk</code></li>
-<li>人事院・守口市の NW 調達仕様書（パラメータシートを成果物とする）</li></ul>`,
+    ref: `<ul><li><code>show running-config | include hostname</code>、<code>show running-config interface Vlan99</code>、<code>show vlan brief</code>、<code>show interfaces &lt;IF&gt; switchport</code>、<code>show interfaces trunk</code></li></ul>`,
   },
 });

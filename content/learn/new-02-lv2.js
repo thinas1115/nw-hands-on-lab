@@ -116,7 +116,7 @@
       }),
       S('SSH を使えるようにする', 'ops-init:3', initSsh, {
         need: 'Telnet は通信が暗号化されず、パスワードが読めます。管理の通信は SSH にします。',
-        what: 'SSH はホスト名・ドメイン名から作る RSA 鍵で通信を暗号化します。' + code('ip ssh version 2') + ' でバージョン 2 にし、VTY を ' + code('transport input ssh') + ' にして Telnet を受け付けないようにします（Cisco の SSH の文書）。',
+        what: 'SSH はホスト名・ドメイン名から作る RSA 鍵で通信を暗号化します。' + code('ip ssh version 2') + ' でバージョン 2 にし、VTY を ' + code('transport input ssh') + ' にして Telnet を受け付けないようにします。',
         result: 'VTY は SSH だけを受け付けます。ホスト名かドメイン名がないと鍵を作れず、SSH は使えません。',
         check: code('show ip ssh') + ' の 1 行目 SSH Enabled - version 2.0 を見ます（図の ①②）。接続中のセッションは ' + code('show ssh') + ' で見ます。',
       }),
@@ -273,7 +273,7 @@
       }),
       S('使用例: 固定 IP の PPPoE 接続', 'wan-isp:7', ispEx, {
         need: '拠点ルータに、ISP の認証・MTU・NAT・経路をそろえて設定する必要があります。',
-        what: '物理 IF で PPPoE を有効にし、Dialer1 にアドレスの受け取り、MTU・MSS、CHAP の認証、NAT の outside を設定し、デフォルトルートを Dialer1 に向けます（Cisco の PPPoE の文書）。',
+        what: '物理 IF で PPPoE を有効にし、Dialer1 にアドレスの受け取り、MTU・MSS、CHAP の認証、NAT の outside を設定し、デフォルトルートを Dialer1 に向けます。',
         result: 'Dialer1 に 203.0.113.12 が付き、拠点の PC は NAT を通ってインターネットに出ます。',
         check: code('show pppoe session') + '、' + code('show ip interface brief | include Dialer') + '、拠点の PC からインターネットへの接続を確かめます。',
       }),
@@ -302,7 +302,7 @@
     let s = '';
     const R = [['PPPoE（フレッツ）', [['PPPoE+PPP 8', 90, 'k'], ['IP パケット 1454 まで（フレッツ）', 470, 'b']]], ['GRE', [['外側 IP 20', 90, 'k'], ['GRE 4', 50, 'k'], ['元の IP パケット 1476 まで', 420, 'b']]], ['IPsec（ESP・トンネル）', [['外側 IP・ESP など 約 52〜58', 190, 'k'], ['元の IP パケット 約 1440 まで', 370, 'b']]]];
     R.forEach(([h, f], i) => { const y = 20 + i * 70; s += t(20, y + 20, h, { size: 12, bold: true }) + pkt(170, y, f.map((x, j) => j === f.length - 1 ? [x[0], x[1] - 20, x[2]] : x)); });
-    s += t(20, 236, ['どれも、外側が 1500 に収まるように、中に入れられる IP パケットが小さくなる。', 'GRE と IPsec を重ねるときは、Cisco の文書はよくある組み合わせを含む値として ip mtu 1400 を推奨している。'], { size: 11.5 });
+    s += t(20, 236, ['どれも、外側が 1500 に収まるように、中に入れられる IP パケットが小さくなる。', 'GRE と IPsec を重ねるときは、よくある組み合わせを含む値として ip mtu 1400 がよく使われる。'], { size: 11.5 });
     return svg(720, 270, s, 'ヘッダが増える分、中に入る大きさが減る');
   })();
   const mtuPmtud = (() => {
@@ -369,7 +369,7 @@
       }),
       S('ヘッダが増える区間', 'ip-mtu:2', mtuOver, {
         need: 'VPN やトンネルを足した区間だけ、特定のアプリケーションが使えなくなることがあります。',
-        what: 'PPPoE は 8 バイト、GRE は 24 バイト、IPsec（ESP・トンネルモード）は約 52〜58 バイトのヘッダを足します（RFC 2516、Cisco の文書）。',
+        what: 'PPPoE は 8 バイト、GRE は 24 バイト、IPsec（ESP・トンネルモード）は約 52〜58 バイトのヘッダを足します。',
         result: '外側が 1500 に収まるように、中に入れられる IP パケットが小さくなります。GRE と IPsec を重ねるときは ' + code('ip mtu 1400') + ' がよく使われます。',
         check: 'トンネル IF・Dialer の ' + code('show ip interface Tunnel1 | include MTU') + ' で IP の MTU を見ます。',
       }),
@@ -387,7 +387,7 @@
       }),
       S('ip tcp adjust-mss', 'ip-mtu:5', mtuMss, {
         need: 'PMTUD に頼らず、TCP のパケットを最初から小さくしたいことがあります。',
-        what: code('ip tcp adjust-mss') + ' は、その IF を通る TCP の SYN の MSS が設定値より大きければ書き換えます（Cisco の文書）。行きと帰りの両方の SYN に効きます。',
+        what: code('ip tcp adjust-mss') + ' は、その IF を通る TCP の SYN の MSS が設定値より大きければ書き換えます。行きと帰りの両方の SYN に効きます。',
         result: '両端の端末はデータを設定値以下にして送るので、分割も破棄も起きません。UDP には効きません。',
         check: 'ルータの前後のキャプチャで、SYN の MSS が 1460 から 1360 に変わっていることを見ます。',
       }),
@@ -653,7 +653,7 @@
       }),
       S('再帰ルーティング', 'rt-tunnel:5', tnRec, {
         need: 'トンネルの上の OSPF で、外側のアドレスのネットワークまで交換すると問題が起きます。',
-        what: '外側の宛先（203.0.113.1）への最適な経路がトンネル自身を向くと、GRE のパケットをまたトンネルに入れることになります。ルータは %TUN-5-RECURDOWN を出してトンネルを一時的に落とします（Cisco の文書）。',
+        what: '外側の宛先（203.0.113.1）への最適な経路がトンネル自身を向くと、GRE のパケットをまたトンネルに入れることになります。ルータは %TUN-5-RECURDOWN を出してトンネルを一時的に落とします。',
         result: '条件が続くと、トンネルが up と down を繰り返します。外側の宛先への /32 のスタティックを物理 IF 側に置くか、外側のアドレスをトンネルの上で広告しないようにして直します。',
         check: code('show ip route 203.0.113.1') + ' の出力 IF が物理 IF（Tunnel1 でない）か、ログの %TUN-5-RECURDOWN を見ます。',
       }),

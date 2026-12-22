@@ -102,7 +102,7 @@
     s += box(520, 60, 180, 100, ['variance 2', '', '使う上限 = 3072 × 2', '= 6144 未満'], { c: 'b', size: 12 });
     const rows = [['隣接', 'R1 からの距離', '6144 未満か', 'Feasible Successor か', '負荷分散に使うか'], ['A', '3072', '○', 'Successor', '使う'], ['B', '3584', '○', '○', '使う'], ['C', '4096', '○', '✕（RD 3328 ≥ FD）', '使わない']];
     s += table(20, 250, [70, 130, 110, 200, 170], rows, { rh: 30, hl: (i, j) => j === 4 ? (i === 3 ? 'r' : i ? 'g' : null) : null });
-    s += t(20, 386, 'C は距離が上限より小さいが、Feasible Successor でないので使わない（Cisco の文書）。', { size: 12 });
+    s += t(20, 386, 'C は距離が上限より小さいが、Feasible Successor でないので使わない。', { size: 12 });
     return svg(720, 400, s, 'variance: 不等コスト負荷分散');
   })();
   const eigrpMig = (() => {
@@ -167,7 +167,7 @@
       }, { cfg: [['BR21-R1', ['router eigrp 100', ' eigrp stub connected summary']]] }),
       S('variance（不等コスト負荷分散）', 'rt-eigrp:6', eigrpVar, {
         need: '距離の違う 2 本の回線を、片方を待機にせず両方使いたい場面があります。',
-        what: code('variance n') + ' は、最小の距離の n 倍未満の経路も負荷分散に使います。ただし Feasible Successor の経路だけです（Cisco の文書）。',
+        what: code('variance n') + ' は、最小の距離の n 倍未満の経路も負荷分散に使います。ただし Feasible Successor の経路だけです。',
         result: 'variance 2 では上限 6144 未満の A・B を使い、C は上限未満でも Feasible Successor でないので使いません。',
         check: code('show ip route 10.21.0.0') + ' で、ネクストホップが 2 つ載り、それぞれの traffic share count を見ます。',
       }),
@@ -347,7 +347,7 @@
       }),
       S('RPF の確認', 'rt-mcast:6', mcRpf, {
         need: 'マルチキャストは宛先が複数なので、ルータの間で同じパケットが回り続けるおそれがあります。',
-        what: 'ルータは、マルチキャストのパケットが、ユニキャストの経路表で送信元に向かう IF から入ってきたかを確かめます（RPF の確認）。違う IF から来たパケットは破棄します（RFC 7761 4.2 節、Cisco の文書）。',
+        what: 'ルータは、マルチキャストのパケットが、ユニキャストの経路表で送信元に向かう IF から入ってきたかを確かめます（RPF の確認）。違う IF から来たパケットは破棄します。',
         result: '経路が非対称で、送信元への経路と実際に届く IF が違うと、正しいパケットまで破棄されます。',
         check: code('show ip mroute') + ' の Incoming interface と RPF nbr、' + code('show ip mroute count') + ' の RPF failed の数を見ます。',
       }),

@@ -75,7 +75,6 @@ priority 110 / 100、OSPF 0 / 10 → 問題なし</div>`,
       '指摘を口頭で伝え、直ったかを確かめない。',
       '基本設計の方針と照らさず、2 台の値が同じかどうかだけを見る（2 台とも方針と違うことがある）。',
     ],
-    ref: `<ul><li>人事院「ネットワークシステムの更改整備及び運用・保守業務一式 調達仕様書（案）」（4.1.3 設計）</li>
-<li>守口市「庁内ネットワーク更新業務実施事業 構築仕様書」（13 成果物）</li></ul>`,
+    ref: `<ul><li><code>show standby brief</code>、<code>show interfaces trunk</code>、<code>show running-config | include logging host</code></li></ul>`,
   },
 });

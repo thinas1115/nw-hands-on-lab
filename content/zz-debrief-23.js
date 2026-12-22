@@ -53,7 +53,7 @@ Dialer1: dialer pool 1 あり　Gi0/0/0: pppoe-client dial-pool-number 1 なし
     ],
     ref: `<ul><li><code>show ip interface brief</code>、<code>show interfaces Dialer1</code>、<code>show pppoe session</code></li>
 <li>RFC 2516（PPPoE）</li>
-<li>Cisco: DSL Point to Point Protocol over Ethernet（Document ID 200590。padi timer expired の例）</li></ul>`,
+</ul>`,
   },
   'pppoe-mss-blackhole': {
     why: `<p>TCP の両端は、接続の開始（SYN と SYN-ACK）で MSS（受け取れるデータの最大）を伝え合い、相手の MSS 以下の大きさでデータを送ります。PC とサーバはどちらも MTU 1500 の Ethernet にいるので MSS 1460 を伝えますが、途中の PPPoE の区間は 1454 までしか通れません。超えたパケットに対する ICMP Type 3 Code 4 がサーバに届かないと、サーバは大きいまま再送を続けます（PMTU ブラックホール）。</p>
@@ -80,7 +80,7 @@ ip tcp adjust-mss 1414（= 1454 − 40）→ SYN-ACK MSS 1414 → データ Len=
     ],
     ref: `<ul><li><code>ping -f -l</code>（Windows）、<code>show ip interface Dialer1 | include MTU</code>、<code>show running-config interface Dialer1</code></li>
 <li>RFC 1191（Path MTU Discovery）、RFC 792（ICMP Type 3 Code 4）</li>
-<li>Cisco: Resolve IPv4 Fragmentation, MTU, MSS, and PMTUD Issues with GRE and IPsec（Document ID 25885）</li></ul>`,
+</ul>`,
   },
   'ipvpn-ce-advertise': {
     why: `<p>IP-VPN では、自社の CE はキャリアの PE とだけ BGP で経路をやり取りし、PE どうしがキャリアの網の中で経路を運びます。CE が広告していない経路は、回線と BGP のピアが正常でも、ほかの拠点の CE には届きません。network 文は、同じ経路（同じマスク）が経路表にあるときに、その経路を BGP に入れて広告します。</p>
@@ -130,7 +130,7 @@ ip route 203.0.113.1 255.255.255.255 198.51.100.1（/32 は /24 より長い）�
       '本社の変更を戻せば直るが、DMZ に届けたいという目的も消える。',
     ],
     ref: `<ul><li><code>show ip route &lt;IP&gt;</code>、<code>show interfaces Tunnel1</code>、<code>show ip ospf neighbor</code>、<code>show logging</code></li>
-<li>Cisco: %TUN-5-RECURDOWN の原因と対策の文書（Document ID 22327）</li>
+
 <li>RFC 2784（GRE）</li></ul>`,
   },
 });

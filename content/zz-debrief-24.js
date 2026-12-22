@@ -22,8 +22,7 @@ NW.setDebriefs({
       '開通前の回線の値を、ほかの拠点の値で仮に埋めて、そのまま設定される。',
       'L2 スイッチのゲートウェイに、利用者 VLAN のゲートウェイを書く。',
     ],
-    ref: `<ul><li>人事院「ネットワークシステムの更改整備及び運用・保守業務一式 調達仕様書（案）」（4.1.3 設計、5.1 成果物）</li>
-<li>守口市「庁内ネットワーク更新業務実施事業 構築仕様書」（13 成果物）</li></ul>`,
+    ref: `<ul><li><code>show vlan brief</code>、<code>show ip interface brief</code>、<code>show running-config | include ip default-gateway</code>、<code>show ip dhcp pool</code></li></ul>`,
   },
   'l3sw-ip-routing-build': {
     why: `<p>SVI は VLAN に付けた L3 の IF です。SVI が up / up でも、Catalyst は <code>ip routing</code> を有効にするまでルータとして動かず、自分宛て以外のパケットを別の VLAN に転送しません。このとき <code>show ip route</code> は経路の一覧ではなく、L2 スイッチと同じ「Default gateway is not set」を表示します。</p>
@@ -99,7 +98,7 @@ EDGE-R1 の router ospf 1: redistribute bgp 65001 subnets のみ
     ],
     ref: `<ul><li><code>show ip route 0.0.0.0</code>、<code>show ip route ospf</code>、<code>show ip bgp summary</code></li>
 <li>Cisco IOS IP Routing: Protocol-Independent Configuration Guide（Redistribution）</li>
-<li>Cisco: Redistributing Routing Protocols（Document ID 8606）</li>
+
 <li>RFC 2328 OSPF Version 2, 2.3 Use of external routing information</li></ul>`,
   },
   'os-upgrade-boot-system': {
