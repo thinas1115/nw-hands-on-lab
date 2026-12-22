@@ -1,7 +1,7 @@
 // 基礎・物理層の図: docs/research/base/*.md の「図にする動作」を 1 項目 1 枚で図にする
 // 図の組や節の memo: '<スキルID>:<番号>' は、メモのどの項目の図かを示す（tools/memo_figs.js で突き合わせる）
 (function () {
-  const { svg, t, box, wire, arrow, side, dev, term, termH, termAt, termNums, termNumBelow, table, panels, flowV, ng, ok, seq, num, zone, pkt, C } = NW.K;
+  const { svg, t, box, line, wire, arrow, side, dev, term, termH, termAt, termNums, termNumBelow, table, panels, flowV, ng, ok, seq, num, zone, pkt, C } = NW.K;
   const L = id => NW.learn[id];
   const append = NW.addPartsAfter, after = NW.addSecAfter;
   const lbl = (x, y, s, o = {}) => t(x, y, s, Object.assign({ size: 11, fill: C.sub }, o));
@@ -18,11 +18,25 @@
   const demux = (() => {
     let s = '';
     s += t(20, 18, '受信したフレーム', { size: 12, bold: true });
-    s += pkt(20, 28, [['Ethernet', 190, 'b'], ['IP', 190, 'b'], ['TCP', 190, 'b'], ['データ', 70, 'w'], ['FCS', 40, 'w']]);
+    s += pkt(20, 28, [['Ethernet', 190, 'L2'], ['IP', 190, 'L3'], ['TCP', 190, 'L4'], ['データ', 70, 'L7'], ['FCS', 40, 'L2']]);
     const rows = [[115, ['EtherType = 0x0800', '→ IPv4 の処理へ']], [305, ['プロトコル番号 = 6', '→ TCP の処理へ']], [495, ['宛先ポート = 443', '→ Web サーバのプロセスへ']]];
     rows.forEach(([cx, l], i) => { s += arrow(cx, 60, cx, 96, { c: 'b' }) + box(cx - 85, 98, 170, 52, null, { c: 'w' }) + t(cx, 120, l, { size: 12, anchor: 'middle', lh: 19 }); if (i < 2) s += arrow(cx + 87, 124, cx + 103, 124, { c: 'k' }); });
     s += t(20, 182, ['各ヘッダには「次に何が入っているか」を示す値がある。受信側はその値で、次に渡す処理を決める', '*Ethernet の EtherType → IP のプロトコル番号（TCP 6 / UDP 17 / ICMP 1）→ TCP・UDP の宛先ポート'], { size: 12, lh: 21 });
     return svg(720, 226, s, '受信側が渡す先を決める順番');
+  })();
+
+  const devLayers = (() => {
+    const W = 110, H = 34, G = 4, Y = 90, xs = [30, 210, 390, 580], top = [7, 2, 3, 7];
+    const y = n => Y + (7 - n) * (H + G), base = y(1) + H + 22;
+    let s = dev(85, 26, 'pc', 'PC') + dev(265, 26, 'switch', 'L2 スイッチ') + dev(445, 26, 'router', 'ルータ') + dev(635, 26, 'server', 'Web サーバ');
+    xs.forEach((x, i) => { for (let n = top[i]; n >= 1; n--) s += box(x, y(n), W, H, null, { c: 'L' + n }) + t(x + W / 2, y(n) + 15, 'L' + n, { size: 12, bold: true, anchor: 'middle', halo: false }); });
+    // データの通り: 両端は 7 層すべて、途中の機器は処理する層まで上がって下りる
+    const up = i => xs[i] + 16, dn = i => xs[i] + W - 16, turn = n => y(n) + 25;
+    s += line(dn(0), y(7) + 8, up(3), y(7) + 8, { c: 'k', w: 2, end: true, via: [[dn(0), base], [up(1), base], [up(1), turn(2)], [dn(1), turn(2)], [dn(1), base], [up(2), base], [up(2), turn(3)], [dn(2), turn(3)], [dn(2), base], [up(3), base]] });
+    s += t(265, y(3) + 6, ['宛先 MAC アドレスを見て', '出力ポートを決める'], { size: 11.5, anchor: 'middle', lh: 17 });
+    s += t(445, y(4) + 6, ['宛先 IP アドレスを見て', '次の送り先を決める'], { size: 11.5, anchor: 'middle', lh: 17 });
+    s += t(20, base + 28, '矢印は PC が送ったデータの流れ。途中の機器は、必要な層まで取り出して判断し、また下の層へ渡して送り出す', { size: 12 });
+    return svg(720, base + 40, s, '機器ごとの、処理する層');
   })();
 
   const layerTs = (() => {
@@ -50,9 +64,15 @@
     return svg(720, 362, s, 'PC から Web サーバまでのヘッダ');
   })();
 
-  lead('base-model', 'OSI 参照モデルは通信の機能を 7 つの層に分けた枠組み（ISO/IEC 7498-1）、TCP/IP モデルはインターネットのプロトコルを 4 層に分けたもの（RFC 1122）です。送信側は各層のヘッダを付けて（カプセル化）、受信側は外して上の層に渡します。', [
-    '障害は層の順に切り分けます（L1 リンク → L2 MAC・VLAN → L3 経路 → L4 ポート）。', 'ルータを越えると MAC は付け直し、IP アドレスとポートは変わりません（NAT がない場合）。', 'MSS = MTU − 40（IP 20 + TCP 20）。トンネルの区間ではヘッダが増え、MTU が小さくなります。', 'DF 付きで MTU を超えたパケットは破棄され、ICMP Fragmentation Needed が返ります。']);
+  lead('base-model', 'OSI 参照モデルは、ネットワークの通信に必要な働きを 7 つの層に分けて整理した枠組みです（ISO/IEC 7498-1）。「L2 スイッチ」「L3 の障害」の L2・L3 は、この層の番号です。', [
+    '7 つの層がそれぞれ何を担当するか、実際の通信で使う TCP/IP とどう対応するか。', '各層が付けるヘッダ（カプセル化）と、ルータを越えたときに変わる値。', '1 回に送れる大きさの上限（MTU と MSS）。', '障害のとき、下の層から順に原因の層を絞る進め方。']);
   tag('base-model', 'base', '7 つの層と TCP/IP', 'base-model:1');
+  append('base-model', '7 つの層と TCP/IP', [{ h: '機器ごとの、処理する層', fig: devLayers, memo: 'base-model:11', body: {
+    need: '「L2 スイッチ」「L3 の機器」と言われたとき、その機器がパケットのどこを見て転送しているかが分からないと、調べる項目を決められません。',
+    what: '途中の機器は、転送に必要な層までだけを処理します。L2 スイッチは L2 の宛先 MAC アドレスを見て出力ポートを決め、ルータは L3 の宛先 IP アドレスを見て次の送り先を決めます。',
+    result: 'この構成では、L4 から上は両端の PC とサーバだけが処理します（FW やロードバランサが途中にあれば、L4 以上も見ます）。このため、スイッチとルータが正常に転送していても、サーバのアプリが止まっていれば Web ページは開きません。',
+    check: 'スイッチでは <code>show mac address-table</code> の Mac Address と Ports の列、ルータでは <code>show ip route</code> の宛先のネットワークと <code>via</code> の後ろのアドレスが、転送の判断に使う値です。',
+  } }]);
   tag('base-model', 'base', 'ルータを越えたときに変わるもの', 'base-model:3');
   tag('base-model', 'base', 'MTU と MSS', 'base-model:5');
   tag('base-model', 'mech', 'パス MTU 探索', 'base-model:6');

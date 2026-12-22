@@ -12,8 +12,11 @@
   // 色の意味（docs/design/principles.md 1）: 赤 = 障害・遮断・誤り、緑 = 正常・通過・正しい、青 = 注目・流れ、黄 = 注意。
   // 区別のためだけの色（紫・青緑・桃）は使わず灰色にする。機器は形で見分けるので色を付けない。
   C.purple = C.teal = C.pink = C.gray; C.purpleL = C.tealL = C.pinkL = C.grayL;
+  // 層の色（OSI の教材だけで使う）: 同じ層は、層の一覧・ヘッダ・機器の図で同じ色にして、図の間で対応を追えるようにする。
+  // box や pkt の色に 'L1'〜'L7' と書く。L5〜L7 は TCP/IP で 1 つの層なので同じ色
+  const LAYER = { L1: [C.sub, C.grayL], L2: [C.green, C.greenL], L3: [C.blue, C.blueL], L4: ['#7c3aed', '#ede9fe'], L5: [C.amber, C.amberL], L6: [C.amber, C.amberL], L7: [C.amber, C.amberL] };
   const DEVK = { s: C.sub, f: '#fff' };
-  const tone = n => ({ b: [C.blue, C.blueL], g: [C.green, C.greenL], r: [C.red, C.redL], a: [C.amber, C.amberL], p: [C.purple, C.purpleL], t: [C.teal, C.tealL], k: [C.gray, C.grayL], pk: [C.pink, C.pinkL], w: [C.line, '#fff'] }[n || 'k']);
+  const tone = n => LAYER[n] || ({ b: [C.blue, C.blueL], g: [C.green, C.greenL], r: [C.red, C.redL], a: [C.amber, C.amberL], p: [C.purple, C.purpleL], t: [C.teal, C.tealL], k: [C.gray, C.grayL], pk: [C.pink, C.pinkL], w: [C.line, '#fff'] }[n || 'k']);
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
   const defs = `<defs>${[['r', C.red], ['g', C.green], ['b', C.blue], ['k', C.sub], ['a', C.amber], ['p', C.purple], ['t', C.teal]].map(([k, c]) =>
@@ -147,8 +150,8 @@
     let cx = x, s = '';
     const h = o.h || 30;
     fields.forEach(([name, w, c, sub]) => {
-      // フィールドの色は 青 = 注目、赤 = 誤り・問題だけ。層ごとの色分けはしない
-      s += box(cx, y, w, h, name, { c: c === 'b' || c === 'r' || c === 'w' ? c : 'k', r: 0, size: o.size || 12, bold: true });
+      // フィールドの色は 青 = 注目、赤 = 誤り・問題。'L1'〜'L7' は層の色（OSI の教材だけ）
+      s += box(cx, y, w, h, name, { c: c === 'b' || c === 'r' || c === 'w' || LAYER[c] ? c : 'k', r: 0, size: o.size || 12, bold: true });
       if (sub) s += t(cx + w / 2, y + h + 14, sub, { size: 10, anchor: 'middle', fill: C.sub });
       cx += w;
     });
