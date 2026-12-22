@@ -141,7 +141,7 @@
     'test-plan-from-requirements': ['design', 3, 'test-coverage'],
     // 旧リードの課題（2026-12-21 に Lv3 へ）: 要件からの基本設計と方式の比較
     'design-wan-selection': ['design', 3, 'sec-vpn'],
-    'design-basic-from-requirements': ['design', 3, 'req-nfr'],
+    'design-basic-from-requirements': ['design', 3, 'design-basic'],
     'design-wan-proposal-decision': ['design', 3, 'req-nfr'],
     'ipv6-dualstack-design': ['design', 3, 'ip-v6'],
     'test-nfr-availability': ['design', 3, 'req-nfr'],
