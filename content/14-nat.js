@@ -135,9 +135,9 @@ ${s.vars.old ? 'ip nat inside source static tcp 192.168.10.10 443 203.0.113.5 44
           return Object.keys(errors).length ? { errors } : true;
         },
         answerText: '203.0.113.5:443 / 192.168.10.20:443 / 198.51.100.77:51544 / 198.51.100.77:51544' },
-      { kind: 'choice', title: '内 → 外の ACL', q: '社内の利用者のインターネット通信を、EDGE-RT01 の Gi0/0 の<b>送信方向（out）</b>の ACL で制限したい。送信元はどう書きますか？（PAT で 203.0.113.2 に変換している）',
+      { kind: 'choice', title: '内 → 外の ACL', q: '社内の利用者のインターネット通信を、EDGE-RT01 の Gi0/0 の<b>送信方向（out）</b>の ACL で制限したい。送信元はどう書きますか？（NAPT で 203.0.113.2 に変換している）',
         options: ['社内のプライベートアドレス（192.168.10.0/24）', 'NAT 後のアドレス（203.0.113.2）。送信元ごとに制御したいなら、内側 IF の受信 ACL でプライベートアドレスを使って書く', 'どちらでも一致する', 'outbound の ACL は NAT 環境では使えない'],
-        answer: 1, explain: '内 → 外では NAT がルーティングの後、外側の送信 ACL の前に行われるので、外側の送信 ACL が見るのは変換後のアドレスです。PAT では全員が 203.0.113.2 になるので、利用者ごとの制御は内側の受信 ACL で行います。' },
+        answer: 1, explain: '内 → 外では NAT がルーティングの後、外側の送信 ACL の前に行われるので、外側の送信 ACL が見るのは変換後のアドレスです。NAPT では全員が 203.0.113.2 になるので、利用者ごとの制御は内側の受信 ACL で行います。' },
     ],
   };
 
@@ -226,7 +226,7 @@ corp.example.local                  Primary         False           True${s.vars
     title: '拠点でインターネットを直接使えるようにしたら、本社への VPN が通らなくなった',
     skills: ['NAT 除外', 'IPsec と NAT の処理順', 'NAT 対象 ACL', 'show crypto ipsec sa'],
     scenario: `
-      <p>拠点 BR15 は、インターネット VPN（IPsec、crypto map）で本社とつながっています。Web 会議の輻輳対策として、昨夜 BR-RT15 に PAT を設定し、インターネット宛ての通信を拠点から直接出すようにしました（ローカルブレイクアウト）。</p>
+      <p>拠点 BR15 は、インターネット VPN（IPsec、crypto map）で本社とつながっています。Web 会議の輻輳対策として、昨夜 BR-RT15 に NAPT を設定し、インターネット宛ての通信を拠点から直接出すようにしました（ローカルブレイクアウト）。</p>
       <p>今朝から、拠点の PC はインターネットは使えるものの、<b>本社のサーバ（10.0.0.0/16）に一切つながりません</b>。BR-RT15 にログインできます。</p>`,
     topology: `
    [PC 10.15.0.0/24] ── Gi0/1 (inside) [BR-RT15] Gi0/0 (outside) 198.51.100.15 ══ Internet (IPsec) ══ 203.0.113.10 [HQ-VPN] ── 本社 10.0.0.0/16
@@ -257,7 +257,7 @@ udp 198.51.100.15:4115    10.15.0.40:61022      8.8.8.8:53            8.8.8.8:53
       },
       onConfig(sim, dev, full, line, ctx) {
         if (dev !== 'BR-RT15') return;
-        if (/^no ip nat inside source list/.test(full)) { if (!sim.trapsHit.includes('nonat')) sim.trapsHit.push('nonat'); return 'PAT を止めると、拠点からインターネットへ直接出られなくなります（今回の目的のローカルブレイクアウトが止まる）。'; }
+        if (/^no ip nat inside source list/.test(full)) { if (!sim.trapsHit.includes('nonat')) sim.trapsHit.push('nonat'); return 'NAPT を止めると、拠点からインターネットへ直接出られなくなります（今回の目的のローカルブレイクアウトが止まる）。'; }
         if (/^no ip acc\S* ext\S* nat-src$/.test(full)) { sim.vars.nat = []; return ''; }
         return aclEdit(sim, ctx, line, 'nat', 'nat-src');
       },
@@ -287,9 +287,9 @@ udp 198.51.100.15:4115    10.15.0.40:61022      8.8.8.8:53            8.8.8.8:53
   const exh = {
     id: 'nat-pat-exhaustion', stage: 5, level: 3, type: 'trouble', time: '30分',
     title: '朝の始業時間だけ、一部のサイトにつながらない',
-    skills: ['PAT のポート数', 'NAT プール', 'NAT タイムアウト', 'show ip nat statistics'],
+    skills: ['NAPT のポート数', 'NAT プール', 'NAT タイムアウト', 'show ip nat statistics'],
     scenario: `
-      <p>本社（社員 2,000 名）のインターネット接続は、EDGE-RT01 で外側 IF のアドレス 1 つ（203.0.113.2）に PAT しています。最近、<b>朝 9 時前後だけ</b>「Web 会議に入れない」「一部のサイトが表示されない」と問い合わせが増えています。昼以降は問題ありません。</p>
+      <p>本社（社員 2,000 名）のインターネット接続は、EDGE-RT01 で外側 IF のアドレス 1 つ（203.0.113.2）に NAPT しています。最近、<b>朝 9 時前後だけ</b>「Web 会議に入れない」「一部のサイトが表示されない」と問い合わせが増えています。昼以降は問題ありません。</p>
       <p>ISP からは <code>203.0.113.16/29</code>（使えるアドレス 203.0.113.17〜.22）も割り当てられていて、EDGE-RT01 宛てにルーティングされています（未使用）。EDGE-RT01 にログインできます。</p>`,
     topology: `
    社内 10.0.0.0/16（2,000 名）── Gi0/1 (inside) [EDGE-RT01] Gi0/0 (outside) 203.0.113.2/30 ── ISP
@@ -354,20 +354,20 @@ udp 203.0.113.2:4024      10.0.12.44:61022      8.8.8.8:53            8.8.8.8:53
         q: 'EDGE-RT01 で調べ、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
         device: 'EDGE-RT01',
         where: [/nat|pat|変換|ポート|アドレス/i, /枯渇|足りな|不足|上限|使い切|割り当て|allocation|失敗|203\.0\.113\.2/i],
-        answerText: 'EDGE-RT01 の PAT が外側アドレス 203.0.113.2 の 1 個だけで、朝のピークに変換用のポートを使い切り、新しいセッションの変換に失敗している（%NAT-6-ADDR_ALLOC_FAILURE）',
+        answerText: 'EDGE-RT01 の NAPT が外側アドレス 203.0.113.2 の 1 個だけで、朝のピークに変換用のポートを使い切り、新しいセッションの変換に失敗している（%NAT-6-ADDR_ALLOC_FAILURE）',
         explain: '<code>show logging | include NAT</code> の ADDR_ALLOC_FAILURE と、<code>show ip nat statistics</code> の変換数が 6 万を超えていることから、1 アドレスで使えるポートを使い切っていると分かります。時間帯で症状が変わるときは、数に上限があるもの（ポート、セッション、帯域）を疑います。' },
-      { kind: 'input', title: '1 アドレスで使えるポート数', q: 'IOS の PAT が 1 つのグローバルアドレスで割り当てるポートを 1024〜65535 とすると、1 アドレス・1 プロトコル（TCP）あたり同時に何セッションまで変換できますか？',
+      { kind: 'input', title: '1 アドレスで使えるポート数', q: 'IOS の NAPT が 1 つのグローバルアドレスで割り当てるポートを 1024〜65535 とすると、1 アドレス・1 プロトコル（TCP）あたり同時に何セッションまで変換できますか？',
         placeholder: '数値', check: v => near(v, 64512, 0) || '65535 − 1024 + 1',
         answerText: '64,512', explain: '65535 − 1024 + 1 = 64,512。<code>show ip nat statistics</code> の 64,503 は、ほぼこの上限に張り付いています。実際の機種では、ポートを送信元ポートの範囲（0〜511、512〜1023、1024〜）ごとに分けて割り当てるなど、もう少し複雑です。' },
       { kind: 'input', title: '必要なアドレス数', q: '朝のピークの同時セッション数は 1 人あたり平均 40 です（Web 会議・Microsoft 365・ブラウザのタブ）。2,000 名分を収容するのに、最低いくつのグローバルアドレスが必要ですか？',
         placeholder: '個数', check: v => near(v, 2, 0) || '2,000 × 40 ÷ 64,512 を切り上げます。',
         answerText: '2 個（80,000 ÷ 64,512 = 1.24 → 2）', explain: '2,000 × 40 = 80,000 セッション。1 アドレス 64,512 では足りません。余裕を見て 4 アドレス（約 25 万セッション）にすると、増員や一時的な増加にも耐えられます。' },
-      { kind: 'fix', title: 'NAT プールに変更', q: '割り当て済みの 203.0.113.17〜203.0.113.20（4 個）で NAT プールを作り、PAT をプール（overload）に切り替えてください。<code>show ip nat statistics</code> で Misses が増えないことを確認し、設定は保存します。',
+      { kind: 'fix', title: 'NAT プールに変更', q: '割り当て済みの 203.0.113.17〜203.0.113.20（4 個）で NAT プールを作り、NAPT をプール（overload）に切り替えてください。<code>show ip nat statistics</code> で Misses が増えないことを確認し、設定は保存します。',
         fixes: ['pool'], verify: { device: 'EDGE-RT01', cmd: /^show ip nat statistics$/, label: '<code>show ip nat statistics</code>' }, save: 'EDGE-RT01',
         failMsg: '<code>ip nat pool PAT-POOL 203.0.113.17 203.0.113.20 netmask 255.255.255.248</code> と <code>ip nat inside source list NAT-SRC pool PAT-POOL overload</code> の 2 つが必要です。',
         explain: '<pre>ip nat pool PAT-POOL 203.0.113.17 203.0.113.20 netmask 255.255.255.248\nno ip nat inside source list NAT-SRC interface GigabitEthernet0/0 overload\nip nat inside source list NAT-SRC pool PAT-POOL overload</pre>実機では、使用中のルールを消すと既存の変換が切れるので（「Dynamic mapping in use」の確認が出る機種もあります）、利用の少ない時間帯に作業します。外側 IF と別のアドレスを使う場合、ISP がそのアドレスを自社に向けてルーティングしていることが前提です（今回は確認済み）。' },
       { kind: 'multi', title: 'あわせて見直すこと', q: 'この EDGE-RT01 の設定・運用で、あわせて見直すべきものをすべて選んでください。',
-        options: ['<code>ip nat translation udp-timeout 86400</code>（UDP の変換を 24 時間残す）を既定値（300 秒）に戻し、使い終わった UDP のポートを早く解放する', 'DNS（UDP 53）の変換が 2 万以上ある。社内の DNS サーバ経由にすれば、PC ごとの DNS の変換が不要になる', '変換数（show ip nat translations total）を監視し、上限の 70% などでアラートを出す', 'PAT をやめて、全員に静的 NAT を割り当てる'],
+        options: ['<code>ip nat translation udp-timeout 86400</code>（UDP の変換を 24 時間残す）を既定値（300 秒）に戻し、使い終わった UDP のポートを早く解放する', 'DNS（UDP 53）の変換が 2 万以上ある。社内の DNS サーバ経由にすれば、PC ごとの DNS の変換が不要になる', '変換数（show ip nat translations total）を監視し、上限の 70% などでアラートを出す', 'NAPT をやめて、全員に静的 NAT を割り当てる'],
         answer: [0, 1, 2],
         explain: 'IOS の既定のタイムアウトは、TCP（確立済み）24 時間、UDP 5 分、DNS 1 分などで、FIN/RST を見たセッションは早めに消えます。UDP のタイムアウトを 24 時間にすると、使い終わった UDP（Web 会議のメディア、QUIC など）のエントリが残り続け、ポートを圧迫します。全員に静的 NAT を割り当てるには 2,000 個のグローバルアドレスが必要で、現実的ではありません。' },
     ],
@@ -480,7 +480,7 @@ udp 198.51.100.20:16384   192.168.30.31:16384   203.0.113.50:30000    203.0.113.
         placeholder: 'ip nat inside source static network ...',
         accept: [/^ip nat inside source static network 192\.168\.1\.0 10\.201\.1\.0 (\/24|255\.255\.255\.0)( extendable)?$/i],
         answerText: 'ip nat inside source static network 192.168.1.0 10.201.1.0 /24',
-        explain: 'ホスト部（下位 8 ビット）はそのままで、ネットワーク部だけを置き換えます。実際には「VPN 宛ての通信だけ」変換するよう、route-map で宛先（10.202.1.0/24）を指定する書き方にします（インターネット宛ての PAT と共存させるため）。' },
+        explain: 'ホスト部（下位 8 ビット）はそのままで、ネットワーク部だけを置き換えます。実際には「VPN 宛ての通信だけ」変換するよう、route-map で宛先（10.202.1.0/24）を指定する書き方にします（インターネット宛ての NAPT と共存させるため）。' },
       { kind: 'multi', title: '設計で考慮すること', q: 'NAT で接続する期間の設計で考慮すべきことをすべて選んでください。',
         options: ['名前解決: A 社の DNS で B 社のサーバ名を 10.202.1.x で引けるようにする（B 社側も同様）', 'アプリがデータの中に IP アドレスを持っていないか（ライセンスサーバ、FTP のアクティブモードなど）', 'ログや監査では、相手社のアクセスが変換後のアドレスで記録されることを周知する', 'NAT は恒久対策として使い続け、リナンバリングは不要', '新しく作るセグメントは両社とも重複しない範囲から払い出す（今後の重複を増やさない）'],
         answer: [0, 1, 2, 4],

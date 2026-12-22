@@ -668,7 +668,7 @@
       }),
       S('使用例: 拠点の PC がインターネットへ出る', 'ip-addr:6', addrEx, {
         need: '拠点 LAN は 10.20.30.0/24（プライベート）、拠点ルータ R1 の WAN 側に ISP から 203.0.113.10/30 を割り当てられている構成です。',
-        what: 'R1 は LAN 側を inside、WAN 側を outside にして、送信元を 203.0.113.10 に変換して出します（PAT）。',
+        what: 'R1 は LAN 側を inside、WAN 側を outside にして、送信元を 203.0.113.10 に変換して出します（NAPT）。',
         result: 'PC 10.20.30.15 の通信は、インターネット側では 203.0.113.10 からの通信に見えます。',
         check: code('show ip nat translations') + ' の Inside local（10.20.30.15:50512）と Inside global（203.0.113.10:5001）の組を見ます。',
       }),

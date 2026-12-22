@@ -205,10 +205,10 @@ TcpTestSucceeded : ${ev(s, T.smb) === 'permit' ? 'True   ← ⚠ 来客から社
   const nat = {
     id: 'nat-inside-missing', stage: 5, level: 2, type: 'trouble', time: '20分',
     title: '新設フロアの VLAN だけインターネットに出られない',
-    skills: ['NAT/PAT', 'inside/outside', 'NAT 対象 ACL'],
+    skills: ['NAT/NAPT', 'inside/outside', 'NAT 対象 ACL'],
     scenario: `
       <p>4F の増床に伴い VLAN 40 (<code>10.40.0.0/24</code>) を新設しました。社内（他 VLAN）への通信は問題ありませんが、<b>インターネットに出られない</b>と申告がありました。既存の VLAN 10 / 20 はインターネット利用可能です。</p>
-      <p>インターネット接続はエッジルータ EDGE-RT01 で PAT（オーバーロード）しています。調査して修正してください。</p>`,
+      <p>インターネット接続はエッジルータ EDGE-RT01 で NAPT（オーバーロード）しています。調査して修正してください。</p>`,
     topology: `
   VLAN10 10.10.0.0/24 ─┐
   VLAN20 10.20.0.0/24 ─┤ (dot1q trunk)

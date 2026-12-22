@@ -56,7 +56,7 @@
     ] },
     { id: 'sec', name: 'セキュリティ', skills: [
       { id: 'sec-acl', name: 'ACL', desc: '評価順序、ワイルドカード、適用方向、安全な変更' },
-      { id: 'sec-nat', name: 'NAT / PAT', desc: '静的 NAT / PAT、処理順、VPN 除外、ALG、ポート枯渇、CGNAT' },
+      { id: 'sec-nat', name: 'NAT / NAPT', desc: '静的 NAT / NAPT、処理順、VPN 除外、ALG、ポート枯渇、CGNAT' },
       { id: 'sec-fw', name: 'ファイアウォール / UTM', desc: 'ステートフル検査、ゾーン、ポリシー設計' },
       { id: 'sec-vpn', name: 'VPN (IPsec / SSL)', desc: 'IKE、暗号化方式、拠点間/リモート' },
       { id: 'sec-saas', name: 'SaaS 向けの出口', desc: 'ローカルブレイクアウト、宛先の分類、PAC、プロキシの迂回、拠点の DNS' },

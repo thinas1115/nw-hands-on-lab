@@ -48,7 +48,7 @@
     'nat-inside-missing': [{ fig: cmp('NAT は ip nat inside の IF で受け、ip nat outside の IF から出るパケットだけを変換する', [
       { head: '既存の VLAN 10: Gi0/1.10 は ip nat inside', tone: 'g', h: 170, draw: (x, y) => { const c = chain(x + 60, y + 62, 190, [['pc', 'VLAN 10 の PC'], ['router', 'EDGE-RT01', 'Gi0/1.10 inside'], ['isp', 'ISP']]);
         return c.s + c.go(0, 1, { c: 'b', label: '送信元 10.10.0.x' }) + c.go(1, 2, { c: 'g', label: '203.0.113.2:ポート' }); },
-        note: ['inside で受けて outside（Gi0/0）から出るので、NAT-SRC（10.0.0.0/8）に一致した送信元が 203.0.113.2 に変換されます（PAT）。'] },
+        note: ['inside で受けて outside（Gi0/0）から出るので、NAT-SRC（10.0.0.0/8）に一致した送信元が 203.0.113.2 に変換されます（NAPT）。'] },
       { head: '新設の VLAN 40: Gi0/1.40 に ip nat inside が無い', tone: 'r', h: 170, draw: (x, y) => { const c = chain(x + 60, y + 62, 190, [['pc', 'VLAN 40 の PC'], ['router', 'EDGE-RT01', '!Gi0/1.40 inside なし'], ['isp', 'ISP']]);
         return c.s + c.go(0, 1, { c: 'b', label: '送信元 10.40.0.15' }) + c.go(1, 2, { c: 'r', label: '10.40.0.15 のまま', trim: [10, 30], ng: true }); },
         note: ['NAT-SRC に含まれていても、受けた IF が inside でなければ変換されません。', '送信元がプライベートアドレスのまま ISP に出て、ISP で捨てられます。', '社内（他 VLAN）宛ては inside → inside で元々 NAT しないので、社内だけは通ります。'] },

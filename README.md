@@ -43,7 +43,7 @@ VLAN、STP、OSPF、BGP、NAT、DHCP など 58 のスキルすべてに、図を
   </tr>
   <tr>
     <td width="33%"><a href="https://thinas1115.github.io/nw-hands-on-lab/#/learn/rt-bgp-policy"><img src="docs/img/learn/rt-bgp-policy.png" alt="BGP のベストパスの選び方"></a><br><sub>BGP のベストパスの選び方</sub></td>
-    <td width="33%"><a href="https://thinas1115.github.io/nw-hands-on-lab/#/learn/sec-nat"><img src="docs/img/learn/sec-nat.png" alt="PAT で 1 つの外側 IP を大勢で使う"></a><br><sub>PAT で 1 つの外側 IP を大勢で使う</sub></td>
+    <td width="33%"><a href="https://thinas1115.github.io/nw-hands-on-lab/#/learn/sec-nat"><img src="docs/img/learn/sec-nat.png" alt="NAPT で 1 つの外側 IP を大勢で使う"></a><br><sub>NAPT で 1 つの外側 IP を大勢で使う</sub></td>
     <td width="33%"><a href="https://thinas1115.github.io/nw-hands-on-lab/#/learn/svc-dhcp"><img src="docs/img/learn/svc-dhcp.png" alt="DHCP の 4 つのやり取り（DORA）"></a><br><sub>DHCP の 4 つのやり取り（DORA）</sub></td>
   </tr>
 </table>

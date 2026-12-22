@@ -143,7 +143,7 @@
 
   // 静的 NAPT と、変換表にない外からの通信
   const natIn = (() => {
-    const P = panels(2, { dir: 'v', arrow: false, h: 160, heads: ['① 外から 203.0.113.2:443: 静的 PAT の行で 192.168.1.10:443 に変換', '② 外から 203.0.113.2:22: 変換表に行がないので変換しない'], tones: ['g', 'r'] });
+    const P = panels(2, { dir: 'v', arrow: false, h: 160, heads: ['① 外から 203.0.113.2:443: 静的 NAPT の行で 192.168.1.10:443 に変換', '② 外から 203.0.113.2:22: 変換表に行がないので変換しない'], tones: ['g', 'r'] });
     let s = P.s;
     P.ys.forEach((y, i) => {
       s += dev(90, y + 80, 'cloud', 'インターネット') + rtr(370, y + 80, 'R1', '203.0.113.2') + dev(630, y + 80, 'server', 'Web', { sub: '192.168.1.10' });
@@ -205,23 +205,23 @@
     s += wire(94, 54, 320, 104) + wire(90, 166, 320, 116) + wire(380, 110, 582, 110);
     s += lbl(330, 178, 'Gi0/0 inside（PC・Web 側）', { anchor: 'middle' }) + lbl(388, 98, 'Gi0/1 outside 203.0.113.2');
     s += term(20, 230, 680, ['R1# show ip nat translations', 'Pro  Inside global      Inside local        Outside local       Outside global', 'tcp  203.0.113.2:443    192.168.1.10:443    ---                 ---', '!tcp  203.0.113.2:443    192.168.1.10:443    198.51.100.7:50122  198.51.100.7:50122', '!tcp  203.0.113.2:51000  192.168.1.20:51000  198.51.100.5:443    198.51.100.5:443'], { size: 11 });
-    s += t(20, 230 + termH(5) + 20, ['1 行目は静的 PAT の設定そのもの（常にある）。2 行目は外から Web への接続、3 行目は PC からの接続で、', '通信ごとに作られ、タイムアウト（TCP は 24 時間、FIN・RST の後は短い）で消える'], { size: 11.5, lh: 18 });
-    return svg(720, 230 + termH(5) + 50, s, '端末の動的 PAT と、Web サーバの公開');
+    s += t(20, 230 + termH(5) + 20, ['1 行目は静的 NAPT の設定そのもの（常にある）。2 行目は外から Web への接続、3 行目は PC からの接続で、', '通信ごとに作られ、タイムアウト（TCP は 24 時間、FIN・RST の後は短い）で消える'], { size: 11.5, lh: 18 });
+    return svg(720, 230 + termH(5) + 50, s, '端末の動的 NAPT と、Web サーバの公開');
   })();
 
   { const S = L('sec-nat');
     S.lead = 'NAT は、ルータ・FW がパケットの IP アドレス（NAPT ではポート番号も）を書き換え、変換の対応を変換表に持って、戻りのパケットを元に戻す仕組みです（RFC 3022）。'
-      + '<ul class="lead-pts"><li>プライベートアドレスの端末が、グローバルアドレスでインターネットと通信できます。</li><li>動的 PAT（NAPT とも呼ぶ。Cisco の overload、PAT）では多数の端末が 1 つのアドレスを共有し、ポートで区別します。1 アドレスで同時に約 64,000 です。</li><li>外から始まる通信が届くのは、静的 NAT・静的 PAT を設定した宛先だけです。</li><li>ACL・ルーティングとの処理順で、どのアドレス（変換前か後か）で書くかが決まります。</li></ul>'; }
+      + '<ul class="lead-pts"><li>プライベートアドレスの端末が、グローバルアドレスでインターネットと通信できます。</li><li>動的 NAPT（設定では overload。Cisco の文書では PAT と呼びます）では多数の端末が 1 つのアドレスを共有し、ポートで区別します。1 アドレスで同時に約 64,000 です。</li><li>外から始まる通信が届くのは、静的 NAT・静的 NAPT を設定した宛先だけです。</li><li>ACL・ルーティングとの処理順で、どのアドレス（変換前か後か）で書くかが決まります。</li></ul>'; }
   NW.addLearnIntro({ 'sec-nat': [{ h: 'NAT とは', fig: natWhat, memo: 'sec-nat:1', body: {
     need: 'RFC 1918 のプライベートアドレスはインターネットに経路が広告されないので、そのまま送ると戻りのパケットが届きません。',
     what: 'R1 は inside から outside へ出るパケットの送信元を自分のアドレス（203.0.113.2）に書き換え、その対応を変換表に記録します。戻りのパケットは変換表を引いて宛先を元のアドレスに戻します。',
     result: 'PC はプライベートアドレスのまま Web サーバと通信できます。Web サーバからは 203.0.113.2 との通信に見えます。',
     check: '<code>show ip nat translations</code> の Inside local（PC の実アドレス）と Inside global（変換後）の列を見ます。',
   } }] });
-  tag('sec-nat', 'PAT（送信元 NAT）', 'sec-nat:2');
+  tag('sec-nat', 'NAPT（送信元 NAT）', 'sec-nat:2');
   append('sec-nat', '静的 NAT（ポートフォワード）', [{ fig: natIn, memo: 'sec-nat:3', body: {
-    need: '動的 PAT の行は内側から始まった通信でしか作られないので、外から内部のサーバへは届きません。',
-    what: '静的 NAT・静的 PAT は、設定した時点で変換表に常に行があり、外から始まる通信も変換します。',
+    need: '動的 NAPT の行は内側から始まった通信でしか作られないので、外から内部のサーバへは届きません。',
+    what: '静的 NAT・静的 NAPT は、設定した時点で変換表に常に行があり、外から始まる通信も変換します。',
     result: '203.0.113.2:443 宛ては 192.168.1.10:443 に変換されて Web に届きます。行のないポート（22 など）宛ては変換されず、R1 自身宛てとして扱われるので、内部には届きません。',
     check: '<code>show ip nat translations</code> で、Outside global が --- の静的な行があるかを見ます。外部から接続し、相手のアドレスの行が増えるかを見ます。',
   } }]);
@@ -238,14 +238,14 @@
     check: '<code>show crypto ipsec sa</code> の #pkts encaps が増えるか、<code>show ip nat translations</code> に拠点宛ての行がないかを見ます。',
   } }]);
   after('sec-nat', 'VPN 宛ては NAT から外す', { h: 'ポートの数', fig: natPort, memo: 'sec-nat:6', body: {
-    need: '動的 PAT で端末を増やし続けると、ある時点から一部の端末だけ新しい接続に失敗するようになります。',
-    what: '動的 PAT は通信ごとに外部アドレスのポートを 1 つ使います。1 つのアドレスで使えるのは 1024〜65535 の約 64,000 です。',
+    need: '動的 NAPT で端末を増やし続けると、ある時点から一部の端末だけ新しい接続に失敗するようになります。',
+    what: '動的 NAPT は通信ごとに外部アドレスのポートを 1 つ使います。1 つのアドレスで使えるのは 1024〜65535 の約 64,000 です。',
     result: '同時セッションの合計がポートの数を超えると、空きが出るまで新しい接続を変換できません。端末数 × 1 台あたりの同時セッション数で見積もり、足りなければ外部アドレスを増やします（プール）。',
     check: '<code>show ip nat statistics</code> の Total active translations を見ます。外部アドレスごとの行の数は <code>show ip nat translations | count 203.0.113.2</code> で数えます。',
   } });
-  after('sec-nat', 'ポートの数', { h: '使用例: 端末の PAT とサーバの公開', fig: useNat, memo: 'sec-nat:7', body: {
+  after('sec-nat', 'ポートの数', { h: '使用例: 端末の NAPT とサーバの公開', fig: useNat, memo: 'sec-nat:7', body: {
     need: 'R1 の Gi0/0（inside）に 192.168.1.0/24、Gi0/1（outside）が 203.0.113.2 でプロバイダへつながります。端末はインターネットへ出て、Web サーバ 192.168.1.10:443 は外から接続できるようにします。',
-    what: '端末は Gi0/1 のアドレスで動的 PAT（overload）し、Web サーバは Gi0/1 のアドレスのポート 443 で静的 PAT します。',
+    what: '端末は Gi0/1 のアドレスで動的 NAPT（overload）し、Web サーバは Gi0/1 のアドレスのポート 443 で静的 NAPT します。',
     result: 'PC の通信は 203.0.113.2:51000 などに変換され、外から 203.0.113.2:443 への接続は 192.168.1.10:443 に届きます。',
     check: '<code>show ip nat translations</code> で、静的な行（Outside が ---）と、通信ごとの行の Inside local / Inside global を見ます。',
   }, cfg: [['R1', ['interface GigabitEthernet0/0', ' ip nat inside', 'interface GigabitEthernet0/1', ' ip nat outside', 'access-list 1 permit 192.168.1.0 0.0.0.255', 'ip nat inside source list 1 interface GigabitEthernet0/1 overload', 'ip nat inside source static tcp 192.168.1.10 443 interface GigabitEthernet0/1 443']]] });

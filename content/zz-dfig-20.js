@@ -46,7 +46,7 @@
       { head: '中止条件: EXSTART で止まったら、自分で直さず中止して切り戻す', tone: 'a', h: 200, draw: (x, y) => cli(x + 20, y + 14, 440, ['#BR5-RT01# show ip ospf neighbor', '10.255.0.1   1   EXSTART/DR   00:00:38   10.5.0.1   Gi0/0'], [[1, 'EXSTART', C.amber]]) + steps([[1, '中止して切り戻す', ''], [2, '状態・ログ・時刻を添えて設計担当へ', '']], { x: x + 20, w: 440, y: y + 80, gap: 44 }),
         note: ['EXSTART で止まるのは MTU の不一致がよくある原因ですが、ip ospf mtu-ignore や本社側の MTU 変更は設計の変更です。', 'もう 5 分待つのは、手順書の中止条件を自分で延ばすことになります。'] },
     ]) }],
-    'build-pat-from-sheet': [{ fig: cmp('PAT（overload）は送信元のポート番号も変換し、外側のアドレス 1 つを複数の端末で共有する', [
+    'build-pat-from-sheet': [{ fig: cmp('NAPT（overload）は送信元のポート番号も変換し、外側のアドレス 1 つを複数の端末で共有する', [
       { head: 'overload あり: 2 台とも 203.0.113.62 を共有（ポート番号で区別）', tone: 'g', h: 270, draw: (x, y) => pat(x, y, true),
         note: ['inside の IF（Gi0/0）で受けて outside の IF（Gi0/1）から出るパケットのうち、ACL 10 に一致した送信元を変換します。', 'ポート番号が使用中なら、別の番号に変えて区別します（この図の 51001）。'] },
       { head: '変換表（Inside local ↔ Inside global）', tone: 'k', h: 150, draw: (x, y) => cli(x + 20, y + 14, 440, ['#BR6-RT01# show ip nat translations', 'Pro  Inside global        Inside local', 'tcp  203.0.113.62:51000   192.168.60.21:51000', 'tcp  203.0.113.62:51001   192.168.60.22:51000'], [[2, '203.0.113.62:51000', C.green], [3, '203.0.113.62:51001', C.green]]),

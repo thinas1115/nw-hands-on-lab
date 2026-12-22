@@ -119,15 +119,15 @@ O*E2  0.0.0.0/0 [110/1] via 10.5.0.1, 00:00:12, GigabitEthernet0/0` : '（OSPF �
   // ---------------------------------------------------------------- 構築 1: パラメータシートどおりに PAT を設定する
   const patBuild = {
     id: 'build-pat-from-sheet', stage: 5, level: 1, type: 'ops', time: '20分',
-    title: 'パラメータシートどおりに小規模拠点のインターネット接続（PAT）を設定する',
-    skills: ['NAT / PAT', 'パラメータシート', '投入後の確認'],
+    title: 'パラメータシートどおりに小規模拠点のインターネット接続（NAPT）を設定する',
+    skills: ['NAT / NAPT', 'パラメータシート', '投入後の確認'],
     scenario: `
-      <p>第6拠点の BR6-RT01 に、インターネット接続用の PAT を設定します。IF のアドレスとデフォルトルートは設定済みです。拠点 LAN（192.168.60.0/24）の端末が、Gi0/1 のアドレス 1 つを共有してインターネットへ出られるようにします。</p>`,
+      <p>第6拠点の BR6-RT01 に、インターネット接続用の NAPT を設定します。IF のアドレスとデフォルトルートは設定済みです。拠点 LAN（192.168.60.0/24）の端末が、Gi0/1 のアドレス 1 つを共有してインターネットへ出られるようにします。</p>`,
     material: `<div class="section-title" style="margin-top:12px">パラメータシート（BR6-RT01 / NAT）</div><table class="t"><tr><th>項目</th><th>値</th></tr>
       <tr><td>内側 IF（ip nat inside）</td><td>GigabitEthernet0/0（192.168.60.1/24）</td></tr>
       <tr><td>外側 IF（ip nat outside）</td><td>GigabitEthernet0/1（203.0.113.62/30）</td></tr>
       <tr><td>変換対象（標準 ACL）</td><td>access-list 10 permit 192.168.60.0 0.0.0.255</td></tr>
-      <tr><td>変換方式</td><td>Gi0/1 のアドレスへ PAT（overload）</td></tr>
+      <tr><td>変換方式</td><td>Gi0/1 のアドレスへ NAPT（overload）</td></tr>
       <tr><td>確認</td><td>LAN 側を送信元にしてインターネット上の試験用サーバ 198.51.100.10 へ ping し、変換表に載ることを確認</td></tr></table>`,
     cli: {
       vars: { inside: false, outside: false, acl: false, nat: '', bad: false, pinged: false },
@@ -179,7 +179,7 @@ icmp 203.0.113.62:1      192.168.60.1:1        198.51.100.10:1       198.51.100.
       fixes: [{ id: 'pat', test: s => patOk(s) && !s.vars.bad }],
     },
     tasks: [
-      { kind: 'fix', title: '設定と確認', q: 'パラメータシートどおりに PAT を設定し、LAN 側を送信元にした ping と変換表で確認してから保存してください。',
+      { kind: 'fix', title: '設定と確認', q: 'パラメータシートどおりに NAPT を設定し、LAN 側を送信元にした ping と変換表で確認してから保存してください。',
         fixes: ['pat'], verify: { device: 'BR6-RT01', cmd: /^show ip nat (translations|statistics)$/, when: s => s.vars.pinged, label: '<code>ping 198.51.100.10 source Gi0/0</code> のあとに <code>show ip nat translations</code>' }, save: 'BR6-RT01', noTrap: ['dir'],
         failMsg: 'Gi0/0 の ip nat inside、Gi0/1 の ip nat outside、access-list 10、ip nat inside source list 10 interface Gi0/1 overload の 4 つが必要です。',
         explain: '<pre>interface GigabitEthernet0/0\n ip nat inside\ninterface GigabitEthernet0/1\n ip nat outside\naccess-list 10 permit 192.168.60.0 0.0.0.255\nip nat inside source list 10 interface GigabitEthernet0/1 overload</pre>' },

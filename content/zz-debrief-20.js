@@ -23,7 +23,7 @@ NW.setDebriefs({
 <li>RFC 2328（OSPFv2）</li></ul>`,
   },
   'build-pat-from-sheet': {
-    why: `<p>IOS の NAT は、inside の IF で受けて outside の IF から出るパケットのうち、ACL に一致した送信元を変換します。overload を付けると、送信元のポート番号も変換して、外側のアドレス 1 つを複数の端末で共有します（PAT）。</p>
+    why: `<p>IOS の NAT は、inside の IF で受けて outside の IF から出るパケットのうち、ACL に一致した送信元を変換します。overload を付けると、送信元のポート番号も変換して、外側のアドレス 1 つを複数の端末で共有します（NAPT）。</p>
 <div class="calc">変換の例（PC 192.168.60.21 → 198.51.100.10:443）
   変換前  送信元 192.168.60.21:51000
   変換後  送信元 203.0.113.62:51000（ポートが使用中なら別の番号へ）

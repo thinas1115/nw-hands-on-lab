@@ -106,10 +106,10 @@
       check: '<code>show ip prefix-list</code> の各行の hit count、<code>show ip bgp neighbors 192.0.2.1 advertised-routes</code> で実際に出している経路を見ます。',
     } }],
     // ---------------------------------------------------------------- sec-nat
-    ['sec-nat', 'PAT（送信元 NAT）', '変換表の読み方', { h: '4 つのアドレスの呼び方', body: {
+    ['sec-nat', 'NAPT（送信元 NAT）', '変換表の読み方', { h: '4 つのアドレスの呼び方', body: {
       need: '<code>show ip nat translations</code> の 4 つの列が何を指すかが分からないと、変換の行を見ても、どのアドレスがどう変わったかを読めません。',
       what: 'Cisco の NAT は、アドレスを inside / outside（どちら側の機器のアドレスか）と local / global（内側から見た値か、外側から見た値か）の組み合わせで呼びます。Inside local は内側の機器に付けたアドレス、Inside global はそれを外に見せるアドレス、Outside global は外側の機器に付いているアドレス、Outside local は内側から見た外側の機器のアドレスです。',
-      result: '送信元だけを変換する PAT では、Outside local と Outside global は同じ値になります。Inside local と Inside global の組で、どの端末がどのアドレスとポートに変換されたかが分かります。',
+      result: '送信元だけを変換する NAPT では、Outside local と Outside global は同じ値になります。Inside local と Inside global の組で、どの端末がどのアドレスとポートに変換されたかが分かります。',
       check: '<code>show ip nat translations</code> の Inside global・Inside local・Outside local・Outside global の列を見ます。',
     } }],
     // ---------------------------------------------------------------- svc-qos
