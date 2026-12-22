@@ -1,4 +1,4 @@
-// 試験観点（test-coverage）を深める: NW 構築の試験の種類（国の標準ガイドライン・府省の NW 調達仕様書・JANOG・JPNIC の比較）、試験観点表の記入例、
+// 試験観点（test-coverage）を深める: NW 構築の試験の種類（府省の NW 調達仕様書・JANOG・JPNIC の比較）、試験観点表の記入例、
 // 試験項目 1 行の書き方とエビデンス。docs/research/design/test-coverage.md の「図にする動作」6〜8
 // 画面には出典を書かない（ユーザー指示 2026-12-22）。ただし内容は、下の KIND・ITEM の資料（本文を読んだもの）で裏付けたものだけを書く。
 // 出典の対応は docs/research/design/test-coverage.md にある。
@@ -12,7 +12,6 @@
 
   // 出典（記号 → 資料）。試験の種類を比べる資料（KIND）と、試験項目・測り方の資料（ITEM）
   const KIND = [
-    ['デジタル庁', 'デジタル・ガバメント推進標準ガイドライン（2025 年 5 月 改定案）と、実践ガイドブック DS-120（2024 年 5 月）', 'https://www.digital.go.jp/assets/contents/node/basic_page/field_ref_resources/44df7733-3df2-4e47-bf0b-85c0353c20c7/0dd18334/20250527_meeting_executive_guideline_draft_02.pdf'],
     ['人事院', '人事院ネットワークシステムの更改整備及び運用・保守業務一式 調達仕様書 別紙1 要件定義書（2018）', 'https://www.jinji.go.jp/content/900023220.pdf'],
     ['環境省', '令和 3 年度から 7 年度 環境省ネットワークシステムに係る構築及び運用・保守等業務の調達仕様書（2021）', 'https://www.env.go.jp/kanbo/chotatsu/1-1.shiyosho_nws.pdf'],
     ['防災庁', 'デジタル庁 防災庁のガバメントソリューションサービスへの移行に係るネットワーク環境構築及び保守 調達仕様書（2026）', 'https://www.digital.go.jp/assets/contents/node/basic_page/field_ref_resources/a6ef7176-6cb9-42fe-bf1a-a70322f49800/27d912f3/20260814_procurement_public_notice_outline_04.pdf'],
