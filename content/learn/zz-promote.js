@@ -35,14 +35,14 @@
     } }],
     ['base-model', 'MTU と MSS', 'Path MTU Discovery とブラックホール', { body: {
       need: '小さい ping は通るのに Web やファイル転送だけが止まる症状は、送り元が経路の途中の小さい MTU に合わせる仕組みが働いていないときに起きます。',
-      what: 'Path MTU Discovery（IPv4 は RFC 1191）では、送り元が DF ビットを立てて送ります（TCP の通信は通常 DF 付きです）。次の区間の MTU を超えたルータはパケットを廃棄し、ICMP Destination Unreachable（Fragmentation Needed、type 3 code 4）に次の区間の MTU を入れて返します。送り元はその値まで小さくして送り直します。',
-      result: '途中の FW がこの ICMP を廃棄していると、送り元は小さくできず、大きいパケットだけが届きません（PMTUD ブラックホール）。ルータの <code>ip tcp adjust-mss</code> で SYN の MSS を書き換えると、ICMP に頼らず最初から小さく送らせられます。ただし TCP にしか効きません。',
+      what: 'Path MTU Discovery（IPv4 は RFC 1191）では、送り元が DF ビットを立てて送ります（TCP の通信は通常 DF 付きです）。次の区間の MTU を超えたルータはパケットを破棄し、ICMP Destination Unreachable（Fragmentation Needed、type 3 code 4）に次の区間の MTU を入れて返します。送り元はその値まで小さくして送り直します。',
+      result: '途中の FW がこの ICMP を破棄していると、送り元は小さくできず、大きいパケットだけが届きません（PMTUD ブラックホール）。ルータの <code>ip tcp adjust-mss</code> で SYN の MSS を書き換えると、ICMP に頼らず最初から小さく送らせられます。ただし TCP にしか効きません。',
       check: 'PC から <code>ping -f -l 1472 宛先</code>（Windows）で DF 付きの大きい ping を送り、通らなくなるサイズを探します。キャプチャで ICMP type 3 code 4 が返ってきているかを見ます。',
     } }],
     ['base-model', 'MTU と MSS', 'ヘッダが増える場面と目安', { body: {
       need: 'トンネルや PPPoE で増えるヘッダの量が分からないと、IF の MTU と MSS をいくつにすればよいか決められません。',
       what: '区間ごとに足されるヘッダの量を足して、経路で一番小さい MTU を求めます。MSS は MTU から IP と TCP のヘッダを引いた値で、IPv4 なら MTU − 40（IP 20 + TCP 20）、IPv6 なら MTU − 60（IP 40 + TCP 20）です。',
-      result: '一番小さい区間に合わせて MTU と MSS を設定すると、大きいパケットも分割や廃棄なしで届きます。',
+      result: '一番小さい区間に合わせて MTU と MSS を設定すると、大きいパケットも分割や破棄なしで届きます。',
       check: 'トンネルのあるルータで <code>show interfaces Tunnel0</code> の Tunnel transport MTU の行、<code>show running-config interface Tunnel0</code> の <code>ip mtu</code> と <code>ip tcp adjust-mss</code> を見ます。',
     } }],
     // ---------------------------------------------------------------- l1-media
