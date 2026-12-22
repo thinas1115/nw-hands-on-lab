@@ -58,6 +58,7 @@ track は、IF の状態・経路の有無・IP SLA の結果などのオブジ�
 3. IP SLA: 回線の先の機器への ping が失敗して track が Down になる（自分の IF は up のまま）。
 4. BFD: 300 ms × 3 で検知し、OSPF の隣接をすぐに落とす流れと、Dead 40 秒を待つ場合の比較。
 5. 使用例の構成（3 章の機器・アドレス・設定の結果）。
+6. track と BFD とは: 監視するもの → track の Up/Down → 変わるもの、と BFD の検知。
 
 ## 10. よくある誤り
 - decrement が小さく、下げても相手の priority を下回らない。

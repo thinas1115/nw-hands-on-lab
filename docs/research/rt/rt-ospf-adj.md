@@ -64,6 +64,7 @@ OSPF（Open Shortest Path First、IPv4 は OSPFv2 RFC 2328、IPv6 は OSPFv3 RFC
 4. Hello の値の不一致: どの値が違うと、どの状態で止まるか（Init で止まる、2-Way に進まない等）。
 5. passive-interface: Hello を出さないが、サブネットは広告される。
 6. 使用例の構成（3 章の機器・アドレス・設定の結果）。
+7. OSPF とは: Hello で隣接 → LSA で LSDB を同期 → SPF で経路表、の 3 コマ。
 
 ## 10. よくある誤り
 - DROTHER どうしの 2-Way を障害と判断する。
