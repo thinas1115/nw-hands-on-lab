@@ -4,7 +4,7 @@
 
   // ---------------------------------------------------------------- 切り分け手法
   const layers = svg(720, 310, `
-    ${[['L1 物理', 'k', 'ランプ・show interfaces status・光パワー', 'リンクは上がっているか'], ['L2 データリンク', 'k', 'show vlan / mac address-table / spanning-tree', '正しい VLAN にいるか、MAC が見えるか'], ['L3 ネットワーク', 'k', 'ping GW → ping 宛先・show ip route・traceroute', 'GW と宛先に届くか、経路はあるか'], ['L4 トランスポート', 'k', 'telnet 宛先 443・ACL / FW のログ', 'ポートが開いているか、止められていないか'], ['L7 アプリ', 'k', 'nslookup・ブラウザ・アプリのログ', '名前が引けるか、アプリが応答するか']].map(([n, c, cmd, q], i) => {
+    ${[['L1 物理', 'L1', 'ランプ・show interfaces status・光パワー', 'リンクは上がっているか'], ['L2 データリンク', 'L2', 'show vlan / mac address-table / spanning-tree', '正しい VLAN にいるか、MAC が見えるか'], ['L3 ネットワーク', 'L3', 'ping GW → ping 宛先・show ip route・traceroute', 'GW と宛先に届くか、経路はあるか'], ['L4 トランスポート', 'L4', 'telnet 宛先 443・ACL / FW のログ', 'ポートが開いているか、止められていないか'], ['L7 アプリ', 'L7', 'nslookup・ブラウザ・アプリのログ', '名前が引けるか、アプリが応答するか']].map(([n, c, cmd, q], i) => {
       const y = 250 - i * 56; return box(20, y, 140, 44, n, { c, bold: true }) + box(170, y, 530, 44, null, { c: 'w' }) + t(182, y + 18, q, { bold: true, size: 12 }) + t(182, y + 36, cmd, { size: 11, fill: C.sub, mono: true });
     }).join('')}
     ${arrow(10, 290, 10, 20, { c: 'b', w: 2.5 })}`, '下の層から順に「ここまでは正常」を積み上げる');
