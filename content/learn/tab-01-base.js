@@ -25,7 +25,7 @@
     s += P.s;
     s += cw(40, P.ys[0] + 44, [], { w: 500 }) + ok(570, P.ys[0] + 63) + t(588, P.ys[0] + 61, 'そのまま MAC へ', { size: 11, fill: C.green });
     s += cw(40, P.ys[1] + 44, [3, 11, 20], { fixed: true, w: 500 }) + ok(570, P.ys[1] + 63) + t(588, P.ys[1] + 61, '訂正して MAC へ', { size: 11, fill: C.green });
-    s += cw(40, P.ys[2] + 44, [1, 4, 6, 9, 13, 17, 19, 22, 27], { w: 500 }) + ng(570, P.ys[2] + 63) + t(588, P.ys[2] + 61, 'MAC で廃棄', { size: 11, fill: C.red });
+    s += cw(40, P.ys[2] + 44, [1, 4, 6, 9, 13, 17, 19, 22, 27], { w: 500 }) + ng(570, P.ys[2] + 63) + t(588, P.ys[2] + 61, 'MAC で破棄', { size: 11, fill: C.red });
     return svg(720, P.ys[2] + P.h + 8, s, 'FEC（前方誤り訂正）とは');
   })();
 
@@ -76,13 +76,13 @@
     s += `<polyline points="${pts(v => v < 0.62 ? Y0 - 1 : Y0 - 1 - 90 * Math.pow((v - 0.62) / 0.38, 1.4))}" fill="none" stroke="${C.red}" stroke-width="2.5"/>`;
     s += t(x(0.3), Y0 - 50, 'corrected', { size: 12, bold: true, fill: C.blue }) + t(x(0.98), Y0 - 9, 'uncorrected と FCS', { size: 12, bold: true, fill: C.red, anchor: 'end' });
     s += `<line x1="${x(0.62)}" y1="40" x2="${x(0.62)}" y2="${Y0}" stroke="${C.gray}" stroke-dasharray="4 3"/>`;
-    s += t(x(0.31), 34, '利用者への影響なし（ここで見つける）', { size: 11, anchor: 'middle', fill: C.blue }) + t(x(0.81), 34, 'フレームの廃棄が始まる', { size: 11, anchor: 'middle', fill: C.red });
+    s += t(x(0.31), 34, '利用者への影響なし（ここで見つける）', { size: 11, anchor: 'middle', fill: C.blue }) + t(x(0.81), 34, 'フレームの破棄が始まる', { size: 11, anchor: 'middle', fill: C.red });
     return svg(720, 222, s, 'ファイバの汚れ・劣化が進むときのカウンタ');
   })();
 
   // 運用: カウンタの読み方（列は 1 列 1 意味）
   const fecRead = (() => {
-    const rows = [['出力の表記', '数えているもの', '増えたときの判断'], ['FEC corrected', '訂正できた符号語', ['通信への影響はない。', '増え方が速くなったら光パワーを確認']], ['FEC uncorrected', '訂正できなかった符号語', ['フレームが廃棄されている。', 'すぐに光パワーとファイバを確認']], ['Pre-FEC BER', '訂正前のビット誤り率', ['規格の値（100GBASE-SR4 は', '5e-05）に近づいたら交換・清掃']], ['FCS（CRC）', 'MAC で FCS が合わなかったフレーム', ['FEC のあるリンクでは', 'uncorrected の後に増える']]];
+    const rows = [['出力の表記', '数えているもの', '増えたときの判断'], ['FEC corrected', '訂正できた符号語', ['通信への影響はない。', '増え方が速くなったら光パワーを確認']], ['FEC uncorrected', '訂正できなかった符号語', ['フレームが破棄されている。', 'すぐに光パワーとファイバを確認']], ['Pre-FEC BER', '訂正前のビット誤り率', ['規格の値（100GBASE-SR4 は', '5e-05）に近づいたら交換・清掃']], ['FCS（CRC）', 'MAC で FCS が合わなかったフレーム', ['FEC のあるリンクでは', 'uncorrected の後に増える']]];
     return svg(720, rows.length * 48 + 12, NW.K.table(20, 6, [170, 220, 290], rows, { rh: 48, size: 12, boldCol: 0, mono: [0] }), 'FEC のカウンタの読み方');
   })();
 

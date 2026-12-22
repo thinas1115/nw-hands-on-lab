@@ -349,7 +349,7 @@
     s += uplinks();
     const V = ['interface GigabitEthernet1/0/1', ' switchport mode trunk', ' switchport trunk allowed vlan 20,99', ' switchport nonegotiate', ' spanning-tree portfast trunk'];
     s += term(400, 20, 300, V, { size: 11 });
-    s += t(20, 330, ['ポートグループの VLAN（20・99）とトランクの許可 VLAN をそろえる。DTP は止め、PortFast（トランク）にする。', 'チーミングは発信元の仮想ポートに基づく振り分け（既定）で、物理スイッチ側に EtherChannel は組まない。'], { size: 12 });
+    s += t(20, 330, ['ポートグループの VLAN（20・99）とトランクの許可 VLAN をそろえる。DTP は止め、PortFast（トランク）にする。', 'チーミングは発信元の仮想ポートに基づく振り分け（既定）で、物理スイッチ側に LAG は組まない。'], { size: 12 });
     return svg(720, 370, s, '使用例: 仮想化ホストとサーバ用スイッチ');
   })();
 
@@ -383,8 +383,8 @@
       }),
       S('チーミング', 'dc-vswitch:5', vsTeam, {
         need: '物理 NIC が 1 本だと、ケーブルやスイッチのポートの障害で VM がすべて止まります。',
-        what: '仮想スイッチに 2 本以上の物理 NIC を付けると、チーミングで冗長化と振り分けができます。既定の「発信元の仮想ポートに基づいたルート」では、VM ごとに使うアップリンクが決まります。IP ハッシュは物理スイッチ側に EtherChannel が要ります（vSphere の文書、Broadcom KB）。',
-        result: '② のように vmnic0 が切れると、その VM の通信は vmnic1 に移ります。切り替え時に物理スイッチへ通知して MAC アドレステーブルを更新させます（Notify Switches）。',
+        what: '仮想スイッチに 2 本以上の物理 NIC を付けると、チーミングで冗長化と振り分けができます。既定の「発信元の仮想ポートに基づいたルート」では、VM ごとに使うアップリンクが決まります。IP ハッシュは物理スイッチ側に LAG が要ります（vSphere の文書、Broadcom KB）。',
+        result: '② のように vmnic0 が切れると、その VM の通信は vmnic1 に移ります。切替時に物理スイッチへ通知して MAC アドレステーブルを更新させます（Notify Switches）。',
         check: 'vSphere Client で、アップリンクの有効・スタンバイとチーミングの方式を見ます。',
       }),
       S('使用例: 仮想化ホストとサーバ用スイッチ', 'dc-vswitch:6', vsEx, {
@@ -402,7 +402,7 @@
     pitfalls: [
       'ポートグループに VLAN を足したのに、物理スイッチのトランクの許可 VLAN に足していない。',
       '物理スイッチのネイティブ VLAN と同じ VLAN ID をポートグループに付ける。',
-      'チーミングを IP ハッシュにしたのに物理スイッチ側に EtherChannel がない（またはその逆）。',
+      'チーミングを IP ハッシュにしたのに物理スイッチ側に LAG がない（またはその逆）。',
       '同じホストの VM どうしの通信を、物理スイッチのキャプチャで探す。',
     ],
   };

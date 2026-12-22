@@ -98,7 +98,7 @@ Vl20        20   100 P Standby 10.1.20.3       local           10.1.20.1`;
     material: `<div class="section-title" style="margin-top:12px">作業前の記録</div><pre class="topo">${pre}</pre><div class="section-title">作業後の記録</div><pre class="topo">${post}</pre>`,
     tasks: [
       { kind: 'multi', title: '差分の読み取り', q: '作業前と作業後で変わっている点をすべて選んでください。',
-        options: ['Gi1/0/3（ACC-SW03 向け）が 1000M/全二重から 100M/半二重になっている', 'Gi1/0/11（SRV-PRINT01）が connected の一覧から消えている', 'OSPF の経路数が減っている', 'HSRP のアクティブが入れ替わっている'],
+        options: ['Gi1/0/3（ACC-SW03 向け）が 1000M/全二重から 100M/半二重になっている', 'Gi1/0/11（SRV-PRINT01）が connected の一覧から消えている', 'OSPF の経路数が減っている', 'HSRP の Active が入れ替わっている'],
         answer: [0, 1], explain: '経路数と HSRP は作業前と同じです。比較は「全行を目で追う」より、テキスト比較ツール（diff）を使うと見落としが減ります。' },
       { kind: 'choice', title: '判定', q: 'この作業の判定として適切なのは？',
         options: ['OK。経路と HSRP が同じなので問題ない', 'NG（または要対応）。差分 2 件について原因を確認し、解消するか、影響なしと説明できるまで作業完了にしない', 'OK。再起動後は速度が変わることがある', '判定できないので翌日に持ち越す'],
@@ -112,14 +112,14 @@ Vl20        20   100 P Standby 10.1.20.3       local           10.1.20.1`;
   // ---------------------------------------------------------------- HSRP preempt がない
   const hsrpPreempt = {
     id: 'hsrp-preempt-missing', stage: 6, level: 2, type: 'trouble', time: '20分',
-    title: 'コアの再起動後、GW がスタンバイ側に残ったまま戻らない',
+    title: 'コアの再起動後、GW が Standby 側に残ったまま戻らない',
     skills: ['HSRP', 'preempt', 'STP ルートとの整合'],
     scenario: `
       <p>昨夜、CORE-SW01 を保守で再起動しました。今朝から監視で「CORE-SW01 と CORE-SW02 の間の Po1 の使用率が高い」とアラートが出ています。</p>
-      <p>設計では VLAN 10 の HSRP アクティブと STP ルートはどちらも CORE-SW01 です。CORE-SW01 にログインして確認・修正してください。</p>`,
+      <p>設計では VLAN 10 の HSRP Active と STP ルートはどちらも CORE-SW01 です。CORE-SW01 にログインして確認・修正してください。</p>`,
     topology: `
    [CORE-SW01] Vlan10 10.1.10.2 (HSRP pri 110, STP root) ═ Po1 ═ [CORE-SW02] Vlan10 10.1.10.3 (pri 100)
-         └──────────── [ACC-SW01..] ────────────┘   VIP 10.1.10.1`,
+         └──────────── [ACC-SW01..] ────────────┘   仮想 IP 10.1.10.1`,
     cli: {
       devices: {
         'CORE-SW01': {
@@ -147,20 +147,20 @@ end`,
     tasks: [
       { kind: 'locate',
         title: '原因の特定',
-        q: 'CORE-SW01 で調べ、アクティブが戻らない原因について、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
+        q: 'CORE-SW01 で調べ、Active が戻らない原因について、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
         device: 'CORE-SW01',
         where: [/preempt|プリエンプト/i],
-        answerText: 'CORE-SW01 に preempt が設定されていないため、優先度が高くても、既にアクティブな CORE-SW02 から役割を奪わない',
+        answerText: 'CORE-SW01 に preempt が設定されていないため、優先度が高くても、既に Active な CORE-SW02 から役割を奪わない',
         hint: '<code>show standby brief</code> の P 列',
-        explain: 'HSRP は既定で preempt しません。再起動で一度スタンバイ側に移ったアクティブは、preempt がないと戻りません。' },
-      { kind: 'choice', title: 'Po1 の使用率が上がった理由', q: 'アクティブが CORE-SW02 のままだと、なぜ Po1 の使用率が上がるのですか？',
+        explain: 'HSRP は既定で preempt しません。再起動で一度 Standby 側に移った Active は、preempt がないと戻りません。' },
+      { kind: 'choice', title: 'Po1 の使用率が上がった理由', q: 'Active が CORE-SW02 のままだと、なぜ Po1 の使用率が上がるのですか？',
         options: ['HSRP の Hello が増えるため', 'STP のルート（＝アクセスからの L2 経路）は CORE-SW01 なので、端末→GW の通信が CORE-SW01 を経由して Po1 を渡り、CORE-SW02 で L3 処理されるため', 'CORE-SW02 の性能が低いため', 'ARP が増えるため'],
         answer: 1, explain: 'STP で決まる L2 の経路と、HSRP で決まる L3 の出口がずれると、コア間リンクを余計に通ります。だから設計で両者を揃えています。' },
-      { kind: 'fix', title: '修正', q: 'CORE-SW01 に preempt を設定し（再起動直後の経路収束を待つ遅延も付ける）、アクティブに戻ったことを確認してください。設定は保存します。',
+      { kind: 'fix', title: '修正', q: 'CORE-SW01 に preempt を設定し（再起動直後の経路収束を待つ遅延も付ける）、Active に戻ったことを確認してください。設定は保存します。',
         fixes: ['pre'], verify: { device: 'CORE-SW01', cmd: /^show standby brief$/, label: '<code>show standby brief</code>' }, save: 'CORE-SW01',
-        explain: '<pre>interface Vlan10\n standby 10 preempt delay minimum 60</pre>delay を付けないと、再起動直後（OSPF やアップリンクがまだ上がっていない状態）でアクティブを奪い、通信が一時的に途切れることがあります。' },
+        explain: '<pre>interface Vlan10\n standby 10 preempt delay minimum 60</pre>delay を付けないと、再起動直後（OSPF やアップリンクがまだ上がっていない状態）で Active を奪い、通信が一時的に途切れることがあります。' },
     ],
-    debrief: `<h3>FHRP の設計・運用のポイント</h3><ul><li>preempt は「戻したい側」に設定し、delay で収束を待つ。</li><li>アクティブと STP ルートを VLAN ごとに揃える。</li><li>保守の事後確認に <code>show standby brief</code> を入れ、作業前と同じ役割に戻ったことを確かめる。</li></ul>`,
+    debrief: `<h3>FHRP の設計・運用のポイント</h3><ul><li>preempt は「戻したい側」に設定し、delay で収束を待つ。</li><li>Active と STP ルートを VLAN ごとに揃える。</li><li>保守の事後確認に <code>show standby brief</code> を入れ、作業前と同じ役割に戻ったことを確かめる。</li></ul>`,
   };
 
   // ---------------------------------------------------------------- archive で変更差分を見て戻す

@@ -270,7 +270,7 @@ No       Manual    256  fe80::/64                  12  Ethernet`,
         where: [/unicast-routing|ルーティング|routing/i],
         answerText: 'CORE-SW01 で ipv6 unicast-routing が有効でなく、ルータとして RA を送信していない',
         hint: '<code>show ipv6 interface vlan 10</code> に「ND router advertisements are sent ...」の行があるか、<code>show running-config | include ipv6</code>',
-        explain: 'IOS ではインターフェースに IPv6 アドレスを付けても、<code>ipv6 unicast-routing</code> がないとホストとして動作し、RA を送りません（FF02::2 にも参加しない）。SLAAC は RA のプレフィックス情報を元にアドレスを作るので、RA がないとリンクローカルだけになります。' },
+        explain: 'IOS では IF に IPv6 アドレスを付けても、<code>ipv6 unicast-routing</code> がないとホストとして動作し、RA を送りません（FF02::2 にも参加しない）。SLAAC は RA のプレフィックス情報を元にアドレスを作るので、RA がないとリンクローカルだけになります。' },
       { kind: 'fix', title: '修正と確認', q: '修正し、PC-10 にグローバルアドレスとデフォルトゲートウェイ（fe80::1）が付いたことを確認してください。',
         fixes: ['v6'], verify: { device: 'PC-10', cmd: /^(ipconfig|ping -6 2001:db8:10:10::1|netsh interface ipv6 show route)$/, label: 'PC-10 で <code>ipconfig</code>' },
         explain: '<pre>ipv6 unicast-routing</pre>IPv6 のデフォルトゲートウェイは RA の送信元（ルータのリンクローカルアドレス）になります。fe80::1 のように分かりやすい値を明示しておくと運用が楽です。' },
@@ -432,30 +432,30 @@ Non-IP: Source XOR Destination MAC address
     tasks: [
       { kind: 'input', title: '現状の測定', q: 'BK-SRV01 で <code>iperf3 -s</code> を起動し、NAS-01 から <b>並列 4 ストリーム</b>（<code>-P 4</code>）で測ってください。[SUM] の sender は約何 Mbps でしたか？（整数、±10% で判定）',
         placeholder: '例: 1500', check: v => { const n = parseFloat(v); return n > 850 && n < 1050 ? true : '測定結果の [SUM] 行（sender）の Bitrate を入力します。iperf3 -c 10.20.0.50 -P 4'; },
-        answerText: '約 940〜970 Mbps（1G 1 本分）', explain: '並列 4 本にしても 1G 分しか出ていません。DIST-SW01 の各メンバーの rate を見ると、片方の Gi だけに流れていることが分かります。' },
+        answerText: '約 940〜970 Mbps（1G 1 本分）', explain: '並列 4 本にしても 1G 分しか出ていません。DIST-SW01 の各メンバの rate を見ると、片方の Gi だけに流れていることが分かります。' },
       { kind: 'locate',
         title: '原因の特定',
         q: '3 台で調べ、原因の設定・状態がある機器を選び、箇所（IF・設定）と、それがどうなっているかを書いてください。',
         device: 'DIST-SW01',
         where: [/hash|ハッシュ|load-balance|src-dst|分散/i],
-        answerText: 'ハッシュが送信元/宛先 IP のみ（src-dst-ip）で、NAS→BK の通信は IP の組が 1 つしかないため全ストリームが同じメンバーに載る',
+        answerText: 'ハッシュが送信元/宛先 IP のみ（src-dst-ip）で、NAS→BK の通信は IP の組が 1 つしかないため全ストリームが同じメンバに載る',
         hint: '<code>show etherchannel load-balance</code>',
-        explain: 'LAG は 1 フローを分割しません。ハッシュに使う要素（IP / ポート）が同じなら同じメンバーに載ります。サーバ間の 1 対 1 通信では、IP だけのハッシュでは分散しません。' },
+        explain: 'LAG は 1 フローを分割しません。ハッシュに使う要素（IP / ポート）が同じなら同じメンバに載ります。サーバ間の 1 対 1 通信では、IP だけのハッシュでは分散しません。' },
       { kind: 'fix', title: '改善と再測定', q: 'L4 ポート番号もハッシュに含めるよう変更し、もう一度 <code>-P 4</code> で測って 2 本とも使われることを確認してください。',
         fixes: ['hash'], verify: { device: 'NAS-01', cmd: /^iperf3 -c 10\.20\.0\.50 .*-p [2-9]/i, label: 'NAS-01 で <code>iperf3 -c 10.20.0.50 -P 4</code> を再実行' },
         explain: '<pre>port-channel load-balance src-dst-mixed-ip-port</pre>（機種によりキーワードは異なります）ハッシュの偏りは確率的なので、ストリーム数が少ないと 2 本にきれいに分かれないこともあります。' },
       { kind: 'choice', title: '1 ストリームの上限', q: 'ハッシュ変更後でも、<code>-P 1</code>（1 ストリーム）で測ると何 Mbps 程度になりますか？',
         options: ['約 1,900 Mbps', '約 940 Mbps', '約 470 Mbps', '測定できない'],
-        answer: 1, explain: '1 フローは 1 本のメンバーにしか載らないため、上限はメンバー 1 本分です。バックアップソフトの並列ストリーム数を増やす（マルチストリーム化）のもセットで検討します。' },
+        answer: 1, explain: '1 フローは 1 本のメンバにしか載らないため、上限はメンバ 1 本分です。バックアップソフトの並列ストリーム数を増やす（マルチストリーム化）のもセットで検討します。' },
     ],
-    debrief: `<h3>LAG の性能を測るときの注意</h3><ul><li>1 フローの上限はメンバー 1 本分。合計帯域を測るには並列ストリーム（<code>-P</code>）や複数の送信元が必要。</li><li>ハッシュは両方向で別々に決まる（スイッチの送信側の設定が効く）。サーバ側の bond の Transmit Hash Policy も確認する。</li><li>iperf3 の結果と、スイッチ側メンバーごとの rate を突き合わせると、偏りが分かる。</li></ul>`,
+    debrief: `<h3>LAG の性能を測るときの注意</h3><ul><li>1 フローの上限はメンバ 1 本分。合計帯域を測るには並列ストリーム（<code>-P</code>）や複数の送信元が必要。</li><li>ハッシュは両方向で別々に決まる（スイッチの送信側の設定が効く）。サーバ側の bond の Transmit Hash Policy も確認する。</li><li>iperf3 の結果と、スイッチ側メンバごとの rate を突き合わせると、偏りが分かる。</li></ul>`,
   };
 
   // ---------------------------------------------------------------- スタック / MC-LAG 設計
   const stackDesign = {
     id: 'stack-mlag-design', stage: 2, level: 4, type: 'design', time: '35分',
     title: 'コア更改: スタックか MC-LAG（vPC 等）かを決める',
-    skills: ['スタック', 'MC-LAG', '二重化設計', 'メンテナンス性'],
+    skills: ['スタック', 'MC-LAG', '冗長化設計', 'メンテナンス性'],
     scenario: `
       <p>本社コア（現行は STP でブロッキングする 2 台構成）を更改します。要件は次のとおりです。</p>
       <ul><li>コア 1 台の故障・<b>ソフトウェア更新</b>で、業務通信が 1 秒以上止まらないこと（更新は月 1 回程度、平日夜間に実施）</li>
@@ -465,7 +465,7 @@ Non-IP: Source XOR Destination MAC address
     tasks: [
       { kind: 'multi', title: '方式の比較', q: 'スタック（StackWise 等）と MC-LAG（vPC / MLAG 等）の比較として正しいものをすべて選んでください。',
         options: ['スタックは制御プレーンが 1 つで、設定・管理対象が 1 台に見える', 'MC-LAG は 2 台がそれぞれ独立した制御プレーンを持つ', 'スタックのソフトウェア更新は、方式によってはスタック全体の再起動（全断）が必要になる', 'MC-LAG ではアクセス側から見て 2 台のコアへの LAG が組めない'],
-        answer: [0, 1, 2], explain: 'MC-LAG はアクセス側から 1 つの LAG に見える（2 台にまたがる LAG を組める）のが特徴です。スタックは管理が楽な反面、更新方式（ISSU 対応の有無）によっては全メンバーの再起動が必要です。' },
+        answer: [0, 1, 2], explain: 'MC-LAG はアクセス側から 1 つの LAG に見える（2 台にまたがる LAG を組める）のが特徴です。スタックは管理が楽な反面、更新方式（ISSU 対応の有無）によっては全メンバの再起動が必要です。' },
       { kind: 'choice', title: '要件に合う方式', q: '要件「月 1 回のソフトウェア更新で 1 秒以上止めない」を確実に満たしやすいのは？',
         options: ['ISSU 非対応のスタック', 'MC-LAG（1 台ずつ更新し、もう 1 台で通信を継続）', 'STP の 2 台構成のまま', 'コアを 1 台にしてホットスタンバイ機を置く'],
         answer: 1, explain: 'MC-LAG は 1 台ずつ独立して再起動できるため、更新中ももう 1 台で通信を継続できます。管理対象が増えるデメリットは、設定の自動化やテンプレート化で補います。' },
@@ -481,7 +481,7 @@ Non-IP: Source XOR Destination MAC address
           { label: 'ピアリンクの帯域・冗長（複数本）', kw: /ピアリンク|peer-?link/i },
           { label: 'キープアライブを別経路にする', kw: /キープアライブ|keepalive|keep-alive/i },
           { label: 'アクセス側はコア 2 台にまたがる LAG（LACP）', kw: /(lacp|lag|ポートチャネル|port-?channel)/i },
-          { label: 'FHRP（HSRP/VRRP）の両系アクティブ、またはゲートウェイの扱い', kw: /(hsrp|vrrp|fhrp|ゲートウェイ|gw)/i },
+          { label: 'FHRP（HSRP/VRRP）の両系 Active、またはゲートウェイの扱い', kw: /(hsrp|vrrp|fhrp|ゲートウェイ|gw)/i },
           { label: '1 台ずつ更新し、切替・切り戻りを確認する手順', kw: /(1台ずつ|一台ずつ|片系|順番|ローリング)/ },
           { label: 'STP は保険として有効のまま', kw: /stp|スパニング/i },
         ],

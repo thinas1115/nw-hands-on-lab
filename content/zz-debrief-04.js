@@ -29,7 +29,7 @@ show tcp brief で 1.1.1.1.179 ⇔ 2.2.2.2.51233 ESTAB が見えれば成立</di
 
   'bgp-next-hop-self': {
     why: `<p>eBGP で受け取った経路を iBGP ピアに渡すとき、BGP は NEXT_HOP 属性を書き換えません。CORE-RT01 に届いた 192.0.2.0/24 の NEXT_HOP は、パートナー側ルータの 172.31.0.1 のままです。</p>
-<p>BGP は「ネクストホップに到達できる経路」しか best に選びません。CORE-RT01 は 172.31.0.0/30 を知らない（IGP に載せていない）ので、経路は <b>inaccessible</b> となり、best（&gt;）が付かず、ルーティングテーブルにも入りません。<code>show ip bgp</code> に経路があるのに通信できないのはこのためです。</p>
+<p>BGP は「ネクストホップに到達できる経路」しか best に選びません。CORE-RT01 は 172.31.0.0/30 を知らない（IGP に載せていない）ので、経路は <b>inaccessible</b> となり、best（&gt;）が付かず、経路表にも入りません。<code>show ip bgp</code> に経路があるのに通信できないのはこのためです。</p>
 <div class="calc">修正前  * i 192.0.2.0  next hop 172.31.0.1 (inaccessible) → best なし → RIB なし
 修正後  *>i 192.0.2.0  next hop 10.0.0.1                 → best → RIB (AD 200) に入る
 CORE-RT01 は 10.0.0.1 を直結で知っているので到達可能</div>

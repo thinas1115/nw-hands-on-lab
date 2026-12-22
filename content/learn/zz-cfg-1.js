@@ -112,7 +112,7 @@ NW.addLearnCfg({
         ' spanning-tree portfast',
         ' spanning-tree bpduguard enable',
       ]],
-      ['設定例: アクセス SW 向けのポート（コア側）', [
+      ['設定例: アクセススイッチ向けのポート（コア側）', [
         'interface GigabitEthernet1/0/1',
         ' ! 下からルートを奪わせない',
         ' spanning-tree guard root',
@@ -128,7 +128,7 @@ NW.addLearnCfg({
         'interface Port-channel1',
         ' switchport mode trunk',
         ' switchport trunk allowed vlan 10,20,99',
-        '! トランク等の設定はメンバーではなく Po にする',
+        '! トランク等の設定はメンバではなく Po にする',
       ]],
     ],
     '振り分け（ハッシュ）': [
@@ -180,7 +180,7 @@ NW.addLearnCfg({
       ['設定例: マスタにしたい筐体の優先度を上げる', [
         'switch 1 priority 15',
         'switch 2 priority 14',
-        '! 反映は再起動後。インターフェース名は Gi1/0/x、Gi2/0/x',
+        '! 反映は再起動後。IF 名は Gi1/0/x、Gi2/0/x',
       ]],
     ],
     'MC-LAG（vPC / MLAG）': [
@@ -315,7 +315,7 @@ NW.addLearnCfg({
         'router ospf 1',
         ' auto-cost reference-bandwidth 100000',
       ]],
-      ['設定例: 特定のインターフェースだけコストを直接決める', [
+      ['設定例: 特定の IF だけコストを直接決める', [
         'interface GigabitEthernet0/2',
         ' ip ospf cost 1000   ! 予備回線を使いにくくする',
       ]],
@@ -350,7 +350,7 @@ NW.addLearnCfg({
       ]],
     ],
     'next-hop-self': [
-      ['設定例: ISP から聞いた経路の next-hop を自分に替えて渡す', [
+      ['設定例: ISP から聞いた経路のネクストホップを自分に替えて渡す', [
         'router bgp 65001',
         ' neighbor 10.255.0.2 next-hop-self',
       ]],

@@ -153,7 +153,7 @@ nslookup kintai.corp.example.jp 10.0.0.53 → 10.0.20.15（社内の DNS は正�
 <li>Microsoft ipconfig・nslookup のドキュメント</li></ul>`,
   },
   'svi-vlan-not-created': {
-    why: `<p>SVI（interface Vlan30）は、L3 スイッチがその VLAN のゲートウェイになるための論理的なインターフェイスです。IP を設定しただけでは up にならず、VLAN が存在し、その VLAN で使える up のポートが 1 つ以上あるときに up になります。VLAN を作らずにポートと SVI だけを設定すると、ポートは Inactive、SVI は down / down のままです。</p>
+    why: `<p>SVI（interface Vlan30）は、L3 スイッチがその VLAN のゲートウェイになるための論理的な IF です。IP を設定しただけでは up にならず、VLAN が存在し、その VLAN で使える up のポートが 1 つ以上あるときに up になります。VLAN を作らずにポートと SVI だけを設定すると、ポートは Inactive、SVI は down / down のままです。</p>
 <div class="calc">show ip interface brief: Vlan30 10.1.30.1 down / down（administratively down ではない）
 show vlan brief: VLAN 30 がない
 show interfaces Gi1/0/21 switchport: Access Mode VLAN: 30 (Inactive)
@@ -209,12 +209,12 @@ ping: TTL 128 で出たパケットが 2 台の間で 0 になり、HQ-R1 が Ti
     qa: [
       `<b>設問1（交互のアドレス）</b> 172.16.0.1 と 172.16.0.2 です。BR-R1 と HQ-R1 の間を行き来しています。`,
       `<b>設問2（ping）</b> TTL が 0 になったところで HQ-R1 が Time Exceeded を返しています。経路がない場合の「Destination net unreachable」とは違います。`,
-      `<b>設問3（原因）</b> HQ-R1 の 10.0.80.0/24 のスタティックルートの次ホップが 172.16.0.1（拠点）になっています。`,
+      `<b>設問3（原因）</b> HQ-R1 の 10.0.80.0/24 のスタティックルートのネクストホップが 172.16.0.1（拠点）になっています。`,
       `<b>設問4（報告）</b> 事実（tracert の表示、両ルータの show ip route）、原因と考える設定、正しいと考える値を分けて伝えます。`,
     ],
     field: `<ol><li>範囲: 届く宛先と届かない宛先を比べます（既存サーバは届く）。</li>
 <li>tracert: どの段で止まるか、同じアドレスが繰り返すかを見ます。</li>
-<li>経路: 繰り返す 2 台で、その宛先の <code>show ip route &lt;宛先&gt;</code> の次ホップを見ます。</li>
+<li>経路: 繰り返す 2 台で、その宛先の <code>show ip route &lt;宛先&gt;</code> のネクストホップを見ます。</li>
 <li>報告: 出力を添え、変更は経路の担当者に依頼します。</li></ol>`,
     pit: [
       'tracert が 30 段まで続くのを、回線の遅延と判断する。',

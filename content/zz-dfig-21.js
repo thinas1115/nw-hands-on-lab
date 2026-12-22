@@ -79,12 +79,12 @@
         note: ['FW01 のログ: Deny tcp src inside:192.168.10.25 dst dmz:10.0.10.22/443 by access-group "inside_in"。', '連絡先: FW 担当（ログを添付）。'] },
     ]) }],
     'traceroute-loop-report': [{ fig: cmp('2 台が互いに相手へ送る経路だと、TTL が 0 になるまで行き来する', [
-      { head: 'BR-R1 は既定経路で HQ-R1 へ、HQ-R1 は 10.0.80.0/24 を BR-R1 へ送り返す', tone: 'r', h: 190, draw: (x, y) => { const c = chain(x + 60, y + 70, 190, [['pc', 'PC-OSK'], ['router', 'BR-R1', '172.16.0.1'], ['router', 'HQ-R1', '172.16.0.2']]);
+      { head: 'BR-R1 はデフォルトルートで HQ-R1 へ、HQ-R1 は 10.0.80.0/24 を BR-R1 へ送り返す', tone: 'r', h: 190, draw: (x, y) => { const c = chain(x + 60, y + 70, 190, [['pc', 'PC-OSK'], ['router', 'BR-R1', '172.16.0.1'], ['router', 'HQ-R1', '172.16.0.2']]);
         return c.s + go2(c, y + 70, 1, 2, 'BR-R1: 0.0.0.0/0 → .2', 'r') + go2(c, y + 70, 2, 1, 'HQ-R1: 10.0.80.0/24 → .1', 'r'); },
         note: ['tracert に 172.16.0.1 と 172.16.0.2 が交互に出ます。', 'ping は TTL が 0 になったところで HQ-R1 が Time Exceeded を返します（TTL expired in transit）。'] },
-      { head: '正しい次ホップ: HQ-R1 から CORE（10.0.1.2）へ', tone: 'g', h: 170, draw: (x, y) => { const c = chain(x + 60, y + 60, 190, [['router', 'BR-R1'], ['router', 'HQ-R1'], ['l3', 'CORE', '10.0.1.2']]);
+      { head: '正しいネクストホップ: HQ-R1 から CORE（10.0.1.2）へ', tone: 'g', h: 170, draw: (x, y) => { const c = chain(x + 60, y + 60, 190, [['router', 'BR-R1'], ['router', 'HQ-R1'], ['l3', 'CORE', '10.0.1.2']]);
         return c.s + go2(c, y + 60, 0, 1, '0.0.0.0/0', 'g') + go2(c, y + 60, 1, 2, '10.0.80.0/24 → 10.0.1.2', 'g'); },
-        note: ['既存の 10.0.20.0/24 は次ホップ 10.0.1.2 なので届いています。', '変更は経路の担当者に、出力を添えて依頼します。'] },
+        note: ['既存の 10.0.20.0/24 はネクストホップ 10.0.1.2 なので届いています。', '変更は経路の担当者に、出力を添えて依頼します。'] },
     ]) }],
     'param-sheet-verify': [{ fig: cmp('項目ごとに、シートの値と show の値を並べて照合する', [
       { head: '照合の結果: 不一致は 2 項目', tone: 'k', h: 220, draw: (x, y) => table(x + 20, y + 10, [110, 160, 170], [['項目', 'シート', '実機（show）'], ['Gi1/0/5', 'VLAN 10・voice 20', 'VLAN 10・voice 20'], ['Gi1/0/7', 'VLAN 10・voice 20', 'VLAN 20・voice なし'], ['Gi1/0/48', '許可 10,20,99', '許可 10,20']], { rh: 32, size: 11, hl: (i, j) => i >= 2 && j === 2 ? 'r' : i === 1 && j === 2 ? 'g' : null }),

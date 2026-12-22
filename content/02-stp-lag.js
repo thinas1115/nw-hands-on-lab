@@ -8,8 +8,8 @@
     skills: ['STP', 'Rapid PVST+', 'ルートブリッジ', 'PortFast/BPDU Guard'],
     scenario: `
       <p>本社フロアの L2 を更改します。コア2台（CORE-SW01/02、L3）とフロアのアクセススイッチ3台を、各アクセスから両コアへアップリンクする構成です。
-      VLAN は 10（業務）と 20（開発）。FHRP（HSRP）のアクティブは <b>VLAN10 = CORE-SW01、VLAN20 = CORE-SW02</b> で負荷分散する方針です。</p>
-      <p>STP モードは Rapid PVST+。全スイッチ既定値（プライオリティ 32768）のまま導入すると問題が起きることが分かっています。設計値を決めてください。</p>`,
+      VLAN は 10（業務）と 20（開発）。FHRP（HSRP）の Active は <b>VLAN10 = CORE-SW01、VLAN20 = CORE-SW02</b> で負荷分散する方針です。</p>
+      <p>STP モードは Rapid PVST+。全スイッチ既定値（優先度 32768）のまま導入すると問題が起きることが分かっています。設計値を決めてください。</p>`,
     topology: `
           [CORE-SW01]════════[CORE-SW02]
            │   │   │    (Po1)   │   │   │
@@ -21,16 +21,16 @@
   ブリッジMAC: CORE-SW01 = 7c0e.ce21.a000   CORE-SW02 = 7c0e.ce21.b000
                ACC-SW01  = 0019.e7a0.1100  (古い機種を流用)  ACC-SW02/03 = 70db.98xx.xxxx`,
     tasks: [
-      { kind: 'choice', title: '既定値のままのリスク', q: '全スイッチのプライオリティが既定値のままの場合、VLAN 10 のルートブリッジはどれになりますか？',
+      { kind: 'choice', title: '既定値のままのリスク', q: '全スイッチの優先度が既定値のままの場合、VLAN 10 のルートブリッジはどれになりますか？',
         options: ['CORE-SW01', 'CORE-SW02', 'ACC-SW01', 'ルートは選出されない'],
-        answer: 2, explain: 'ブリッジID = プライオリティ(+VLAN ID) + MAC。プライオリティが同じなら <b>MAC が最も小さい</b>機器がルートになります。古い機器ほど MAC が小さいことが多く、アクセスがルートになって全トラフィックがアクセス経由で迂回する事故が起きます。' },
-      { kind: 'input', title: 'ルートの設計値', q: 'HSRP のアクティブとルートブリッジを一致させます。<b>CORE-SW01</b> に投入するコマンドを1行で書いてください（VLAN 10 をプライマリルート、VLAN 20 をセカンダリルートにする 2 行のうち、<b>VLAN 10 の行</b>）。プライオリティ値を直接指定する書き方で。',
+        answer: 2, explain: 'ブリッジID = 優先度(+VLAN ID) + MAC。優先度が同じなら <b>MAC が最も小さい</b>機器がルートになります。古い機器ほど MAC が小さいことが多く、アクセスがルートになって全トラフィックがアクセス経由で迂回する事故が起きます。' },
+      { kind: 'input', title: 'ルートの設計値', q: 'HSRP の Active とルートブリッジを一致させます。<b>CORE-SW01</b> に投入するコマンドを1行で書いてください（VLAN 10 をプライマリルート、VLAN 20 をセカンダリルートにする 2 行のうち、<b>VLAN 10 の行</b>）。優先度値を直接指定する書き方で。',
         placeholder: 'spanning-tree vlan ...',
         check: v => {
           const m = v.toLowerCase().replace(/\s+/g, ' ').match(/^spanning-tree vlan 10 priority (\d+)$/);
           if (!m) return '書式: spanning-tree vlan <VLAN> priority <値>';
           const p = +m[1];
-          if (p % 4096) return 'プライオリティは 4096 の倍数でしか設定できません。';
+          if (p % 4096) return '優先度は 4096 の倍数でしか設定できません。';
           if (p >= 32768) return '既定値(32768)以上ではルートになれません。';
           if (p > 8192) return '動作はしますが、プライマリ/セカンダリの値の差を明確にするため 4096 や 8192 など小さい値が一般的です。もう少し小さく。';
           return true;
@@ -47,8 +47,8 @@
     ],
     debrief: `
       <h3>STP 設計の基本</h3>
-      <ul><li>ルート / セカンダリルートを<b>明示的に</b>コアへ。値はプライオリティで直接指定。</li>
-      <li>FHRP のアクティブと STP ルートを VLAN ごとに一致させる（L2 と L3 の経路を揃え、コア間リンクの無駄な横流れを防ぐ）。</li>
+      <ul><li>ルート / セカンダリルートを<b>明示的に</b>コアへ。値は優先度で直接指定。</li>
+      <li>FHRP の Active と STP ルートを VLAN ごとに一致させる（L2 と L3 の経路を揃え、コア間リンクの無駄な横流れを防ぐ）。</li>
       <li>エッジ: PortFast + BPDU Guard。コアのダウンリンク: Root Guard。</li>
       <li>コア間は LAG にしてリンク障害で STP 再計算が走らないようにする。</li>
       <li>さらに進んだ設計では、スタック/MC-LAG（vPC 等）で STP のブロッキング自体を無くす構成もあります。</li></ul>`,
@@ -166,11 +166,11 @@ spanning-tree extend system-id${[10, 20].filter(v => s.vars.prio1[v] !== 32768).
       { kind: 'fix', title: 'ルートの奪還', q: 'CORE-SW01 を VLAN 10 / 20 の確実なルートにしてください（値は直接指定）。投入後、ルートが戻ったことを確認してください。',
         fixes: ['root'], verify: { device: 'CORE-SW01', cmd: /^show spanning-tree (root|vlan (10|20))$/, label: '<code>show spanning-tree root</code> などでルートを確認' },
         failMsg: 'まだ CORE-SW01 がルートとして十分に優位ではありません。<code>spanning-tree vlan 10,20 priority 4096</code> のように明示的に小さい値を設定しましょう（root primary マクロの 24576 では、後から 4096 などの機器が来たら負けます）。',
-        explain: '投入した瞬間に再びトポロジ変更が起き、MAC テーブルのフラッシュで一瞬トラフィックが乱れます。本番ではそれを理解したうえで実施します（今回は既に障害中なので即時実施が妥当）。' },
+        explain: '投入した瞬間に再びトポロジ変更が起き、MAC アドレステーブルのフラッシュで一瞬トラフィックが乱れます。本番ではそれを理解したうえで実施します（今回は既に障害中なので即時実施が妥当）。' },
       { kind: 'fix', title: '再発防止（コア側）', q: '倉庫方向の CORE-SW01 Gi1/0/24 に、配下からルートを奪われないための保護を設定してください。',
         fixes: ['rg'], explain: '<code>spanning-tree guard root</code> を設定すると、そのポートで優位な BPDU を受けた場合に root-inconsistent（ブロック）状態にし、ルートを奪わせません。' },
       { kind: 'multi', title: '運用面の再発防止', q: '運用面の対策として適切なものをすべて選んでください。',
-        options: ['エッジポートに BPDU Guard を全面適用し、持ち込み SW の接続を検知・遮断する', '設計値（ルート/プライオリティ）を定期的に実機と突合する（コンフィグ監査）', '持ち込みスイッチを防ぐため全スイッチで STP を無効化する', '機器持ち込みのルール（申請・承認）を周知する'],
+        options: ['エッジポートに BPDU Guard を全面適用し、持ち込み SW の接続を検知・遮断する', '設計値（ルート/優先度）を定期的に実機と突合する（コンフィグ監査）', '持ち込みスイッチを防ぐため全スイッチで STP を無効化する', '機器持ち込みのルール（申請・承認）を周知する'],
         answer: [0, 1, 3], explain: 'STP 無効化はループ発生時に全断を招くので論外です。技術的対策（BPDU Guard / Root Guard）＋監査＋ルール周知の多層で防ぎます。' },
     ],
     debrief: `
@@ -183,10 +183,10 @@ spanning-tree extend system-id${[10, 20].filter(v => s.vars.prio1[v] !== 32768).
   // ---------------------------------------------------------------- LACP suspended
   const lacp = {
     id: 'lag-member-suspended', stage: 2, level: 2, type: 'trouble', time: '20分',
-    title: 'フロアスイッチのアップリンク帯域が設計の半分しか出ていない',
-    skills: ['EtherChannel/LACP', 'メンバー設定の整合'],
+    title: 'アクセススイッチのアップリンク帯域が設計の半分しか出ていない',
+    skills: ['LAG/LACP', 'メンバ設定の整合'],
     scenario: `
-      <p>監視システムで「ACC-SW03 のアップリンク Po1 の帯域が 1Gbps しかない（設計は 2Gbps）」とアラートが出ました。
+      <p>監視サーバで「ACC-SW03 のアップリンク Po1 の帯域が 1Gbps しかない（設計は 2Gbps）」とアラートが出ました。
       先月、別の担当者が「Gi0/2 側だけ VLAN の整理をした」との作業記録が残っています。</p>
       <p>DIST-SW01 と ACC-SW03 にログインできます。原因を特定して 2 本とも束ねた状態に戻してください。</p>`,
     topology: `
@@ -290,19 +290,19 @@ end`,
         device: 'ACC-SW03',
         where: [/0\/2/, /vlan|allowed|許可/i],
         answerText: 'Gi0/2 のトランク許可 VLAN が Po1 / Gi0/1 と異なり、互換性なしとして suspended',
-        hint: '<code>show logging | include EC</code> と、メンバーごとの running-config を比較しましょう。',
-        explain: 'EtherChannel はメンバー間で速度・duplex・モード・許可 VLAN・ネイティブ VLAN などが一致している必要があります。1 本だけ設定変更すると、そのポートは suspended になります。' },
+        hint: '<code>show logging | include EC</code> と、メンバごとの running-config を比較しましょう。',
+        explain: 'LAG はメンバ間で速度・duplex・モード・許可 VLAN・ネイティブ VLAN などが一致している必要があります。1 本だけ設定変更すると、そのポートは suspended になります。' },
       { kind: 'fix', title: '修正', q: 'ACC-SW03 の設定を修正し、<code>show etherchannel summary</code> で 2 本とも (P) になったことを確認してください。',
         fixes: ['fix'], verify: { device: 'ACC-SW03', cmd: /^show etherchannel summary$/, label: 'ACC-SW03 で <code>show etherchannel summary</code>' },
-        explain: 'メンバー設定は<b>物理ポートではなく Port-channel インターフェースに対して</b>変更すると、全メンバーへ反映されて不整合を防げます（<code>interface Po1</code> → <code>switchport trunk allowed vlan ...</code>）。' },
+        explain: 'メンバ設定は<b>物理ポートではなく Port-channel IF に対して</b>変更すると、全メンバへ反映されて不整合を防げます（<code>interface Po1</code> → <code>switchport trunk allowed vlan ...</code>）。' },
       { kind: 'choice', title: '監視設計', q: 'この事象は 1 か月気付かれませんでした。監視で早期検知するには何を監視するのが最も直接的？',
-        options: ['Po1 の ping 応答', 'メンバーポートの状態（bundled かどうか）と Po の帯域、もしくは EC 系 syslog', 'CPU 使用率', 'Po1 の MTU'],
-        answer: 1, explain: 'LAG は 1 本でも通信できてしまうため、疎通監視では気付けません。<b>冗長が欠けている状態</b>を検知する監視（メンバー数・帯域・syslog）が必要です。' },
+        options: ['Po1 の ping 応答', 'メンバポートの状態（bundled かどうか）と Po の帯域、もしくは EC 系 syslog', 'CPU 使用率', 'Po1 の MTU'],
+        answer: 1, explain: 'LAG は 1 本でも通信できてしまうため、疎通監視では気付けません。<b>冗長が欠けている状態</b>を検知する監視（メンバ数・帯域・syslog）が必要です。' },
     ],
     debrief: `
       <h3>ポイント</h3>
       <ul><li>LAG・冗長系の障害は「通信はできている」ので発見が遅れる。冗長性の監視は別途設計する。</li>
-      <li>メンバー個別の設定変更は禁止、Port-channel 側で変更する、を運用ルールに。</li>
+      <li>メンバ個別の設定変更は禁止、Port-channel 側で変更する、を運用ルールに。</li>
       <li>LACP (<code>mode active</code>) を使う理由: 対向の誤設定・誤配線を検知でき、<code>mode on</code> のような一方的な束ねによるループ/ブラックホールを防げる。</li></ul>`,
   };
 

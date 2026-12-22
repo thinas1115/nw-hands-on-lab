@@ -23,7 +23,7 @@
       }, note: ['L2 スイッチは IP を見ていないので、IP から直接ポートは分かりません。', 'MAC アドレステーブルは「その MAC を送信元とするフレームがどのポートから入ってきたか」の記録です。トランクで学習していても直結とは限りません。', 'アクセスポートで学習していれば、そこが接続ポートです。'] },
       { head: '遮断: ACC-SW03 の Gi0/18 だけを shutdown（Gi1/0/3 を止めると 3F 全体が断）', tone: 'g', h: 170, draw: (x, y) => { const c = chain(x + 60, y + 62, 190, [['l3', 'CORE-SW01'], ['switch', 'ACC-SW03'], ['pc', '不審な端末']], { labels: ['Gi1/0/3'] });
         return c.s + NW.K.ng(x + 345, y + 68) + t(x + 345, y + 92, 'Gi0/18 shutdown', { size: 11, anchor: 'middle', fill: C.green, bold: true }); },
-        note: ['Status が disabled になり、MAC テーブルから消えたことを確かめて保存します。', 'description に遮断理由と依頼番号を残します（例: description BLOCKED SEC-1234）。'] },
+        note: ['Status が disabled になり、MAC アドレステーブルから消えたことを確かめて保存します。', 'description に遮断理由と依頼番号を残します（例: description BLOCKED SEC-1234）。'] },
     ]) }],
     'l2-portsec-errdisable': [{ fig: cmp('sticky は最初の端末の MAC を登録して残す。交換した端末は 2 台目として違反になる', [
       { head: '交換前: 旧 PC の MAC 00e0.4c68.1d02 が sticky で登録（最大 1 台）', tone: 'g', h: 160, draw: (x, y) => { const c = chain(x + 80, y + 62, 300, [['switch', 'ACC-SW02', 'Gi0/7 sticky: 00e0.4c68.1d02'], ['pc', '旧 PC', '00e0.4c68.1d02']]);
@@ -42,7 +42,7 @@
         note: ['IOS は ipv6 unicast-routing が無いと IPv6 をホストとして扱い、IF にアドレスを付けても RA を送りません（FF02::2 にも参加しない）。', 'PC には自分で作ったリンクローカルしか付かず、グローバル宛ての経路も無いので ping は General failure。', '確認: show ipv6 interface vlan 10 に「ND router advertisements are sent」の行が無い。'] },
       { head: '修正: ipv6 unicast-routing → RA（ICMPv6 タイプ 134）が出る', tone: 'g', h: 190, draw: (x, y) => { const c = chain(x + 80, y + 62, 300, [['l3', 'CORE-SW01', 'fe80::1'], ['pc', 'PC-10', '2001:db8:10:10:<ID>']]);
         return c.s + c.go(0, 1, { c: 'g', label: 'RA: 2001:db8:10:10::/64（送信元 fe80::1）' }) + t(x + 380, y + 140, 'GW = fe80::1', { size: 11, anchor: 'middle', fill: C.green }); },
-        note: ['PC はプレフィックスにインタフェース ID を付けてアドレスを作り、RA の送信元（fe80::1）を GW にします。', '確認: PC の ipconfig、netsh interface ipv6 show route で ::/0 が fe80::1。SLAAC は /64 前提です。'] },
+        note: ['PC はプレフィックスにインターフェース ID を付けてアドレスを作り、RA の送信元（fe80::1）を GW にします。', '確認: PC の ipconfig、netsh interface ipv6 show route で ::/0 が fe80::1。SLAAC は /64 前提です。'] },
     ]) }],
     'l2-mac-flap-loop': [{ fig: cmp('BPDU を無視するポートどうしがつながると、STP がループに気付かない', [
       { head: '今回: 会議室の床下ハブで Gi0/15 と Gi0/16 がつながり、ブロードキャストが回り続ける', tone: 'r', h: 330, draw: (x, y) => {
@@ -57,14 +57,14 @@
         return a.s + box(x + 110, y + 150, 80, 28, '床下ハブ', { c: 'w', size: 11 }) + wire(x + 132, y + 90, x + 132, y + 150, { c: 'g', w: 2.2 }) + wire(x + 168, y + 90, x + 168, y + 150, { c: 'r', dash: true }) + ng(x + 168, y + 126) + t(x + 126, y + 126, 'Gi0/15', { size: 11, anchor: 'end' }) + t(x + 182, y + 116, 'Gi0/16 err-disable', { size: 11, fill: C.red }) + t(x + 182, y + 132, '（BPDU を受けた）', { size: 11, fill: C.red }); },
         note: ['spanning-tree portfast edge bpduguard default なら、エッジポートで BPDU を受けた時点でポートを止めるので、同じ配線ミスでもループになる前に止まります。', 'アップリンク Gi0/1 を止めてもループは止まりますが 3F 全体が断になります。'] },
     ]) }],
-    'lag-hash-iperf': [{ fig: cmp('LAG は 1 つのフローを分けない。どのメンバーに載るかはハッシュで決まる', [
-      { head: '今回: src-dst-ip。IP の組が 1 つなので 4 ストリームとも同じメンバー（約 970Mbps）', tone: 'r', h: 190, draw: (x, y) => lag(x, y, [4, 0]),
-        note: ['同じフローは常に同じメンバーに載ります（パケットの順番を守るため）。', '送信元・宛先の IP だけでハッシュすると、NAS-01 → BK-SRV01 の通信はすべて同じ値になります。', '確認: iperf3 -c 10.20.0.50 -P 4 の [SUM] の sender、DIST-SW01 の show interfaces Gi1/0/11・12 の rate。'] },
+    'lag-hash-iperf': [{ fig: cmp('LAG は 1 つのフローを分けない。どのメンバに載るかはハッシュで決まる', [
+      { head: '今回: src-dst-ip。IP の組が 1 つなので 4 ストリームとも同じメンバ（約 970Mbps）', tone: 'r', h: 190, draw: (x, y) => lag(x, y, [4, 0]),
+        note: ['同じフローは常に同じメンバに載ります（パケットの順番を守るため）。', '送信元・宛先の IP だけでハッシュすると、NAS-01 → BK-SRV01 の通信はすべて同じ値になります。', '確認: iperf3 -c 10.20.0.50 -P 4 の [SUM] の sender、DIST-SW01 の show interfaces Gi1/0/11・12 の rate。'] },
       { head: '修正: port-channel load-balance src-dst-mixed-ip-port（L4 ポートも使う）→ 約 1.9Gbps', tone: 'g', h: 190, draw: (x, y) => lag(x, y, [2, 2]),
-        note: ['ストリームごとに送信元ポートが違うので、ハッシュ値が分かれて両方のメンバーに載ります。偏りは確率的なので 3 対 1 になることもあります。', '1 ストリームのままなら、どの設定でも 1 本分（約 940Mbps）が上限です。'] },
+        note: ['ストリームごとに送信元ポートが違うので、ハッシュ値が分かれて両方のメンバに載ります。偏りは確率的なので 3 対 1 になることもあります。', '1 ストリームのままなら、どの設定でも 1 本分（約 940Mbps）が上限です。'] },
     ]) }],
     'stack-mlag-design': [{ fig: cmp('スタックは制御プレーンが 1 つ、MC-LAG は 2 台が独立した制御プレーンを持つ', [
-      { head: 'スタック: 1 台として動く。ISSU 非対応ならソフト更新で全メンバーを同時に再起動 → 全断', tone: 'r', h: 230, draw: (x, y) => {
+      { head: 'スタック: 1 台として動く。ISSU 非対応ならソフト更新で全メンバを同時に再起動 → 全断', tone: 'r', h: 230, draw: (x, y) => {
         const c1 = node(x + 150, y + 70, 'l3', 'CORE-1'), c2 = node(x + 330, y + 70, 'l3', 'CORE-2'), a = node(x + 240, y + 180, 'switch', 'アクセス');
         return zone(x + 90, y + 14, 300, 100, '制御プレーン 1 つ（設定・STP・ルーティング）', 'k') + c1.s + c2.s + a.s + ln(c1, c2, { label: 'スタックケーブル' }) + ln(a, c1) + ln(a, c2);
       }, note: ['管理対象は 1 台で楽ですが、更新は方式によって全体の再起動が必要で、その間は全断になります。'] },

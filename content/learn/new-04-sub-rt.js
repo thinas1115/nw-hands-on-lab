@@ -150,11 +150,11 @@
       S('FD・RD と Feasibility Condition', 'rt-eigrp:3', eigrpFs, {
         need: '隣接が落ちたときにすぐ切り替わるかどうかは、予備の経路を前もって持っているかで決まります。',
         what: 'FD（Feasible Distance）は自分から宛先までの最小の距離、RD は隣接が知らせた距離です。隣接の RD が自分の FD より小さいこと（Feasibility Condition）を満たせば、その隣接は自分を通らずに宛先に届くので、ループしない予備の経路（Feasible Successor）になります（RFC 7868 2.2・3.2 節）。',
-        result: '図では A が Successor（今使う次ホップ）、B が Feasible Successor です。C は RD 3328 が FD 3072 以上なので予備になりません。',
+        result: '図では A が Successor（今使うネクストホップ）、B が Feasible Successor です。C は RD 3328 が FD 3072 以上なので予備になりません。',
         check: code('show ip eigrp topology') + ' の via 行の (距離/RD) を、FD と比べます。',
       }),
-      S('切り替えと Active', 'rt-eigrp:4', eigrpSwitch, {
-        need: 'Feasible Successor がないと、切り替えに時間がかかり、問い合わせの応答が遅いと隣接まで落ちます。',
+      S('切替と Active', 'rt-eigrp:4', eigrpSwitch, {
+        need: 'Feasible Successor がないと、切替に時間がかかり、問い合わせの応答が遅いと隣接まで落ちます。',
         what: 'Successor の隣接が落ちたとき、Feasible Successor があれば問い合わせずにそれを使います（Passive のまま）。なければ経路は Active になり、隣接に Query を送って Reply を待ちます。Active が 3 分続くと Stuck-in-Active（SIA）となり、応答しない隣接をリセットします（RFC 7868 4.4.1 節、Cisco の実装）。',
         result: '① はすぐ B に切り替わり、② は Reply が揃うまでこの宛先に届きません。',
         check: code('show ip eigrp topology active') + ' で Active の経路を、ログの ' + code('%DUAL-5-NBRCHANGE') + ' で隣接のリセットを見ます。',
@@ -162,17 +162,17 @@
       S('スタブ', 'rt-eigrp:5', eigrpStub, {
         need: '拠点が多い網では、本社の経路が 1 本消えただけで全拠点に Query が広がり、応答の遅れから SIA で隣接が落ちることがあります。',
         what: '拠点ルータに ' + code('eigrp stub') + ' を設定すると、拠点ルータは隣接にスタブであることを知らせ、本社のルータはそこに Query を送りません（Cisco の設定ガイド）。',
-        result: 'Query は本社の中だけで処理され、拠点の数が増えても切り替えの範囲が広がりません。拠点に送る経路を減らすには、本社側で集約を設定します（スタブだけでは減りません）。',
+        result: 'Query は本社の中だけで処理され、拠点の数が増えても切替の範囲が広がりません。拠点に送る経路を減らすには、本社側で集約を設定します（スタブだけでは減りません）。',
         check: '本社で ' + code('show ip eigrp neighbors detail') + ' を実行し、拠点ルータに Stub Peer と表示されるかを見ます。',
       }, { cfg: [['BR21-R1', ['router eigrp 100', ' eigrp stub connected summary']]] }),
       S('variance（不等コスト負荷分散）', 'rt-eigrp:6', eigrpVar, {
         need: '距離の違う 2 本の回線を、片方を待機にせず両方使いたい場面があります。',
         what: code('variance n') + ' は、最小の距離の n 倍未満の経路も負荷分散に使います。ただし Feasible Successor の経路だけです（Cisco の文書）。',
         result: 'variance 2 では上限 6144 未満の A・B を使い、C は上限未満でも Feasible Successor でないので使いません。',
-        check: code('show ip route 10.21.0.0') + ' で、次ホップが 2 つ載り、それぞれの traffic share count を見ます。',
+        check: code('show ip route 10.21.0.0') + ' で、ネクストホップが 2 つ載り、それぞれの traffic share count を見ます。',
       }),
       S('OSPF への移行と AD', 'rt-eigrp:7', eigrpMig, {
-        need: '移行中は EIGRP と OSPF が同じルータで動き、同じ宛先を両方から受け取ります。どちらが使われるかを読み違えると、切り替えの確認を誤ります。',
+        need: '移行中は EIGRP と OSPF が同じルータで動き、同じ宛先を両方から受け取ります。どちらが使われるかを読み違えると、切替の確認を誤ります。',
         what: 'ルータは同じ宛先の経路をプロトコルから複数受け取ると、AD（管理距離）の小さい方を経路表に入れます。EIGRP 内部は 90、OSPF は 110、EIGRP 外部（再配布された経路）は 170 です（Cisco の FAQ の ' + code('Distance: internal 90 external 170') + '）。',
         result: '移行の順番によって、OSPF の経路が D EX より優先される、EIGRP 内部が OSPF より優先される、という違いが出ます。再配布は rt-redist の範囲です。',
         check: code('show ip route 10.21.0.0') + ' の先頭の文字（D / O / D EX）と [AD/メトリック] を見ます。',
@@ -262,7 +262,7 @@
     s += linkArrow(...N.DR, ...N.M, 30, 30, { c: 'g', off: -14 }) + t(N.M[0] + 80, N.M[1] + 36, '(S,G) Join', { size: 11.5, fill: C.green, anchor: 'middle' });
     s += linkArrow(...N.DS, ...N.M, 30, 30, { c: 'g', off: -14 }) + linkArrow(...N.M, ...N.DR, 30, 30, { c: 'g', off: -14 }) + t(N.M[0], N.M[1] - 30, 'データ（最短経路）', { size: 11.5, fill: C.green, anchor: 'middle' });
     s += linkArrow(...N.DR, ...N.RP, 30, 30, { c: 'k', off: 12, dash: true }) + t(N.DR[0] + 4, N.RP[1] + 56, '(S,G,rpt) Prune', { size: 11.5, fill: C.sub });
-    return svg(720, P.ys[1] + P.h + 8, s, '最短経路の木への切り替え');
+    return svg(720, P.ys[1] + P.h + 8, s, '最短経路の木への切替');
   })();
   const mcRpf = (() => {
     const P = panels(2, { dir: 'v', h: 210, heads: ['① 送信元に向かう IF（Gi0/1）から来た → 転送する', '② 別の IF（Gi0/2）から来た → 破棄する（ループ防止）'], tones: ['g', 'r'], arrow: false });
@@ -339,7 +339,7 @@
         result: 'データは RP を根とする共有の木で受信者に届きます。RP のアドレスがルータごとに違うと、木がつながりません。',
         check: code('show ip pim rp mapping') + ' で、グループと RP の対応を全ルータで見比べます。',
       }, { cfg: [['全ルータ・L3 スイッチ', ['ip multicast-routing', 'ip pim rp-address 10.0.255.1', 'interface GigabitEthernet0/0/0', ' ip pim sparse-mode']]] }),
-      S('最短経路の木への切り替え', 'rt-mcast:5', mcSpt, {
+      S('最短経路の木への切替', 'rt-mcast:5', mcSpt, {
         need: 'RP を経由すると、送信元と受信者の間の最短経路より遠回りになることがあります。',
         what: '受信側の DR は、データが届いて送信元が分かると、送信元に向けて (S,G) の Join を送り、最短経路の木（SPT）を作ります。SPT で届き始めたら、RP 経由の分を (S,G,rpt) の Prune で止めます（RFC 7761 3.3 節）。',
         result: 'データは R-M を通る最短経路で届き、RP の負荷も減ります。',
@@ -459,7 +459,7 @@
 
   L['wan-sdwan'] = {
     lead: 'SD-WAN は、拠点の間を複数の回線（閉域網・インターネット）の上のトンネルで結び、アプリケーションごとのポリシーでどの回線を使うかを決める仕組みです。設定と経路・ポリシーはコントローラから配ります（MEF 70.2）。'
-      + '<ul class="lead-pts"><li>製品ごとに用語と設定が違います。ここでは Cisco Catalyst SD-WAN の用語で書きます。</li><li>各トンネルの損失・遅延・ジッタを BFD で測り、閾値を超えた回線から通信を移します。</li><li>回線の端点（TLOC）は color で区別し、閉域網には restrict を付けます。</li></ul>',
+      + '<ul class="lead-pts"><li>製品ごとに用語と設定が違います。ここでは Cisco Catalyst SD-WAN の用語で書きます。</li><li>各トンネルの損失・遅延・ジッタを BFD で測り、しきい値を超えた回線から通信を移します。</li><li>回線の端点（TLOC）は color で区別し、閉域網には restrict を付けます。</li></ul>',
     secs: [
       S('SD-WAN とは', 'wan-sdwan:1', sdWhat, {
         need: '拠点ごとに IPsec と経路を手で設定すると、拠点が数十を超えたときに変更と確認に時間がかかります。回線が切れずに品質だけ落ちた状態は、ルーティングプロトコルでは検知できません。',
@@ -481,12 +481,12 @@
       }),
       S('BFD と Application-Aware Routing', 'wan-sdwan:4', sdAar, {
         need: '回線が切れていないが損失の多い状態では、通信は劣化した回線に残ります。',
-        what: '各トンネルで BFD が常に動き、損失・遅延・ジッタを測ります。SLA クラス（閾値）を決めておくと、測定値が SLA を満たすトンネルにアプリケーションの通信を送ります（Application-Aware Routing）。',
+        what: '各トンネルで BFD が常に動き、損失・遅延・ジッタを測ります。SLA クラス（しきい値）を決めておくと、測定値が SLA を満たすトンネルにアプリケーションの通信を送ります（Application-Aware Routing）。',
         result: '② のように mpls の損失が 3% になると、基幹システムの通信は biz-internet のトンネルに移ります。測るのはトンネルの区間だけで、拠点の LAN や SaaS 側の遅延は含みません。',
         check: code('show sdwan app-route statistics') + ' で、トンネルごとの損失・遅延・ジッタを見ます。',
       }),
       S('ローカルブレイクアウト', 'wan-sdwan:5', sdDia, {
-        need: 'SaaS の通信も本社に集めると、本社の回線と FW が混雑します。',
+        need: 'SaaS の通信も本社に集めると、本社の回線と FW が輻輳します。',
         what: 'SD-WAN では、SaaS の宛先だけを拠点の WAN Edge のインターネット回線から直接出し、社内宛てはトンネルで本社に送るポリシーを全拠点に配れます。',
         result: 'SaaS は拠点から最短で出ます。宛先の決め方・DNS・FW の許可は sec-saas と同じです。',
         check: '拠点の PC で ' + code('tracert -d') + ' を実行し、SaaS の宛先への最初の経路が拠点の回線から出ていることを見ます。',

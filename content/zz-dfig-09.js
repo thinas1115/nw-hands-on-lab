@@ -21,7 +21,7 @@
   // EDGE-RT01 と 2 回線。pbr = PBR を付けた IF の名前、flows = [[from, to, 色, ラベル, ✕]]
   const edge = (x, y, pbr, flows, o = {}) => {
     const g = node(x + 50, y + 40, 'pc', 'ゲスト', { sub: '10.30.0.0/24' }), w = node(x + 50, y + 190, 'pc', '業務', { sub: '10.10.0.0/24' }), e = node(x + 230, y + 115, 'router', 'EDGE-RT01'),
-      i1 = node(x + 410, y + 40, 'cloud', 'ISP1', { sub: '既定経路' }), i2 = node(x + 410, y + 190, 'cloud', 'ISP2', { sub: '198.51.100.1' });
+      i1 = node(x + 410, y + 40, 'cloud', 'ISP1', { sub: 'デフォルトルート' }), i2 = node(x + 410, y + 190, 'cloud', 'ISP2', { sub: '198.51.100.1' });
     const N = { g, w, e, i1, i2 };
     let s = g.s + w.s + e.s + i1.s + i2.s + ln(g, e, { label: 'Gi0/1.30', along: true, off: -18 }) + ln(w, e, { label: 'Gi0/1.10', along: true }) + ln(e, i1, { label: 'Gi0/0', along: true, off: -18 }) + ln(e, i2, { label: 'Gi0/2', along: true, c: o.down ? 'r' : 'k', dash: o.down });
     if (o.down) s += mark(e, i2, 0.75);
@@ -77,14 +77,14 @@
       }, note: ['ip prefix-list PARTNER seq 5 permit 172.20.0.0/16', 'route-map STATIC-TO-OSPF permit 10 / match ip address prefix-list PARTNER', 'redistribute static subnets route-map STATIC-TO-OSPF', '確認: 拠点の show ip route ospf | include E2 が 172.20.0.0/16 の 1 行だけになる。後からスタティックを足しても勝手に配られません。'] },
     ]) }],
     'pbr-guest-isp2': [{ fig: cmp('PBR は ip policy を付けた IF で「受信」したパケットにだけ効く', [
-      { head: '今回: PBR が ISP1 側の Gi0/0 に付いている。ゲストは既定経路で ISP1 へ', tone: 'r', h: 270, draw: (x, y) => edge(x, y, 'Gi0/0', [['g', 'e', 'b'], ['e', 'i1', 'r', 'ゲストも ISP1']]),
-        note: ['ゲストのパケットを受信するのは Gi0/1.30 で、そこには PBR がありません。通常のルーティング（既定経路 → ISP1）で出ていきます。', 'Gi0/0 で受信するのはインターネットからの戻り（宛先は NAT 後のアドレス）なので、ACL GUEST（送信元 10.30.0.0/24）に一致しません。', '確認: show ip policy の Interface 列が Gi0/0、show route-map GUEST-PBR の Policy routing matches: 0 packets。'] },
+      { head: '今回: PBR が ISP1 側の Gi0/0 に付いている。ゲストはデフォルトルートで ISP1 へ', tone: 'r', h: 270, draw: (x, y) => edge(x, y, 'Gi0/0', [['g', 'e', 'b'], ['e', 'i1', 'r', 'ゲストも ISP1']]),
+        note: ['ゲストのパケットを受信するのは Gi0/1.30 で、そこには PBR がありません。通常のルーティング（デフォルトルート → ISP1）で出ていきます。', 'Gi0/0 で受信するのはインターネットからの戻り（宛先は NAT 後のアドレス）なので、ACL GUEST（送信元 10.30.0.0/24）に一致しません。', '確認: show ip policy の Interface 列が Gi0/0、show route-map GUEST-PBR の Policy routing matches: 0 packets。'] },
       { head: '修正: Gi0/0 から外し、Gi0/1.30 に ip policy route-map GUEST-PBR', tone: 'g', h: 270, draw: (x, y) => edge(x, y, 'Gi0/1.30', [['g', 'e', 'b'], ['e', 'i2', 'g', 'ゲスト'], ['w', 'e', 'b'], ['e', 'i1', 'b', '業務']]),
-        note: ['ACL GUEST の 10 行目（社内 10.0.0.0/8 宛ては deny）に当たる通信は、PBR の対象外で通常のルーティングになります。', '20 行目（その他 permit）に当たる通信は next-hop 198.51.100.1（ISP2）へ。', 'PBR はルーティングの前、NAT（inside → outside）はルーティングの後なので、ゲストは ISP2 側 Gi0/2 のアドレスで NAT されます。', '確認: Policy routing matches の packets が増える。'] },
-      { head: 'ISP2 の障害（track 2 が Down）: 次ホップが無効になり、通常のルーティングで ISP1 へ', tone: 'a', h: 270, draw: (x, y) => edge(x, y, 'Gi0/1.30', [['g', 'e', 'b'], ['e', 'i1', 'g', 'ゲスト']], { down: true }),
-        note: ['set ip next-hop verify-availability 198.51.100.1 1 track 2 なので、track が Down の間は PBR の次ホップを使いません。', 'track を付けない set ip next-hop は、次ホップの ARP が解決できる限り送り続けます。ISP2 の先の障害ではゲストが通信できなくなります。', '確認: show track 2 の State。'] },
+        note: ['ACL GUEST の 10 行目（社内 10.0.0.0/8 宛ては deny）に当たる通信は、PBR の対象外で通常のルーティングになります。', '20 行目（その他 permit）に当たる通信はネクストホップ 198.51.100.1（ISP2）へ。', 'PBR はルーティングの前、NAT（inside → outside）はルーティングの後なので、ゲストは ISP2 側 Gi0/2 のアドレスで NAT されます。', '確認: Policy routing matches の packets が増える。'] },
+      { head: 'ISP2 の障害（track 2 が Down）: ネクストホップが無効になり、通常のルーティングで ISP1 へ', tone: 'a', h: 270, draw: (x, y) => edge(x, y, 'Gi0/1.30', [['g', 'e', 'b'], ['e', 'i1', 'g', 'ゲスト']], { down: true }),
+        note: ['set ip next-hop verify-availability 198.51.100.1 1 track 2 なので、track が Down の間は PBR のネクストホップを使いません。', 'track を付けない set ip next-hop は、ネクストホップの ARP が解決できる限り送り続けます。ISP2 の先の障害ではゲストが通信できなくなります。', '確認: show track 2 の State。'] },
     ]) }],
-    'vrf-ip-removed': [{ fig: cmp('VRF は 1 台のルータの中に別々のルーティングテーブルを持たせる。IF はどれか 1 つの VRF に属する', [
+    'vrf-ip-removed': [{ fig: cmp('VRF は 1 台のルータの中に別々の経路表を持たせる。IF はどれか 1 つの VRF に属する', [
       { head: '正常: テナント A と B が同じ 10.1.1.0/24 を別のテーブルで使う', tone: 'g', h: 280, draw: (x, y) => shared(x, y, false) + vrfTab(x + 200, y + 168, [['TENANT-A', '10.1.1.0/24', 'Gi0/2'], ['TENANT-B', '10.1.1.0/24', 'Gi0/3']]),
         note: ['IF のアドレスと直結経路は、その IF が属する VRF のテーブルに入ります。', 'テーブルが別なので、同じアドレス帯を重ねて使えます。', '確認: show ip vrf interfaces（IF と VRF とアドレスの対応）、show ip route vrf TENANT-B。'] },
       { head: '今回: ip address の後に vrf forwarding を入れた → Gi0/3 のアドレスが消えた', tone: 'r', h: 380, draw: (x, y) => { const L = ['#SHARED-RT01# show archive log config all', ' 42  ip address 10.1.1.1 255.255.255.0', ' 43  vrf forwarding TENANT-B', '!% Interface GigabitEthernet0/3 IPv4 disabled', '!  and address(es) removed due to enabling VRF'];

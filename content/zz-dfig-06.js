@@ -12,14 +12,14 @@
       { head: '修正前: Gi1/0/48 が切れても CORE-SW01 は Active のまま', tone: 'r', h: 310, draw: (x, y) => hsrp(x, y, 0),
         note: ['HSRP が見ているのは相手の hello が届くかだけです。アップリンクが切れても Vlan10 の SVI が生きていれば Active のままです。', 'ユーザの通信は CORE-SW01 に来て、出口が無いので止まります。', '確認: 両コアの show standby brief の State と Priority。'] },
       { head: 'track だけ入れた場合: priority は 90 に下がるが、CORE-SW02 に preempt が無い', tone: 'a', h: 310, draw: (x, y) => hsrp(x, y, 1),
-        note: ['track 1 interface Gi1/0/48 line-protocol と standby 10 track 1 decrement 20 で 110 − 20 = 90 になります。', 'preempt が無いスタンバイは「今の Active が生きている限り奪わない」ので切り替わりません。'] },
+        note: ['track 1 interface Gi1/0/48 line-protocol と standby 10 track 1 decrement 20 で 110 − 20 = 90 になります。', 'preempt が無い Standby は「今の Active が生きている限り奪わない」ので切り替わりません。'] },
       { head: '修正: CORE-SW01 に track、CORE-SW02 に standby 10 preempt', tone: 'g', h: 310, draw: (x, y) => hsrp(x, y, 2),
         note: ['CORE-SW02（100）が CORE-SW01（90）より高くなり、preempt で Active を引き継ぎます。', 'decrement を 10 にすると 100 対 100 の同点になり、IP アドレスの大きい方が勝つので意図どおりになりません。', '確認: USER-PC から tracert で 2 ホップ目が CORE-SW02 側。'] },
     ]) }],
-    'test-failover-plan': [{ fig: cmp('断時間は「ロスした ping の数 × 間隔」。期待値は障害を検知するまでの時間から出す', [
-      { head: '計測: 0.2 秒間隔（5 pps）の連続 ping。ロス 1 発 = 0.2 秒', tone: 'k', h: 170, draw: (x, y) => {
+    'test-failover-plan': [{ fig: cmp('断時間は「損失した ping の数 × 間隔」。期待値は障害を検知するまでの時間から出す', [
+      { head: '計測: 0.2 秒間隔（5 pps）の連続 ping。損失 1 発 = 0.2 秒', tone: 'k', h: 170, draw: (x, y) => {
         let s = ''; for (let i = 0; i < 40; i++) { const lost = i >= 12 && i < 27; s += box(x + 20 + i * 11, y + 40, 9, 26, null, { c: lost ? 'r' : 'g', r: 1, sw: 1 }); }
-        return s + `<path d="M${x + 152},${y + 76} v6 h${15 * 11 - 2} v-6" fill="none" stroke="${C.red}" stroke-width="1.5"/>` + t(x + 152 + 82, y + 98, '!ロス 15 発 = 15 ÷ 5 = 3 秒', { size: 11, anchor: 'middle', bold: true }) + t(x + 20, y + 30, '時間 →（1 マス = ping 1 発 = 0.2 秒）', { size: 11, fill: C.sub });
+        return s + `<path d="M${x + 152},${y + 76} v6 h${15 * 11 - 2} v-6" fill="none" stroke="${C.red}" stroke-width="1.5"/>` + t(x + 152 + 82, y + 98, '!損失 15 発 = 15 ÷ 5 = 3 秒', { size: 11, anchor: 'middle', bold: true }) + t(x + 20, y + 30, '時間 →（1 マス = ping 1 発 = 0.2 秒）', { size: 11, fill: C.sub });
       }, note: ['計測は障害を起こす前に始め、復旧して切り戻ったあとまで続けます。', '手順: 事前状態取得 → 計測開始 → 障害 → 切替後の状態取得 → 復旧 → 切り戻り後の状態取得 → 事前との比較。'] },
       { head: '期待値: リンクダウンを伴う障害はすぐ検知、リンクが up のまま先で切れる障害はタイマ待ち', tone: 'k', h: 250, draw: (x, y) => {
         const R = [['LACP メンバ断', 0.03, '0〜数発（即時に再計算）', 'g'], ['WAN 物理断', 0.03, '数発（リンクダウンで隣接ダウン）', 'g'], ['コア電源断（HSRP hold 3 秒）', 15, '最大 15 発 = 3 秒', 'a'], ['WAN 網内断（OSPF dead 40 秒）', 200, '最大 200 発 = 40 秒', 'r']];

@@ -173,12 +173,12 @@
   } }]);
   append('l1-media', '取り付けた後の確認', [{ fig: domFig, memo: 'l1-media:5', body: {
     need: 'リンクが up していても、受信パワーが下限に近いと、温度や汚れのわずかな変化で CRC エラーが出始めます。',
-    what: 'モジュールは DOM（SFF-8472）で温度・電圧・送信パワー・受信パワーを測り、閾値（High/Low の Alarm と Warning）も持っています。',
+    what: 'モジュールは DOM（SFF-8472）で温度・電圧・送信パワー・受信パワーを測り、しきい値（High/Low の Alarm と Warning）も持っています。',
     result: '受信パワーと Low Warning の差を見ると、損失にどれだけ余裕があるかが分かります。差が小さければ、清掃やケーブルの交換を計画します。',
     check: '<code>show interfaces Te1/1/1 transceiver detail</code> の Optical Rx Power の行と、その行の Low Warn・Low Alarm の値を比べます。',
   } }]);
   after('l1-media', '取り付けた後の確認', { h: '使用例: 建物内と建物間の 10G', fig: useMedia, memo: 'l1-media:7', body: {
-    need: '1F のアクセス SW をコア SW に 10G で接続します（150 m、既設は OM4）。別棟のコア SW とは 3 km 離れています。',
+    need: '1F のアクセススイッチをコアスイッチに 10G で接続します（150 m、既設は OM4）。別棟のコアスイッチとは 3 km 離れています。',
     what: '建物内は OM4 と 10GBASE-SR、建物間は OS2 と 10GBASE-LR を両端に使います。損失をファイバとコネクタの合計で見積もります。',
     result: 'どちらも見積もりの損失が小さく、取り付け後の Rx パワーは Low Warning より 6 dB 以上大きい値でした。',
     check: '両端で <code>show interfaces transceiver detail</code> の Rx パワーを記録し、運用中の基準値にします。',
@@ -294,9 +294,9 @@
     return svg(720, P.ys[1] + P.h + 8, s, '「ファイルコピーが遅い」を IF カウンタで調べる');
   })();
 
-  lead('l1-counters', 'IF カウンタは、インターフェースが送受信したフレーム数と、エラー・破棄の数を、起動時（または clear 時）から数えた値です。SNMP でも IF-MIB（RFC 2863）の ifInErrors などとして読めます。', [
+  lead('l1-counters', 'IF カウンタは、IF（インターフェース）が送受信したフレーム数と、エラー・破棄の数を、起動時（または clear 時）から数えた値です。SNMP でも IF-MIB（RFC 2863）の ifInErrors などとして読めます。', [
     'カウンタは累計です。時間を置いて 2 回読み、増分で判断します。', '自分の input errors（CRC）は、対向から自分への向きの問題です。両端を見ます。', 'CRC はケーブル・光・デュプレックス不一致、output drops は帯域の不足です。', '光のリンクの CRC は、<code>show interfaces transceiver</code> の Rx パワーと合わせて見ます。']);
-  tag('l1-counters', 'base', 'インターフェースのカウンタとは', 'l1-counters:1');
+  tag('l1-counters', 'base', 'IF のカウンタとは', 'l1-counters:1');
   tag('l1-counters', 'base', 'show interfaces の読みどころ', 'l1-counters:2');
   tag('l1-counters', 'mech', '処理の順番とカウンタ', 'l1-counters:3');
   tag('l1-counters', 'base', '累計ではなく増分で見る', 'l1-counters:4');

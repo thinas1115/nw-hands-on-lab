@@ -32,4 +32,4 @@ links:
   - {type: lan-cable, endpoints: ["L2-SW:Gi0/40", "PC-V40:eth0"], speed: 1G, media: UTP Cat6}
 views:
   - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], note: 各 VLAN は代表端末のみ記載}
-  - {id: l3, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all, note: "Gi0/0 (203.0.113.2/30) で ISP へ PAT。Gi0/1 はサブインターフェースでVLANを終端"}
+  - {id: l3, title: 論理構成 (VLAN / サブネット), layers: [logical], show_l3: all, note: "Gi0/0 (203.0.113.2/30) で ISP へ NAPT。Gi0/1 はサブ IF でVLANを終端"}

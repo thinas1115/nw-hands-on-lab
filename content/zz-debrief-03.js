@@ -29,7 +29,7 @@ NW.setDebriefs({
   },
 
   'rt-floating-static': {
-    why: `<p>ルーティングテーブル（RIB）に入る経路は、まずプレフィックスが最も長いものが選ばれます。同じプレフィックスが複数の情報源から来たときだけ、AD（Administrative Distance、情報源の優先度）の小さい方が RIB に入ります。OSPF は 110、スタティックは既定で 1 です。</p>
+    why: `<p>経路表（RIB）に入る経路は、まずプレフィックスが最も長いものが選ばれます。同じプレフィックスが複数の情報源から来たときだけ、AD（Administrative Distance、情報源の優先度）の小さい方が RIB に入ります。OSPF は 110、スタティックは既定で 1 です。</p>
 <p>フローティングスタティックは、この仕組みを使って「同じプレフィックス・AD を 111 以上」にしたスタティックです。平常時は OSPF（110）が勝ち、スタティックは RIB に入らずに待機します。主回線が切れて OSPF の 10.0.0.0/8 が消えると、待機していたスタティックが RIB に入ります。主回線が戻れば OSPF が再び勝ち、自動で主回線に戻ります。</p>
 <div class="calc">平常時（10.0.100.10 宛て）
   OSPF  10.0.0.0/8  AD 110  ← RIB に入る
@@ -56,7 +56,7 @@ NW.setDebriefs({
   },
 
   'ospf-mtu-exstart': {
-    why: `<p>OSPF のネイバーは Down → Init → 2-Way → ExStart → Exchange → Loading → Full と進みます。ExStart と Exchange は、お互いの LSDB の目次（DBD パケット）を交換する段階です。DBD にはインタフェースの IP MTU が入っていて、受け取った側は「相手の MTU が自分より大きければ DBD を受け取らない」というチェックをします（RFC 2328 10.6）。</p>
+    why: `<p>OSPF のネイバーは Down → Init → 2-Way → ExStart → Exchange → Loading → Full と進みます。ExStart と Exchange は、お互いの LSDB の目次（DBD パケット）を交換する段階です。DBD には IF の IP MTU が入っていて、受け取った側は「相手の MTU が自分より大きければ DBD を受け取らない」というチェックをします（RFC 2328 10.6）。</p>
 <p>HQ-RT01 は IP MTU 1500、BR-RT02 は 1400 でした。BR-RT02 は HQ-RT01 の DBD（MTU 1500）を受け取らずに捨てるので、BR-RT02 は EXSTART に残って DBD を送り直し続け、HQ-RT01 は EXCHANGE に進んだまま止まります。BR-RT02 の debug に出る「Nbr 1.1.1.1 has larger interface MTU」と「Retransmitting DBD」がその記録です。</p>
 <p>キャリアの網は 1400 を超える IP パケットを通さないので、超えたものは網内で捨てられます。HQ-RT01 を 1500 のままにすると、OSPF だけでなく大きな業務パケットも届きません。</p>`,
     qa: [
@@ -79,7 +79,7 @@ NW.setDebriefs({
   },
 
   'ospf-passive-default': {
-    why: `<p><code>passive-interface</code> にしたインタフェースでは OSPF の Hello を送受信しません。インタフェースのネットワーク自体は OSPF で広告されますが、その先のルータとネイバーにはなりません。<code>passive-interface default</code> は全インタフェースを passive にするので、ネイバーが必要な IF だけ <code>no passive-interface</code> で外す必要があります。</p>
+    why: `<p><code>passive-interface</code> にした IF では OSPF の Hello を送受信しません。IF のネットワーク自体は OSPF で広告されますが、その先のルータとネイバーにはなりません。<code>passive-interface default</code> は全 IF を passive にするので、ネイバーが必要な IF だけ <code>no passive-interface</code> で外す必要があります。</p>
 <p>作業者は手順書どおり Gi0/1 を no passive にしましたが、実際のアップリンクは Gi0/0 で、Gi0/1 は shutdown 中の未使用ポートでした。Gi0/0 が passive のままなので CORE-RT01 とのネイバーが落ち、DIST-RT01 は本社の経路とデフォルトルートを失いました。3F/4F の通信は DIST-RT01 で行き先がなくなっています。</p>`,
     qa: [
       `<b>設問1（原因）</b> 正解は「アップリンク Gi0/0 が passive のまま」です。<code>show ip protocols</code> の Passive Interface(s) に Gi0/0 があり、<code>show cdp neighbors</code> で CORE-RT01 につながっているのは Gi0/0 です。network 文（10.0.0.0/8）は全 IF を含んでいて正しく、Vlan30/40 も OSPF に入っています。CORE-RT01 の停止や RID 重複なら、passive の設定とは無関係に別の兆候（ログなど）が出ます。`,

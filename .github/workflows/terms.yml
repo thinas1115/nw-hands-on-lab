@@ -1,0 +1,22 @@
+# サイト内の用語が一覧（docs/terms.md）どおりかを確かめる
+name: 用語がそろっているか
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  terms:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: チェック自体の試験
+        run: node --test tools/terms.test.js
+      - name: 使わない言い方を探す
+        run: |
+          code=0
+          node tools/terms.js > "$RUNNER_TEMP/out.txt" || code=$?
+          { echo '```'; cat "$RUNNER_TEMP/out.txt"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$code" = 0 ] || echo "::error::使わない言い方が残っています。一覧はこのジョブの Summary、決まりは docs/terms.md"
+          exit "$code"

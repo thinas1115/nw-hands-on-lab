@@ -5,7 +5,7 @@ devices:
   - id: FW01
     site: hq
     role: firewall
-    platform: "PAT 203.0.113.10"
+    platform: "NAPT 203.0.113.10"
     interfaces: [{name: outside}, {name: inside}]
   - {id: CORE1, site: hq, role: l3switch, interfaces: [{name: Gi1/0/1}, {name: Gi1/0/22}, {name: Gi1/0/23}, {name: Gi1/0/24}]}
   - {id: ACC-1F, site: hq, role: l2switch, interfaces: [{name: Gi1/0/49}]}

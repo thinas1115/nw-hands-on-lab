@@ -288,7 +288,7 @@ Gi1/0/7             Desg FWD 4         128.7    P2p`,
     tasks: [
       { kind: 'table', title: '新しいポートに入れる設定', q: '今のポートの設定を調べ、新しいポートに入れる値を記入してください（VLAN は 10,20,30 のように書く）。',
         rowHead: '項目', cols: [{ key: 'core', label: 'CORE-SW01 Te2/0/7' }, { key: 'acc', label: 'ACC-SW07 Te1/1/1' }],
-        rows: [{ label: 'description' }, { label: 'native VLAN' }, { label: '許可 VLAN（allowed）' }, { label: 'その他の設定' }],
+        rows: [{ label: 'description' }, { label: 'ネイティブ VLAN' }, { label: '許可 VLAN（allowed）' }, { label: 'その他の設定' }],
         check: rows => {
           const n = v => String(v).replace(/\s/g, '').toUpperCase(); const errors = {};
           if (n(rows[0].core) !== 'DL-ACC-SW07' || n(rows[0].acc) !== 'UL-CORE-SW01') errors[0] = '今のポートの description と同じ名前にする';
@@ -603,7 +603,7 @@ Gi1/0/7             Desg FWD 4         128.7    P2p`,
         <tr><td rowspan="4">BR-RT01<br>（ルータ）</td><td>LAN 側</td><td>Gi0/0/1: 10.20.255.2/30（NAT inside）</td></tr>
         <tr><td>WAN 側</td><td>Gi0/0/0: 203.0.113.2/30（NAT outside）、デフォルトルート → 203.0.113.1</td></tr>
         <tr><td>ルーティング</td><td>OSPF 1、area 0（Gi0/0/1 のみ）。デフォルトルートを OSPF で配る</td></tr>
-        <tr><td>NAT</td><td>10.20.0.0/16 を Gi0/0/0 のアドレスに変換（PAT）。ACL 番号は 1</td></tr></table></div>
+        <tr><td>NAT</td><td>10.20.0.0/16 を Gi0/0/0 のアドレスに変換（NAPT）。ACL 番号は 1</td></tr></table></div>
       <div class="card" style="background:#f8fafc"><b>試験項目</b><ol>
         <li>PC-A（VLAN 10）、PC-B（VLAN 20）が DHCP でアドレスを取得し、GW と SRV01 に ping が通る</li>
         <li>CORE-SW01 と BR-RT01 の OSPF 隣接が FULL、CORE-SW01 がデフォルトルートを OSPF で学習している</li>

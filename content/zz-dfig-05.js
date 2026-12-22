@@ -29,7 +29,7 @@
     ]) }],
     'acl-design-server': [{ fig: cmp('サーバ保護 ACL は「具体的な許可 → サーバ宛ての残りを拒否 → それ以外は許可」の 3 段', [
       { head: 'Vlan10 の inbound ACL で、どの通信が通るか', tone: 'k', h: 320, draw: (x, y) => {
-        const u = node(x + 60, y + 140, 'pc', 'ユーザ', { sub: '10.10.0.0/24' }), sw = node(x + 190, y + 140, 'l3', 'L3SW', { sub: 'Vlan10 in' });
+        const u = node(x + 60, y + 140, 'pc', 'ユーザ', { sub: '10.10.0.0/24' }), sw = node(x + 190, y + 140, 'l3', 'L3 スイッチ', { sub: 'Vlan10 in' });
         const S = [['Web 10.100.0.10', 'TCP 80 / 443 許可', 'g'], ['DNS 10.100.0.53', 'UDP・TCP 53 許可', 'g'], ['File 10.100.0.20', 'TCP 445 経理 /26 のみ', 'g'], ['他のサーバ宛て', 'deny（要件 5）', 'r'], ['インターネット・他拠点', 'permit（要件 6）', 'g']];
         let s = u.s + sw.s + ln(u, sw);
         S.forEach(([n, p, c], i) => { const yy = y + 36 + i * 52; s += box(x + 320, yy - 19, 150, 38, [n, p], { c: c === 'r' ? 'r' : 'w', size: 11 }) + arrow(x + 224, y + 140, x + 318, yy, { c, w: 1.6 }); });
@@ -41,14 +41,14 @@
           + [[0, 'start', 0], [63, 'end', -3], [64, 'start', 3], [255, 'end', 0]].map(([v, a, d]) => t((v === 63 ? X(64) : v === 255 ? X(256) : X(v)) + d, y + 104, String(v), { size: 10, anchor: a, fill: C.sub })).join('')
           + t(x + 20, y + 130, '64 アドレス = /26 → 255.255.255.255 − 255.255.255.192 = 0.0.0.63', { size: 11 });
       }, note: ['ワイルドカードは「ブロックサイズ − 1」です。0.0.0.64 は誤り。', '境界の確認: 10.10.0.63 は許可、10.10.0.64 は後ろの deny で拒否。'] },
-      { head: 'ACL は戻りを覚えない: Vlan10 の inbound ACL は戻りパケットを評価しない', tone: 'a', h: 170, draw: (x, y) => { const c = chain(x + 60, y + 62, 190, [['pc', 'ユーザ'], ['l3', 'L3SW', 'Vlan10 in に ACL'], ['server', 'サーバ']]);
+      { head: 'ACL は戻りを覚えない: Vlan10 の inbound ACL は戻りパケットを評価しない', tone: 'a', h: 170, draw: (x, y) => { const c = chain(x + 60, y + 62, 190, [['pc', 'ユーザ'], ['l3', 'L3 スイッチ', 'Vlan10 in に ACL'], ['server', 'サーバ']]);
         return c.s + c.go(0, 1, { c: 'b', label: '評価する（in）' }) + c.go(2, 1, { c: 'k', label: '戻り', ly: 15 }) + c.go(1, 0, { c: 'k', label: '評価しない（out）', ly: 15 }); },
         note: ['IOS の ACL はステートレスで、セッションを覚えて戻りを自動許可する機能はありません。', 'ユーザ側 SVI の inbound に付けると、戻りは Vlan10 の outbound を通るのでこの ACL は関係しません。'] },
     ]) }],
     'nat-inside-missing': [{ fig: cmp('NAT は ip nat inside の IF で受け、ip nat outside の IF から出るパケットだけを変換する', [
       { head: '既存の VLAN 10: Gi0/1.10 は ip nat inside', tone: 'g', h: 170, draw: (x, y) => { const c = chain(x + 60, y + 62, 190, [['pc', 'VLAN 10 の PC'], ['router', 'EDGE-RT01', 'Gi0/1.10 inside'], ['isp', 'ISP']]);
         return c.s + c.go(0, 1, { c: 'b', label: '送信元 10.10.0.x' }) + c.go(1, 2, { c: 'g', label: '203.0.113.2:ポート' }); },
-        note: ['inside で受けて outside（Gi0/0）から出るので、NAT-SRC（10.0.0.0/8）に一致した送信元が 203.0.113.2 に変換されます（PAT）。'] },
+        note: ['inside で受けて outside（Gi0/0）から出るので、NAT-SRC（10.0.0.0/8）に一致した送信元が 203.0.113.2 に変換されます（NAPT）。'] },
       { head: '新設の VLAN 40: Gi0/1.40 に ip nat inside が無い', tone: 'r', h: 170, draw: (x, y) => { const c = chain(x + 60, y + 62, 190, [['pc', 'VLAN 40 の PC'], ['router', 'EDGE-RT01', '!Gi0/1.40 inside なし'], ['isp', 'ISP']]);
         return c.s + c.go(0, 1, { c: 'b', label: '送信元 10.40.0.15' }) + c.go(1, 2, { c: 'r', label: '10.40.0.15 のまま', trim: [10, 30], ng: true }); },
         note: ['NAT-SRC に含まれていても、受けた IF が inside でなければ変換されません。', '送信元がプライベートアドレスのまま ISP に出て、ISP で捨てられます。', '社内（他 VLAN）宛ては inside → inside で元々 NAT しないので、社内だけは通ります。'] },

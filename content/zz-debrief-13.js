@@ -90,7 +90,7 @@ DHCP の除外範囲 10.30.0.1〜.9 だけ → 固定 IP の複合機 .25 が配
 <div class="calc">トンネル IP MTU 1400
   通るパケット  : ping -M do -s 1372 → 1372 + ICMP 8 + IP 20 = 1400 ○
   通らないパケット: ping -M do -s 1472 → 1500 ×
-  TCP の大きいセグメント 1460 + 40 = 1500 ×（HQ-VPN のトンネル入口で廃棄）
+  TCP の大きいセグメント 1460 + 40 = 1500 ×（HQ-VPN のトンネル入口で破棄）
   ICMP type 3 code 4（HQ-VPN 10.0.254.1 → サーバ）→ FW-HQ が deny → サーバに届かない
 adjust-mss 1360 = 1400 − IP 20 − TCP 20
   BR-RT09 が SYN / SYN-ACK の MSS を 1360 に書き換え → 両端が最初から 1400 以下で送る</div>`,
@@ -98,7 +98,7 @@ adjust-mss 1360 = 1400 − IP 20 − TCP 20
       `<b>設問1（キャプチャで症状を確認）</b> 正解は「3 ウェイハンドシェイクと TLS ハンドシェイクは成功」「サーバは 1460 バイトのセグメントを再送し続け、PC に届かない」「SYN の MSS は双方 1460」の 3 つです。PC 側に ICMP type 3 code 4 は届いていません（届くべきなのはサーバ側で、それも FW で止まっています）。`,
       `<b>設問2（原因）</b> 正解は「トンネル入口が返す ICMP Fragmentation Needed を、FW-HQ が整理で拒否するようになった」です。トンネルの MTU 1400 は正しい設計値で、ICMP が届けば PMTUD でサイズを合わせられます。IPsec の鍵交換が失敗していれば小さいパケットも通りません。PC の NIC が 1500 なのは普通です。`,
       `<b>設問3（iperf3 で影響を見る）</b> 数十 Kbits/sec 以下で、ほぼ流れません。セッションは張れて小さいパケットは通るのに、大きいセグメントが全部消えるためです。<code>-M 1360</code> で MSS を小さくすると正常な速度が出るので、MTU の問題だと切り分けられます。`,
-      `<b>設問4（対処）</b> BR-RT09 の Tunnel0 に <code>ip tcp adjust-mss 1360</code> を入れます。adjust-mss はルータを通る SYN の MSS を書き換えるので、拠点側の 1 台で両方向に効きます。<code>ip mtu 1500</code> に上げると、外側の IPsec + GRE ヘッダが入らず、下位で分割や廃棄が起きます。adjust-mss は TCP にしか効かないので、FW で ICMP type 3 を許可に戻す対応も進めます。`,
+      `<b>設問4（対処）</b> BR-RT09 の Tunnel0 に <code>ip tcp adjust-mss 1360</code> を入れます。adjust-mss はルータを通る SYN の MSS を書き換えるので、拠点側の 1 台で両方向に効きます。<code>ip mtu 1500</code> に上げると、外側の IPsec + GRE ヘッダが入らず、下位で分割や破棄が起きます。adjust-mss は TCP にしか効かないので、FW で ICMP type 3 を許可に戻す対応も進めます。`,
       `<b>設問5（恒久対策）</b> FW で ICMP unreachable（特に code 4）を許可に戻す、全拠点のトンネルで adjust-mss を標準化、ICMP を一律に止めない方針、ポリシー変更後に大きいパケットの試験を入れる、削除する行の hitcnt を確認する、が入っていれば十分です。`,
     ],
     field: `<ol><li>「ログイン画面や一覧は出る、ダウンロードやコピーで止まる」「ping は通る」は、まず MTU を疑います。</li>
@@ -109,7 +109,7 @@ adjust-mss 1360 = 1400 − IP 20 − TCP 20
       `「セキュリティのため ICMP は全部止める」ポリシーで PMTUD を壊す。`,
       `トンネルの ip mtu を 1500 にして直そうとする。`,
       `adjust-mss で直ったので終わりにして、UDP（DNS の大きい応答、VPN 内の別の VPN など）で同じ問題が残る。`,
-      `ping のデフォルトサイズ（32/56 バイト）で疎通確認して「問題なし」と判断する。`,
+      `ping の既定のサイズ（32/56 バイト）で疎通確認して「問題なし」と判断する。`,
     ],
     ref: `<ul><li><code>ping -M do -s 1472</code>（Linux）、<code>ping -f -l 1472</code>（Windows）、<code>iperf3 -c X -M 1360</code></li>
 <li><code>ip mtu 1400</code>、<code>ip tcp adjust-mss 1360</code>、<code>show ip traffic</code></li>

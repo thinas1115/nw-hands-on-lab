@@ -14,12 +14,12 @@
     const P = panels(2, { dir: 'v', arrow: false, h: 186, heads: ['① 宛先 10.1.0.20 は同じサブネット（10.1.0.0/25）→ 相手に直接送る', '② 宛先 10.1.0.140 は別のサブネット（10.1.0.128/26）→ デフォルトゲートウェイに渡す'] });
     let s = P.s;
     let y = P.ys[0] + 92;
-    s += dev(110, y, 'pc', 'PC-A', { sub: '10.1.0.50/25' }) + dev(360, y, 'switch', 'L2 SW') + dev(610, y, 'pc', 'PC-B', { sub: '10.1.0.20/25' });
+    s += dev(110, y, 'pc', 'PC-A', { sub: '10.1.0.50/25' }) + dev(360, y, 'switch', 'L2 スイッチ') + dev(610, y, 'pc', 'PC-B', { sub: '10.1.0.20/25' });
     s += wire(134, y, 328, y) + wire(392, y, 586, y);
     s += side(134, y, 586, y, { off: -34, c: 'b', trim: [4, 4] }) + t(360, y - 44, '宛先 IP 10.1.0.20、宛先 MAC = PC-B', { size: 11.5, anchor: 'middle', fill: C.blue });
     s += t(360, y + 74, 'ARP で 10.1.0.20（相手そのもの）の MAC を調べて、フレームを PC-B に直接送る', { size: 11.5, anchor: 'middle' });
     y = P.ys[1] + 92;
-    s += dev(90, y, 'pc', 'PC-A', { sub: '10.1.0.50/25' }) + dev(270, y, 'switch', 'L2 SW') + dev(450, y, 'l3', 'GW', { sub: 'Vlan10: 10.1.0.1' }) + dev(630, y, 'phone', '電話', { sub: '10.1.0.140/26' });
+    s += dev(90, y, 'pc', 'PC-A', { sub: '10.1.0.50/25' }) + dev(270, y, 'switch', 'L2 スイッチ') + dev(450, y, 'l3', 'GW', { sub: 'Vlan10: 10.1.0.1' }) + dev(630, y, 'phone', '電話', { sub: '10.1.0.140/26' });
     s += wire(114, y, 238, y) + wire(302, y, 418, y) + wire(482, y, 608, y);
     s += side(114, y, 418, y, { off: -34, c: 'b', trim: [4, 4] }) + t(266, y - 44, '宛先 IP 10.1.0.140、宛先 MAC = GW', { size: 11.5, anchor: 'middle', fill: C.blue });
     s += side(482, y, 608, y, { off: -34, c: 'b', trim: [4, 4] }) + t(545, y - 44, 'GW がルーティング', { size: 11.5, anchor: 'middle', fill: C.blue });
@@ -68,13 +68,13 @@
     const P = panels(2, { dir: 'v', arrow: false, h: 214, heads: ['① PC-A のマスクを /24 と打ち間違えた（正しくは /25）', '② 同じ PC-A から、10.1.0.0/24 の外（例 10.2.0.10）へは届く'], tones: ['r', 'g'] });
     let s = P.s;
     let y = P.ys[0] + 96;
-    s += dev(90, y, 'pc', 'PC-A', { sub: '10.1.0.50/24（誤り）' }) + dev(270, y, 'switch', 'L2 SW') + dev(450, y, 'l3', 'GW', { sub: '10.1.0.1' }) + dev(630, y, 'phone', '電話', { sub: '10.1.0.140/26' });
+    s += dev(90, y, 'pc', 'PC-A', { sub: '10.1.0.50/24（誤り）' }) + dev(270, y, 'switch', 'L2 スイッチ') + dev(450, y, 'l3', 'GW', { sub: '10.1.0.1' }) + dev(630, y, 'phone', '電話', { sub: '10.1.0.140/26' });
     s += wire(114, y, 238, y) + wire(302, y, 418, y) + wire(482, y, 608, y);
     s += side(114, y, 238, y, { off: -34, c: 'r', trim: [4, 4] }) + t(176, y - 46, 'ARP: 10.1.0.140 の MAC は？', { size: 11.5, anchor: 'middle', fill: C.red });
     s += t(360, y - 44, '10.1.0.140 は 10.1.0.0/24 の中 → 直接送ろうとする', { size: 11.5, anchor: 'start', fill: C.red });
     s += ng(360, y + 66) + t(376, y + 66, '電話は VLAN 20 にいるので ARP に応答しない → 届かない', { size: 11.5, fill: C.red });
     y = P.ys[1] + 96;
-    s += dev(90, y, 'pc', 'PC-A', { sub: '10.1.0.50/24（誤り）' }) + dev(270, y, 'switch', 'L2 SW') + dev(450, y, 'l3', 'GW', { sub: '10.1.0.1' }) + dev(630, y, 'server', 'サーバ', { sub: '10.2.0.10' });
+    s += dev(90, y, 'pc', 'PC-A', { sub: '10.1.0.50/24（誤り）' }) + dev(270, y, 'switch', 'L2 スイッチ') + dev(450, y, 'l3', 'GW', { sub: '10.1.0.1' }) + dev(630, y, 'server', 'サーバ', { sub: '10.2.0.10' });
     s += wire(114, y, 238, y) + wire(302, y, 418, y) + wire(482, y, 610, y);
     s += side(114, y, 418, y, { off: -34, c: 'g', trim: [4, 4] }) + side(482, y, 610, y, { off: -34, c: 'g', trim: [4, 4] });
     s += t(266, y - 46, '10.2.0.10 は別のサブネット → GW へ', { size: 11.5, anchor: 'middle', fill: C.green });
@@ -86,7 +86,7 @@
   const useSub = (() => {
     let s = '';
     s += dev(360, 60, 'router', 'WAN ルータ', { sub: 'Gi0/0: 10.1.0.209/31' });
-    s += dev(360, 190, 'l3', 'L3 SW', { sub: 'Gi1/0/48: 10.1.0.208/31' });
+    s += dev(360, 190, 'l3', 'L3 スイッチ', { sub: 'Gi1/0/48: 10.1.0.208/31' });
     s += wire(360, 77, 360, 176, { w: 2 }) + t(372, 132, 'ルータ間リンク 10.1.0.208/31', { size: 11 });
     const V = [[130, 'VLAN 10（PC 120 台）', '10.1.0.0/25', 'GW 10.1.0.1'], [360, 'VLAN 20（電話 50 台）', '10.1.0.128/26', 'GW 10.1.0.129'], [590, 'VLAN 99（管理 10 台）', '10.1.0.192/28', 'GW 10.1.0.193']];
     V.forEach(([x, a, b, c]) => { s += wire(360, 237, x, 290, { w: 1.5 }) + box(x - 105, 290, 210, 62, [a, b, c], { c: 'w', size: 11.5 }); });
@@ -121,7 +121,7 @@
     need: 'VLSM で長さの違うサブネットを並べるとき、各サブネットはブロックサイズの倍数の位置からしか始められません。',
     what: '大きいサブネットから先に、境界に合わせて詰めて割り当てます。',
     result: '大きい順なら、未使用の範囲が後ろに 1 つにまとまり、後から大きいサブネットも追加できます。小さい順だと、境界に合わせるたびに使えない範囲が間に残り、合計の空きは同じでも大きいサブネットを追加できなくなります。',
-    check: 'アドレス台帳で、未使用の範囲が連続しているかを見ます。機器では <code>show ip route 10.1.0.0 255.255.254.0 longer-prefixes</code> で、範囲内のサブネットの並びを見ます。',
+    check: 'IP アドレス台帳で、未使用の範囲が連続しているかを見ます。機器では <code>show ip route 10.1.0.0 255.255.254.0 longer-prefixes</code> で、範囲内のサブネットの並びを見ます。',
   } }]);
   after('ip-subnet', '必要台数から決める（VLSM）', { h: 'マスクを打ち間違えたとき', fig: maskMiss, memo: 'ip-subnet:5', body: {
     need: 'PC やサーバのマスクを打ち間違えても、IP アドレスが正しければ多くの通信は届くため、設定の誤りに気付きにくいです。',
@@ -133,8 +133,8 @@
     need: '1 つのフロアに PC・電話・機器管理の VLAN と、上位へのルータ間リンクがあり、使えるアドレスは 10.1.0.0/23 だけです。',
     what: '必要な台数に、ネットワークアドレス・ブロードキャスト・GW・予備の分を足して、大きい順に割り当てます。PC 120 台 → /25、電話 50 台 → /26、管理 10 台 → /28、ルータ間リンク → /31。',
     result: 'VLAN 10 の PC（10.1.0.50/25）が電話（10.1.0.140）宛に送ると、別のサブネットなので GW 10.1.0.1 に渡されます。.210 以降は連続した空きとして残ります。',
-    check: 'L3 SW で <code>show ip interface brief</code>（各 VLAN IF のアドレス）と <code>show ip route connected</code>（各サブネット）を見ます。',
-  }, cfg: [['設定例: L3 SW の VLAN IF', ['interface Vlan10', ' ip address 10.1.0.1 255.255.255.128', 'interface Vlan20', ' ip address 10.1.0.129 255.255.255.192', 'interface Vlan99', ' ip address 10.1.0.193 255.255.255.240', 'interface GigabitEthernet1/0/48', ' no switchport', ' ip address 10.1.0.208 255.255.255.254']]] });
+    check: 'L3 スイッチで <code>show ip interface brief</code>（各 VLAN IF のアドレス）と <code>show ip route connected</code>（各サブネット）を見ます。',
+  }, cfg: [['設定例: L3 スイッチの VLAN IF', ['interface Vlan10', ' ip address 10.1.0.1 255.255.255.128', 'interface Vlan20', ' ip address 10.1.0.129 255.255.255.192', 'interface Vlan99', ' ip address 10.1.0.193 255.255.255.240', 'interface GigabitEthernet1/0/48', ' no switchport', ' ip address 10.1.0.208 255.255.255.254']]] });
 
   // ================================================================ ip-plan
   const rtr = (x, y, name, sub) => dev(x, y, 'router', name, { sub });
@@ -171,7 +171,7 @@
 
   // 集約した範囲の中のサブネットが止まったとき（Null0）
   const null0 = (() => {
-    const P = panels(2, { dir: 'v', arrow: false, h: 190, heads: ['① 平常時: 10.2.30.5 宛は、本社 → 大阪 ABR → VLAN 30 と届く', '② 大阪の VLAN 30 が止まった: 本社の集約経路は残り、大阪 ABR の Null0 で廃棄'], tones: ['k', 'r'] });
+    const P = panels(2, { dir: 'v', arrow: false, h: 190, heads: ['① 平常時: 10.2.30.5 宛は、本社 → 大阪 ABR → VLAN 30 と届く', '② 大阪の VLAN 30 が止まった: 本社の集約経路は残り、大阪 ABR の Null0 で破棄'], tones: ['k', 'r'] });
     let s = P.s;
     [0, 1].forEach(i => {
       const y = P.ys[i] + 74;
@@ -179,7 +179,7 @@
       s += wire(140, y, 350, y, { w: 2 }) + wire(410, y, 588, y, { w: 2, c: i ? 'r' : 'k', dash: !!i });
       s += side(140, y, 350, y, { off: -16, c: 'b', trim: [6, 6] }) + t(245, y - 26, '宛先 10.2.30.5', { size: 11.5, anchor: 'middle', fill: C.blue });
       if (!i) s += side(410, y, 588, y, { off: -16, c: 'b', trim: [6, 6] });
-      else s += ng(380, y + 64) + t(396, y + 64, ['10.2.30.0/24 は経路表から消え、', '10.2.0.0/16 → Null0 に一致して廃棄'], { size: 11.5, fill: C.red });
+      else s += ng(380, y + 64) + t(396, y + 64, ['10.2.30.0/24 は経路表から消え、', '10.2.0.0/16 → Null0 に一致して破棄'], { size: 11.5, fill: C.red });
       if (!i) s += t(380, y + 64, 'ABR の経路表: 10.2.30.0/24（最長一致）→ VLAN 30 へ', { size: 11.5, anchor: 'middle' });
     });
     return svg(720, P.ys[1] + P.h + 8, s, '集約範囲の中のサブネットが止まったとき');
@@ -192,14 +192,14 @@
     s += wire(340, 74, 172, 204, { w: 2 }) + wire(380, 74, 548, 204, { w: 2 });
     s += box(470, 290, 200, 46, ['10.2.50.0/24（福岡の VLAN）', '大阪の範囲から誤って払い出し'], { c: 'r', size: 11 }) + wire(570, 260, 570, 290, { w: 1.5 });
     s += side(340, 74, 172, 204, { off: 16, c: 'r', trim: [10, 12] }) + t(150, 120, '10.2.50.10 宛は 10.2.0.0/16 に一致 → 大阪へ', { size: 11.5, fill: C.red });
-    s += ng(150, 300) + t(150, 324, '大阪 ABR の Null0 で廃棄', { size: 11.5, anchor: 'middle', fill: C.red });
+    s += ng(150, 300) + t(150, 324, '大阪 ABR の Null0 で破棄', { size: 11.5, anchor: 'middle', fill: C.red });
     s += t(570, 140, '福岡の集約 10.4.0.0/16 には', { size: 11.5, anchor: 'middle' }) + t(570, 156, '10.2.50.0/24 が入らず、広告されない', { size: 11.5, anchor: 'middle' });
     return svg(720, 350, s, '他拠点のサブネットが範囲に混ざったとき');
   })();
 
   { const S = L('ip-plan');
     S.lead = 'アドレス計画は、拠点・用途ごとにどのアドレス範囲を使うかを先に決め、上位のルータで 1 本の経路にまとめられる（集約できる）ように割り当てる設計です。'
-      + '<ul class="lead-pts"><li>拠点ごとに連続した範囲を割り当てると、拠点の経路を 1 本（例 10.2.0.0/16）で広告できます。</li><li>集約すると、拠点の中のサブネットの増減が他拠点の経路表に伝わりません。ただし止まったサブネット宛の通信は、集約したルータまで届いて廃棄されます。</li><li>範囲に他拠点のサブネットが混ざると、その宛先は誤った拠点へ送られます。</li><li>他社・クラウドと範囲が重なると、VPN でつないだときに経路が衝突します。</li></ul>'; }
+      + '<ul class="lead-pts"><li>拠点ごとに連続した範囲を割り当てると、拠点の経路を 1 本（例 10.2.0.0/16）で広告できます。</li><li>集約すると、拠点の中のサブネットの増減が他拠点の経路表に伝わりません。ただし止まったサブネット宛の通信は、集約したルータまで届いて破棄されます。</li><li>範囲に他拠点のサブネットが混ざると、その宛先は誤った拠点へ送られます。</li><li>他社・クラウドと範囲が重なると、VPN でつないだときに経路が衝突します。</li></ul>'; }
 
   tag('ip-plan', '階層で払い出す', 'ip-plan:5');
   append('ip-plan', '集約', [{ fig: summCmp, memo: 'ip-plan:1', body: {
@@ -212,19 +212,19 @@
     need: '同じ数のサブネットでも、並び方によって 1 本に集約できる場合とできない場合があります。',
     what: '集約できるのは、/n の範囲（ブロックサイズの倍数から始まる連続した範囲）にちょうど収まるときだけです。/22 は第 3 オクテットで 4 つ分なので、0・4・8 から始まる範囲になります。',
     result: '10.2.0.0〜10.2.3.0 は 10.2.0.0/22 の 1 本になります。10.2.1.0〜10.2.4.0 は境界をまたぐので、/22 が 2 本になるか、使っていない範囲まで含む /21 になります。',
-    check: 'アドレス台帳で、拠点の範囲が境界から始まっているかを見ます。集約したルータで <code>show ip route 10.2.0.0 255.255.252.0 longer-prefixes</code> を実行し、範囲内のサブネットを見ます。',
+    check: 'IP アドレス台帳で、拠点の範囲が境界から始まっているかを見ます。集約したルータで <code>show ip route 10.2.0.0 255.255.252.0 longer-prefixes</code> を実行し、範囲内のサブネットを見ます。',
   } }]);
-  after('ip-plan', '集約できる払い出し方', { h: '集約したあとの廃棄', parts: [
+  after('ip-plan', '集約できる払い出し方', { h: '集約したあとの破棄', parts: [
     { fig: null0, memo: 'ip-plan:3', body: {
       need: '集約経路は、範囲の中のサブネットが 1 つでも残っていれば広告され続けます。止まったサブネット宛の通信も、集約したルータまで届きます。',
       what: '集約したルータ（Cisco IOS の OSPF の ABR・EIGRP・BGP）は、ループを防ぐために、集約範囲への Null0 の経路（discard route）を自動で入れます。',
-      result: '止まったサブネット宛のパケットは、最長一致で 10.2.0.0/16 → Null0 だけに一致し、大阪 ABR で廃棄されます。本社と大阪の間を行き来するループにはなりません。',
+      result: '止まったサブネット宛のパケットは、最長一致で 10.2.0.0/16 → Null0 だけに一致し、大阪 ABR で破棄されます。本社と大阪の間を行き来するループにはなりません。',
       check: '大阪 ABR で <code>show ip route 10.2.0.0 255.255.0.0 longer-prefixes</code> を実行し、O 10.2.0.0/16 is a summary, Null0 の行と、残っているサブネットを見ます。',
     } },
     { fig: misFwd, memo: 'ip-plan:4', body: {
       need: '拠点の範囲を決めても、払い出しの誤りで他の拠点の範囲からサブネットを使ってしまうことがあります。',
       what: '大阪の範囲 10.2.0.0/16 から、福岡の VLAN に 10.2.50.0/24 を払い出した場合です。福岡は自分の範囲 10.4.0.0/16 だけを集約して広告します。',
-      result: '10.2.50.0/24 はどこからも広告されないので、本社は 10.2.50.10 宛を 10.2.0.0/16 に一致させて大阪へ送り、大阪 ABR の Null0 で廃棄されます。',
+      result: '10.2.50.0/24 はどこからも広告されないので、本社は 10.2.50.10 宛を 10.2.0.0/16 に一致させて大阪へ送り、大阪 ABR の Null0 で破棄されます。',
       check: '本社で <code>show ip route 10.2.50.10</code> を実行し、意図した拠点（福岡）の経路で一致しているかを見ます。台帳の払い出しと機器の設定を突き合わせます。',
     } },
   ] });
@@ -250,7 +250,7 @@
     let s = P.s;
     [0, 1].forEach(i => {
       const y = P.ys[i] + 132;
-      s += dev(80, y, 'pc', 'PC-A', { sub: i ? '2001:db8:1:10::50' : '10.1.10.50' }) + dev(250, y, 'switch', 'L2 SW');
+      s += dev(80, y, 'pc', 'PC-A', { sub: i ? '2001:db8:1:10::50' : '10.1.10.50' }) + dev(250, y, 'switch', 'L2 スイッチ');
       s += wire(104, y, 218, y) + side(104, y, 218, y, { off: -22, c: 'b', trim: [4, 4] });
       s += t(161, y - 34, i ? 'NS: ::20 の MAC は？' : 'ARP: .20 の MAC は？', { size: 11, anchor: 'middle', fill: C.blue });
       [[-70, i ? '::10' : '.10', false], [0, i ? '::11' : '.11', false], [70, i ? '::20（対象）' : '.20（対象）', true]].forEach(([dy, a, tgt], k) => {
@@ -302,10 +302,10 @@
   // 使用例: /48 を VLAN ごとの /64 に分け、デュアルスタックで配る
   const useV6 = (() => {
     let s = '';
-    s += box(240, 20, 240, 40, ['回線事業者から 2001:db8:1::/48'], { c: 'w', bold: true, size: 12 });
+    s += box(240, 20, 240, 40, ['ISP から 2001:db8:1::/48'], { c: 'w', bold: true, size: 12 });
     [[110, 'VLAN 10', '2001:db8:1:10::/64'], [360, 'VLAN 20', '2001:db8:1:20::/64'], [610, 'VLAN 99', '2001:db8:1:99::/64']].forEach(([x, a, b]) => { s += wire(360, 60, x, 96, { w: 1.5 }) + box(x - 100, 96, 200, 44, [a, b], { c: 'w', size: 11.5 }); });
     s += t(20, 170, 'サブネット ID（4 つ目のブロック）を VLAN 番号にそろえる', { size: 11.5, fill: C.sub });
-    s += dev(150, 260, 'l3', 'L3 SW', { sub: 'Vlan10' }) + dev(560, 260, 'pc', 'PC');
+    s += dev(150, 260, 'l3', 'L3 スイッチ', { sub: 'Vlan10' }) + dev(560, 260, 'pc', 'PC');
     s += wire(182, 260, 536, 260, { w: 2 });
     s += box(40, 320, 250, 82, ['10.1.10.1/24', '2001:db8:1:10::1/64', 'fe80::1（リンクローカル）', 'RA: M=0 O=1'], { c: 'w', size: 11, align: 'left' });
     s += box(430, 320, 270, 82, ['10.1.10.50/24（DHCP）', '2001:db8:1:10:… /64（SLAAC）', '一時アドレス 2001:db8:1:10:…（RFC 8981）', 'GW: fe80::1 / 10.1.10.1'], { c: 'w', size: 11, align: 'left' });
@@ -342,9 +342,9 @@
     check: 'PC で <code>nslookup -type=AAAA 宛先</code> を実行し、AAAA が返るかを見ます。<code>ping -6</code> と <code>ping -4</code>、<code>tracert -6</code> で、IPv6 の経路が通っているかを確かめます。',
   } }]);
   after('ip-v6', 'デュアルスタック', { h: '使用例: /48 を VLAN に割り当てる', fig: useV6, memo: 'ip-v6:6', body: {
-    need: '回線事業者から 2001:db8:1::/48 を割り当てられた本社で、既存の IPv4 の VLAN に IPv6 を足します。',
-    what: 'VLAN ごとに /64 を割り当て、サブネット ID（4 つ目のブロック）を VLAN 番号にそろえます。L3 SW の VLAN IF に IPv4 と IPv6 の両方のアドレスを設定し、O=1 で DNS を DHCPv6 で配ります。',
+    need: 'ISP から 2001:db8:1::/48 を割り当てられた本社で、既存の IPv4 の VLAN に IPv6 を足します。',
+    what: 'VLAN ごとに /64 を割り当て、サブネット ID（4 つ目のブロック）を VLAN 番号にそろえます。L3 スイッチの VLAN IF に IPv4 と IPv6 の両方のアドレスを設定し、O=1 で DNS を DHCPv6 で配ります。',
     result: 'PC は RA を受けて SLAAC でアドレスを作り、GW を fe80::1 にします。AAAA のある宛先には IPv6、ない宛先には IPv4 で接続します。',
-    check: 'L3 SW で <code>show ipv6 interface brief</code>、PC で <code>ipconfig /all</code>（IPv6 アドレス、一時 IPv6 アドレス、リンクローカル、デフォルトゲートウェイ）を見ます。',
-  }, cfg: [['設定例: L3 SW の VLAN 10', ['ipv6 unicast-routing', 'interface Vlan10', ' ip address 10.1.10.1 255.255.255.0', ' ipv6 address 2001:db8:1:10::1/64', ' ipv6 address fe80::1 link-local', ' ipv6 nd other-config-flag']]] });
+    check: 'L3 スイッチで <code>show ipv6 interface brief</code>、PC で <code>ipconfig /all</code>（IPv6 アドレス、一時 IPv6 アドレス、リンクローカル、デフォルトゲートウェイ）を見ます。',
+  }, cfg: [['設定例: L3 スイッチの VLAN 10', ['ipv6 unicast-routing', 'interface Vlan10', ' ip address 10.1.10.1 255.255.255.0', ' ipv6 address 2001:db8:1:10::1/64', ' ipv6 address fe80::1 link-local', ' ipv6 nd other-config-flag']]] });
 })();

@@ -176,7 +176,7 @@ ${a.has('nhs') && !a.has('refresh') ? '（※ 設定変更は、ルートの再�
         options: ['同等で問題ない。どちらでもよい', '動作はするが、外部接続セグメントを IGP に載せると外部の変化が IGP に波及し、拠点ごとに同様の対応が必要になる。エッジで next-hop-self が一般的', 'OSPF では /30 は広告できないので不可', 'BGP の経路が OSPF に再配布されるので危険'],
         answer: 1, explain: 'どちらも実務で見かけますが、エッジで next-hop-self をかけ、内部はループバック/内部アドレスだけで完結させるのが一般的で影響範囲が小さい設計です。' },
     ],
-    debrief: `<h3>ポイント</h3><ul><li>iBGP: ネクストホップ不変、AS パス不変、iBGP で学んだ経路は他の iBGP へ再広告しない（スプリットホライズン → フルメッシュ or RR）。</li><li>「BGP テーブルにはあるのにルーティングテーブルにない」→ まず next hop の到達性と best (>) を確認。</li><li>ポリシー変更後は <code>clear ip bgp ... soft in/out</code>。</li></ul>`,
+    debrief: `<h3>ポイント</h3><ul><li>iBGP: ネクストホップ不変、AS パス不変、iBGP で学んだ経路は他の iBGP へ再広告しない（スプリットホライズン → フルメッシュ or RR）。</li><li>「BGP テーブルにはあるのに経路表にない」→ まず next hop の到達性と best (>) を確認。</li><li>ポリシー変更後は <code>clear ip bgp ... soft in/out</code>。</li></ul>`,
   };
 
   // ---------------------------------------------------------------- multihoming design

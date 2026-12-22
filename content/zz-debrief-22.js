@@ -83,10 +83,10 @@ show interfaces Gi1/1/2 status: notconnect（1000BaseLX SFP）→ 物理リン�
     qa: [
       `<b>設問1（フラグ）</b> Po1 = SU、Gi1/1/1 = P、Gi1/1/2 = D です。D は物理リンクの down で、LACP の条件不一致の s・I とは違います。`,
       `<b>設問2（影響）</b> Gi1/1/1 で通信は続いていて、帯域は 1 本分です。Gi1/1/1 も切れると 3F は通信できなくなります。`,
-      `<b>設問3（報告）</b> 時刻、IF、今の状態、確認が必要な場所（対向・SFP の受信レベル・ケーブル）を報告します。Po1 を張り直すと残りの通信も止まります。`,
+      `<b>設問3（報告）</b> 時刻、IF、今の状態、確認が必要な場所（対向・SFP の Rx パワー・ケーブル）を報告します。Po1 を張り直すと残りの通信も止まります。`,
     ],
     field: `<ol><li><code>show etherchannel summary</code> で Po とメンバの括弧の中を見ます。</li>
-<li>D なら物理リンク: <code>show interfaces &lt;IF&gt; status</code>、ログ、光なら <code>show interfaces &lt;IF&gt; transceiver</code> の受信レベル。</li>
+<li>D なら物理リンク: <code>show interfaces &lt;IF&gt; status</code>、ログ、光なら <code>show interfaces &lt;IF&gt; transceiver</code> の Rx パワー。</li>
 <li>s・I なら設定や LACP の問題: メンバの設定の違い、対向のモードを確かめます（Lv2）。</li>
 <li>報告: 何本中何本で動いているか、帯域、残りが切れたときの影響。</li></ol>`,
     pit: [
@@ -99,7 +99,7 @@ show interfaces Gi1/1/2 status: notconnect（1000BaseLX SFP）→ 物理リン�
 <li>Cisco Catalyst EtherChannel Configuration Guide</li></ul>`,
   },
   'acl-hit-direction-read': {
-    why: `<p>ACL は、インターフェイスに付けた方向（in / out）でパケットを照合し、上の行から順に見て最初に一致した行の permit / deny で決めます。どの行にも一致しないパケットは、表示されない最後の行（暗黙の deny）で破棄されます。各行の matches は一致したパケットの数なので、試す前と後で増えた行が、その通信を止めている行です。</p>
+    why: `<p>ACL は、IF に付けた方向（in / out）でパケットを照合し、上の行から順に見て最初に一致した行の permit / deny で決めます。どの行にも一致しないパケットは、表示されない最後の行（暗黙の deny）で破棄されます。各行の matches は一致したパケットの数なので、試す前と後で増えた行が、その通信を止めている行です。</p>
 <div class="calc">show ip interface Vlan20: Outgoing access list is TO-SRV（Vlan20 から送り出すときに照合）
 PC-15 → 10.1.20.30 TCP 443:
   行 10 permit tcp 10.1.10.0/24 → host 10.1.20.20 eq 443 … 宛先が違うので一致しない

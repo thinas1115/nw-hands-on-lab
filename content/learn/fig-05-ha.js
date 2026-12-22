@@ -159,7 +159,7 @@
   } }]);
   tag('ha-track', 'IP SLA', 'ha-track:3');
   append('ha-track', 'BFD', [{ fig: bfdTl, memo: 'ha-track:4', body: {
-    need: '途中に事業者の L2 装置がある回線では、対向の障害でも自分の IF は up のままです。OSPF は Dead（既定 40 秒）が切れるまで隣接を保ち、その間は止まった経路へ転送します。',
+    need: '途中にキャリアの L2 装置がある回線では、対向の障害でも自分の IF は up のままです。OSPF は Dead（既定 40 秒）が切れるまで隣接を保ち、その間は止まった経路へ転送します。',
     what: 'BFD は隣の機器と短い間隔（例: 300 ms）で制御パケットを送り合い、決めた回数（例: 3 回）続けて届かないとセッションを Down にして、登録した OSPF・BGP に知らせます。',
     result: 'OSPF は BFD の通知を受けてすぐ隣接を落とし、SPF で別の経路に切り替えます。検知は約 0.9 秒で、Dead の 40 秒を待ちません。',
     check: '<code>show bfd neighbors</code> の State（Up / Down）と、OSPF のログ <code>Neighbor Down: BFD node down</code> を見ます。',
@@ -216,7 +216,7 @@
   // 使用例: WAN 2 回線の OSPF に BFD と SPF の待ち時間
   const useConv = (() => {
     let s = '';
-    s += dev(110, 110, 'l3', 'CORE1') + dev(300, 50, 'router', 'WAN1') + dev(300, 180, 'router', 'WAN2') + dev(480, 50, 'switch', '事業者 L2') + dev(640, 110, 'router', 'BR1');
+    s += dev(110, 110, 'l3', 'CORE1') + dev(300, 50, 'router', 'WAN1') + dev(300, 180, 'router', 'WAN2') + dev(480, 50, 'switch', 'キャリア L2') + dev(640, 110, 'router', 'BR1');
     s += wire(140, 100, 270, 56) + wire(140, 120, 270, 174) + wire(332, 50, 448, 50) + wire(512, 56, 610, 100, { c: 'r', dash: true }) + wire(332, 180, 610, 120);
     s += ng(560, 66);
     s += side(140, 120, 270, 174, { off: 14, c: 'g', trim: [10, 10] }) + side(332, 180, 610, 120, { off: 14, c: 'g', trim: [10, 30] });
@@ -248,7 +248,7 @@
     check: 'ping の末尾の statistics（transmitted と received の差）と、no answer yet の行の icmp_seq で欠落の範囲を見ます。往路と復路で経路が違う場合は、両方向から測ります。',
   } }]);
   after('ha-converge', '実測する', { h: '使用例: WAN 2 回線の切替を速くする', fig: useConv, memo: 'ha-converge:5', body: {
-    need: '本社のコアと WAN ルータ 2 台が OSPF で、拠点への経路は WAN1 経由が主、WAN2 経由が予備です。WAN1 の回線は事業者の L2 装置を通るので、先の障害では IF が up のままです。',
+    need: '本社のコアと WAN ルータ 2 台が OSPF で、拠点への経路は WAN1 経由が主、WAN2 経由が予備です。WAN1 の回線はキャリアの L2 装置を通るので、先の障害では IF が up のままです。',
     what: '全ルータの WAN 側 IF に BFD（300 ms × 3）を設定して OSPF に登録し、SPF と LSA の最初の待ち時間を 50 ms にします。',
     result: 'BFD が約 0.9 秒で障害を検知して OSPF の隣接を落とし、50 ms 後に SPF を計算して、約 1〜2 秒で WAN2 経由に切り替わります。BFD なしでは Dead の 40 秒を待ちます。',
     check: 'WAN1 のログで <code>Neighbor Down: BFD node down</code> の時刻を、CORE1 の <code>show ip route 10.2.1.0</code> で via が WAN2 側になったことを見ます。0.1 秒間隔の ping で実測します。',

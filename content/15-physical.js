@@ -101,8 +101,8 @@ Te1/1/4   UL-DIST-SW02-2     err-disabled gbic-invalid`,
     },
     tasks: [
       { kind: 'order', title: 'チェックの順番', q: '光モジュールを挿して結線したあとのチェックを、確認する順に並べてください。',
-        items: ['ポートのランプ（現地で色と点滅を見る）', 'show interfaces status（connected か、err-disabled や notconnect ではないか）', 'show interfaces transceiver detail（受信パワーが閾値の範囲内か）', 'show inventory（型番が設計どおりか、純正か）', '速度・デュプレックス（10G・全二重でリンクしているか）', 'err-disabled・ログ・エラーカウンタ（エラーが出ていないか）'],
-        explain: '見た目（ランプ）→ リンクの状態 → 光の強さ → 部品の型番 → 速度 → エラーの順に、外側から内側へ確認していきます。どれか 1 つで NG が出たら、その場で止めて原因を調べます。' },
+        items: ['ポートのランプ（現地で色と点滅を見る）', 'show interfaces status（connected か、err-disabled や notconnect ではないか）', 'show interfaces transceiver detail（受信パワーがしきい値の範囲内か）', 'show inventory（型番が設計どおりか、純正か）', '速度・デュプレックス（10G・全二重でリンクしているか）', 'err-disabled・ログ・エラーカウンタ（エラーが出ていないか）'],
+        explain: '見た目（ランプ）→ リンクの状態 → 光パワー → 部品の型番 → 速度 → エラーの順に、外側から内側へ確認していきます。どれか 1 つで NG が出たら、その場で止めて原因を調べます。' },
       { kind: 'table', title: 'チェック結果', q: 'ACC-SW12 で確認し、今回増設した 2 ポートの結果を記入してください。',
         rowHead: 'ポート', cols: [{ key: 'st', label: 'Status', placeholder: 'connected など' }, { key: 'pid', label: 'PID（型番）', placeholder: '型番' }, { key: 'ok', label: '判定', placeholder: 'OK / NG' }],
         rows: [{ label: 'Te1/1/3' }, { label: 'Te1/1/4' }],
@@ -128,7 +128,7 @@ Te1/1/4   UL-DIST-SW02-2     err-disabled gbic-invalid`,
         explain: '作業員に交換を依頼 → <pre>interface Te1/1/4\n shutdown\n no shutdown</pre>err-disabled は「原因を取り除いてから、ポートを再起動する」が基本です。交換前に no shutdown しても、同じモジュールならすぐ err-disabled に戻ります。隠しコマンド <code>service unsupported-transceiver</code> で互換品を使えるようにする方法もありますが、メーカー保守の対象外になるので、設計で決めた部品に戻します。' },
       { kind: 'choice', title: '受信パワーの判断', q: '交換後、Te1/1/4 の受信パワーは -2.9 dBm でした（Low Warn -9.9、Low Alarm -11.9）。判断として正しいものは？',
         options: ['正常範囲。設置直後の値として記録しておく', '弱すぎるので光ファイバを交換する', 'マイナスなので異常', '強すぎるので減衰器を入れる'],
-        answer: 0, explain: 'dBm はマイナスが普通で、閾値の範囲（-1.0〜-9.9）に入っていれば正常です。設置直後の値を記録しておくと、後で汚れや劣化で少しずつ下がったときに気付けます。' },
+        answer: 0, explain: 'dBm はマイナスが普通で、しきい値の範囲（-1.0〜-9.9）に入っていれば正常です。設置直後の値を記録しておくと、後で汚れや劣化で少しずつ下がったときに気付けます。' },
     ],
   };
 
@@ -214,7 +214,7 @@ Te1/1/1   UL-CORE-SW01       ${s.vars.fixed ? 'connected  ' : 'notconnect '}  tr
   const dirty = {
     id: 'l1-fiber-dirty-connector', stage: 1, level: 2, type: 'trouble', time: '25分',
     title: '夜間バックアップが先月から 3 割遅い',
-    skills: ['受信パワーと損失', 'CRC エラー', '光コネクタの検査と清掃', 'SFF-8472 の閾値ログ'],
+    skills: ['受信パワーと損失', 'CRC エラー', '光コネクタの検査と清掃', 'SFF-8472 のしきい値ログ'],
     scenario: `
       <p>サーバ室のサーバ用スイッチ SRV-SW05 と DIST-SW01 の間（10G、<code>SFP-10G-SR</code>、OM4 20m、ラック間はパッチパネル経由）で、夜間バックアップが先月より 3 割遅くなりました。先週、ラックの増設工事でこのパッチパネル周りのケーブルを一度抜き差ししています。</p>
       <p>DIST-SW01、SRV-SW05 にログインでき、サーバ室の作業員にチャット（ONSITE）で作業を頼めます。作業員は光コネクタの端面を見るファイバスコープと、クリーナーを持っています。</p>
@@ -289,8 +289,8 @@ Te1/1/1             0     ${s.vars.cleaned && s.vars.cleared ? '      0' : s.var
         failMsg: 'まずスコープで汚れの場所を特定してもらい、その箇所を清掃してもらいます。',
         explain: '清掃後、受信パワーは -2.9 dBm（損失 0.5 dB）に戻り、CRC も増えなくなります。SFP の交換だけでは、汚れたコネクタが残っているので直りません（新しい SFP の差込口まで汚します）。' },
       { kind: 'multi', title: '再発防止', q: '再発を防ぐためにやるべきことをすべて選んでください。',
-        options: ['光コネクタを抜いたら必ずキャップを付ける。挿す前にスコープで見て、必要なら清掃する', '設置時の受信パワーを記録し、SFF8472 の閾値ログ（Rx power low warning）を監視の対象にする', 'CRC エラーの増加を監視して、しきい値でアラートを出す', '受信パワーの Low Warn の閾値を下げてログを出なくする'],
-        answer: [0, 1, 2], explain: '閾値ログ（%SFF8472-5-THRESHOLD_VIOLATION）は 12 月 4 日から出ていました。監視に入れていれば、バックアップが遅くなる前に気付けました。閾値を変えてログを消すのは、問題を見えなくするだけです。' },
+        options: ['光コネクタを抜いたら必ずキャップを付ける。挿す前にスコープで見て、必要なら清掃する', '設置時の受信パワーを記録し、SFF8472 のしきい値ログ（Rx power low warning）を監視の対象にする', 'CRC エラーの増加を監視して、しきい値でアラートを出す', '受信パワーの Low Warn のしきい値を下げてログを出なくする'],
+        answer: [0, 1, 2], explain: 'しきい値ログ（%SFF8472-5-THRESHOLD_VIOLATION）は 12 月 4 日から出ていました。監視に入れていれば、バックアップが遅くなる前に気付けました。しきい値を変えてログを消すのは、問題を見えなくするだけです。' },
     ],
   };
 

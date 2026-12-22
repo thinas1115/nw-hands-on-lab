@@ -24,7 +24,7 @@ circuits:
   - {id: c-inet, provider: ISP, service: インターネット, bandwidth: 1G}
 segments:
   - {id: fw-link, site: hq, name: FW接続, ipv4: 10.255.255.0/30}
-  - {id: guest, site: hq, name: 来客Wi-Fi, vlan: 50, ipv4: 10.50.0.0/24}
+  - {id: guest, site: hq, name: ゲスト Wi-Fi, vlan: 50, ipv4: 10.50.0.0/24}
   - {id: srv, site: hq, name: 社内サーバ, vlan: 100, ipv4: 10.0.100.0/24}
 links:
   - {type: wan-circuit, endpoints: ["FW:wan", inet], circuit: c-inet}

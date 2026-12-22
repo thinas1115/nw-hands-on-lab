@@ -20,4 +20,4 @@ links:
   - {type: wan-circuit, endpoints: ["PBX:eth0", inet], circuit: c2}
 views:
   - {id: physical, title: 物理構成, layers: [lan-cable, wan-circuit], order: declared, note: "拠点の PoE スイッチは省略"}
-  - {id: logical, title: 論理構成 (サブネット / NAT), layers: [logical], show_l3: all, order: declared, note: "電話の通信は Gi0/0 の 198.51.100.20 に PAT"}
+  - {id: logical, title: 論理構成 (サブネット / NAT), layers: [logical], show_l3: all, order: declared, note: "電話の通信は Gi0/0 の 198.51.100.20 に NAPT"}
