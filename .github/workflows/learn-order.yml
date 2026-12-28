@@ -1,0 +1,22 @@
+# 教材の説明の順番と、前提になる説明の抜けを確かめる（docs/learn-order.md）
+name: 教材の順番と抜け
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  learn-order:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: チェック自体の試験
+        run: node --test tools/learn_order.test.js
+      - name: 順番と抜けを確かめる
+        run: |
+          code=0
+          node tools/learn_order.js > "$RUNNER_TEMP/out.txt" || code=$?
+          { echo '```'; cat "$RUNNER_TEMP/out.txt"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$code" = 0 ] || echo "::error::説明の順番か、前提の説明に問題があります。一覧はこのジョブの Summary、直し方は docs/learn-order.md"
+          exit "$code"

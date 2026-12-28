@@ -32,6 +32,7 @@ DHCP（Dynamic Host Configuration Protocol）は、端末の起動時に IP ア�
 - リレー: ルータは受信したブロードキャストの DISCOVER の giaddr に受信 IF のアドレスを入れ、helper-address へユニキャストで送る。サーバは giaddr のサブネットに合うスコープからアドレスを選び、応答を giaddr へ返す。
 - 重複の確認: サーバは配る前に ping で使われていないかを確かめる実装が多い。クライアントは ACK の後に Gratuitous ARP で確かめ、重複していれば DECLINE を送る。
 - 不要になったアドレスは RELEASE で返す。サーバは NAK で REQUEST を拒否する（別のサブネットに移った端末など）。
+- REQUEST には選んだサーバの識別子（option 54）を入れてブロードキャストする。選ばれなかったサーバは、これを見て自分の OFFER が断られたと判断する（RFC 2131 3.1）。
 
 ## 6. 類似技術との違い
 - DHCP と SLAAC（IPv6）: SLAAC はルータ広告（RA）のプレフィックスから端末が自分でアドレスを作る。DHCPv6 はサーバが配る。
@@ -56,6 +57,7 @@ DHCP（Dynamic Host Configuration Protocol）は、端末の起動時に IP ア�
 4. リースの延長（T1 50%・T2 87.5%・満了）の時間軸。
 5. 不正な DHCP サーバが同じ VLAN にあるときに端末が誤った設定を受ける様子。
 6. 使用例の構成（3 章の機器・アドレス・設定の結果）。
+7. DHCP サーバが 2 台あるときの DORA（REQUEST もブロードキャストで送る理由）。
 
 ## 10. よくある誤り
 - helper-address を付け忘れ、サーバと別のサブネットの端末にアドレスが配られない。

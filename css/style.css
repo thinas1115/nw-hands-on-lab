@@ -284,6 +284,27 @@ details > summary.section-title { cursor: pointer; }
 .learn-hint{margin-top:8px;font-size:13px;color:var(--muted)}
 .learn-hint .learn-link{margin-left:6px}
 .learn-area h2{margin-top:26px}
+.learn-view{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin:14px 0 0}
+.learn-view button{font:inherit;font-size:14px;padding:6px 16px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer}
+.learn-view button:first-child{border-radius:8px 0 0 8px}
+.learn-view button:nth-child(2){border-radius:0 8px 8px 0;border-left:0}
+.learn-view button[aria-pressed=true]{background:#eff6ff;color:#1d4ed8;font-weight:600}
+.learn-view .small{margin-left:12px}
+.lc-no{display:inline-block;min-width:1.9em;margin-right:6px;padding:0 5px;border-radius:4px;background:#f1f5f9;color:#475569;font-size:12px;font-weight:600;text-align:center}
+.lc-step{font-size:12px;color:var(--muted);margin:2px 0 4px}
+.learn-termhint{margin-top:8px}
+@media(max-width:600px){.learn-sec{scroll-margin-top:120px}.learn-view .small{margin:8px 0 0}}
+.learn-pre{margin:0 0 10px;font-size:14px}
+.learn-pre b{margin-right:10px}
+.learn-pre a{margin-right:14px}
+.learn-term{font:inherit;color:inherit;padding:0;border:0;border-bottom:1.5px dotted #2563eb;border-radius:0;background:none;cursor:pointer}
+.learn-term:hover,.learn-term[aria-expanded=true]{background:#eff6ff}
+.learn-pop{position:absolute;z-index:60;box-sizing:border-box;padding:12px 14px;background:#fff;border:1px solid #94a3b8;border-radius:10px;box-shadow:0 8px 28px rgba(15,23,42,.18);font-size:14px}
+.learn-pop p{margin:4px 0 8px}
+.learn-pop .lp-head{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.learn-pop .lp-x{border:0;background:none;color:#64748b;font-size:15px;cursor:pointer;padding:2px 6px}
+.learn-pop .lp-fig{max-height:46vh;overflow:auto;margin:0 0 8px;border:1px solid var(--line);border-radius:6px}
+.learn-pop .lp-fig svg{display:block;max-width:100%;height:auto}
 .learn-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .learn-card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:var(--ink)}
 .learn-card:hover{border-color:var(--accent);text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.06)}

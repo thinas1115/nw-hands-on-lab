@@ -34,6 +34,7 @@
 - フローティング: `ip route 0.0.0.0 0.0.0.0 203.0.113.1 250`。主経路（AD 1 のスタティック、または OSPF 110 など）より大きい AD を付ける。主経路が RIB にある間は使われない。
 - IP SLA と track: `ip sla` で ICMP echo などを定期的に送り、`track 1 ip sla 1 reachability` で結果を追い、`ip route ... track 1` で失敗時に経路を消す。消えるとフローティングが RIB に入る。
 - BFD（`ip route static bfd`）: 対向との BFD で双方向の転送を確かめ、ミリ秒〜1 秒程度で検知して経路を消す。
+- デフォルトルート: `ip route 0.0.0.0 0.0.0.0 <ネクストホップ>`。`show ip route` に `Gateway of last resort is … to network 0.0.0.0` と `S* 0.0.0.0/0 [1/0]` が出る（Cisco 16448）。
 
 ## 6. 類似技術との違い
 - スタティックと動的ルーティング（OSPF・BGP）: 動的はトポロジの変化を自動で反映するが、隣接の設計と運用が必要。
@@ -59,6 +60,7 @@
 5. 出力 IF だけ指定したときの proxy ARP の動作。
 6. 使用例の構成（3 章の機器・アドレス・設定の結果）。
 7. スタティックルートとは: ip route を入れる前後の経路表と転送の 2 コマ。
+8. デフォルトルートを入れた後の show ip route（Gateway of last resort と S* の行）。
 
 ## 10. よくある誤り
 - 戻りの経路の入れ忘れ。
@@ -71,6 +73,7 @@
 - Cisco IOS IP Routing: Static Configuration Guide（Floating static, Static Route Object Tracking）
 - Cisco IOS IP SLAs Configuration Guide
 - RFC 5880 / 5881 Bidirectional Forwarding Detection
+- Cisco: Configure a Gateway of Last Resort that Uses IP Commands（Document ID 16448）
 
 ## 12. 教材の今の節と抜け
 - 今: 基本[戻りの経路 / フローティングスタティック / 切り替わる流れ]、設計[使い分けの基準]

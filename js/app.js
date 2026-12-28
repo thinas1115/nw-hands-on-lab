@@ -461,19 +461,69 @@
   const learnSkills = () => NW.skillmap.flatMap(a => a.skills);
   const hasLearn = id => !!(NW.learn && NW.learn[id]);
   const learnLink = (id, label) => hasLearn(id) ? `<a class="learn-link" href="#/learn/${id}">📘 ${esc(label || NW.skillIndex[id].name)}</a>` : '';
+  const LEARN_VIEW = 'nw-learn-view'; // 一覧の並べ方（order: 学ぶ順、area: 分野別）
+  const learnView = () => { try { return localStorage.getItem(LEARN_VIEW) === 'area' ? 'area' : 'order'; } catch (e) { return 'order'; } };
   function renderLearnIndex() {
-    const n = learnSkills().filter(s => hasLearn(s.id)).length;
-    let html = `<h1>教材</h1><p class="small">スキルマップの ${learnSkills().length} スキルを、図を中心に説明します（${n} スキル分）。演習で詰まったときは、課題ページのスキル名や「関連する教材」からここへ飛べます。物の見た目は <a href="#/parts">部品の図解</a> にあります。</p>`;
-    for (const a of NW.skillmap) {
-      html += `<div class="learn-area"><h2>${esc(a.name)}</h2><div class="learn-cards">${a.skills.map(sk => {
-        const L = NW.learn[sk.id];
+    const n = learnSkills().filter(s => hasLearn(s.id)).length, view = learnView(), order = NW.learnOrder.list();
+    const G = NW.learnOrder.groups(), lvs = [...new Set(G.map(g => g.lv))];
+    const card = id => {
+        const sk = NW.skillIndex[id], L = NW.learn[id];
         if (!L) return `<div class="learn-card none"><div class="lc-body"><div class="lc-name">${esc(sk.name)}</div><div class="small">準備中</div></div></div>`;
         const first = L.thumb ? { fig: L.thumb } : L.secs.find(x => x.fig); // thumb: 縮小図を指定するとき（最初の節が図の組 parts の教材）
-        return `<a class="learn-card" href="#/learn/${sk.id}"><div class="lc-thumb">${first ? first.fig : ''}</div><div class="lc-body"><div class="lc-name">${esc(sk.name)}</div><div class="small">${esc(L.lead.replace(/<[^>]+>/g, '').split('。')[0])}。</div><div class="lc-n">図 ${L.secs.filter(x => x.fig).length} 枚${(() => { const T = (NW.learnTab || {})[sk.id] || {}, ks = LEARN_TABS.filter(([k]) => T[k]).map(x => x[1]); return ks.length ? ' · ' + ks.join('・') : ''; })()}</div></div></a>`;
-      }).join('')}</div></div>`;
-    }
-    $app.innerHTML = html;
+        return `<a class="learn-card" href="#/learn/${sk.id}"><div class="lc-thumb">${first ? first.fig : ''}</div><div class="lc-body"><div class="lc-name">${view === 'order' ? `<span class="lc-no">${order.indexOf(id) + 1}</span>` : ''}${esc(sk.name)}</div>${view === 'order' ? `<div class="lc-step">${esc(G.find(g => g.ids.includes(id)).name)}</div>` : ''}<div class="small">${esc(L.lead.replace(/<[^>]+>/g, '').split('。')[0])}。</div><div class="lc-n">図 ${L.secs.reduce((k, x) => k + [x, ...(x.parts || [])].filter(q => q.fig).length, 0)} 枚${(() => { const T = (NW.learnTab || {})[sk.id] || {}, ks = LEARN_TABS.filter(([k]) => T[k]).map(x => x[1]); return ks.length ? ' · ' + ks.join('・') : ''; })()}</div></div></a>`;
+    };
+    const area = (h, ids) => `<div class="learn-area"><h2>${esc(h)}</h2><div class="learn-cards">${ids.map(card).join('')}</div></div>`;
+    $app.innerHTML = `<h1>教材</h1><p class="small">スキルマップの ${learnSkills().length} スキルを、図を中心に説明します（${n} スキル分）。演習で詰まったときは、課題ページのスキル名や「関連する教材」からここへ飛べます。物の見た目は <a href="#/parts">部品の図解</a> にあります。</p>
+      <div class="learn-view" role="group" aria-label="並べ方"><button type="button" data-v="order" aria-pressed="${view === 'order'}">学ぶ順</button><button type="button" data-v="area" aria-pressed="${view === 'area'}">分野別</button><span class="small">${view === 'order' ? '初めて学ぶときは 1 番から読みます。前のページで説明した用語を、後のページで使います。' : '調べたいスキルを分野から探すときに使います。'}</span></div>
+      ${view === 'area' ? NW.skillmap.map(a => area(a.name, a.skills.map(s => s.id))).join('')
+        : lvs.map(lv => area(NW.lvName(lv), G.filter(g => g.lv === lv && !g.sub).flatMap(g => g.ids))).join('')
+          + area('サブ（メインの後に、担当する仕事に合わせて読む）', G.filter(g => g.sub).flatMap(g => g.ids))}`;
+    $app.querySelectorAll('.learn-view button').forEach(b => b.onclick = () => { try { localStorage.setItem(LEARN_VIEW, b.dataset.v); } catch (e) {} renderLearnIndex(); });
   }
+  // まだ習っていない用語（学ぶ順で後のページで説明する用語）の、本文での最初の 1 回に短い説明を付ける。押すと、説明元の図とリンクが出る
+  let learnJump = null; // 用語の説明から移ったときに開く節の見出し
+  function markTerms(id) {
+    closeTerm();
+    const rest = new Set(NW.learnOrder.ahead(id));
+    const walk = document.createTreeWalker($app, NodeFilter.SHOW_TEXT, { acceptNode: x => x.parentElement.closest('.learn-lead,.learn-text') && !x.parentElement.closest('a,code,button,.learn-cfg,.learn-deep,h3') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+    const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+    nodes.forEach(node => {
+      const hits = [];
+      rest.forEach(g => { const m = new RegExp(g[1]).exec(node.data); if (m) hits.push([m.index, m[0].length, g]); });
+      hits.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+      let at = 0; const f = document.createDocumentFragment();
+      hits.forEach(([i, len, g]) => {
+        if (i < at) return;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'learn-term'; b.textContent = node.data.substr(i, len); b.setAttribute('aria-expanded', 'false'); b.onclick = () => openTerm(b, g);
+        f.append(node.data.slice(at, i), b); at = i + len; rest.delete(g);
+      });
+      if (at) { f.append(node.data.slice(at)); node.replaceWith(f); }
+    });
+    const lead = $app.querySelector('.learn-lead');
+    if ($app.querySelector('.learn-term')) lead.insertAdjacentHTML('beforeend', '<div class="learn-termhint small">点線の付いた用語は、後のページで詳しく説明します。押すと短い説明が出ます。</div>');
+  }
+  function closeTerm() { const p = document.querySelector('.learn-pop'); if (p) { p.opener.setAttribute('aria-expanded', 'false'); p.remove(); } }
+  function openTerm(btn, [name, , desc, id, h]) {
+    const was = btn.getAttribute('aria-expanded') === 'true'; closeTerm(); if (was) return;
+    const s = id && NW.learn[id].secs.find(x => x.h === h), fig = s && (s.fig || (s.parts || []).map(p => p.fig).find(Boolean));
+    const p = document.createElement('div');
+    p.className = 'learn-pop'; p.opener = btn; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', name);
+    p.innerHTML = `<div class="lp-head"><b>${esc(name)}</b><button type="button" class="lp-x" aria-label="閉じる">✕</button></div><p>${esc(desc)}</p>${fig ? `<div class="lp-fig">${fig}</div>` : ''}${id ? `<a href="#/learn/${id}">${esc(NW.skillIndex[id].name)}の「${esc(h)}」で読む</a>` : ''}`;
+    document.body.append(p);
+    const r = btn.getBoundingClientRect(), w = Math.min(520, document.documentElement.clientWidth - 24);
+    p.style.width = w + 'px';
+    p.style.left = window.scrollX + Math.max(12, Math.min(r.left, document.documentElement.clientWidth - w - 12)) + 'px';
+    p.style.top = window.scrollY + r.bottom + 6 + 'px';
+    btn.setAttribute('aria-expanded', 'true');
+    NW.K.fitHalo(p);
+    if (p.getBoundingClientRect().bottom > innerHeight) window.scrollBy(0, Math.min(p.getBoundingClientRect().bottom - innerHeight + 12, r.top - 130));
+    p.querySelector('.lp-x').onclick = () => { closeTerm(); btn.focus(); };
+    const a = p.querySelector('a'); if (a) a.onclick = () => { learnJump = h; closeTerm(); };
+  }
+  document.addEventListener('keydown', e => { const p = document.querySelector('.learn-pop'); if (e.key === 'Escape' && p) { const b = p.opener; closeTerm(); b.focus(); } });
+  document.addEventListener('click', e => { if (!e.target.closest('.learn-pop,.learn-term')) closeTerm(); });
+  window.addEventListener('hashchange', closeTerm);
   // 節の設定例。cfg: [[見出し, [行, ...]], ...]。行の「 ! 」以降と「!」で始まる行はコメントとして薄く表示
   function learnCfg(cfg) {
     if (!cfg || !cfg.length) return '';
@@ -521,16 +571,17 @@
     const tabDef = LEARN_TABS.find(x => x[0] === tab);
     const tabs = `<div class="learn-tabs">${LEARN_TABS.filter(([k]) => k === 'base' || T[k]).map(([k, name, d]) => `<a href="#/learn/${id}${k === 'base' ? '' : '/' + k}" class="${k === tab ? 'on' : ''}" title="${esc(d)}">${name}</a>`).join('')}</div>`;
     if (!sk || !L0) { $app.innerHTML = '<p>教材が見つかりません。 <a href="#/learn">教材の一覧へ</a></p>'; return; }
-    const all = learnSkills(), idx = all.indexOf(sk), prev = all[idx - 1], next = all[idx + 1];
+    const all = NW.learnOrder.list(), idx = all.indexOf(id), prev = NW.skillIndex[all[idx - 1]], next = NW.skillIndex[all[idx + 1]], pre = NW.learnOrder.pre(id);
     // 種別に合わせたタブでは、その種別の課題のうちこのスキルを扱うものだけを出す
     const inTab = l => LEARN_TYPES[tab] ? LEARN_TYPES[tab].includes(l.type) : true;
     const labs = NW.labs.filter(l => (l.skillIds || []).includes(id) && inTab(l));
     const drills = Object.entries(NW.drillSkills || {}).filter(([, v]) => v.includes(id)).map(([k]) => NW.drills.find(d => d.id === k)).filter(Boolean);
     const done = labs.filter(l => P.labs[l.id]?.done).length;
     $app.innerHTML = `
-      <div class="small"><a href="#/learn">教材</a> › ${esc(sk.area.name)}</div>
+      <div class="small"><a href="#/learn">教材</a> › ${esc(sk.area.name)}　学ぶ順 ${idx + 1} / ${all.length}</div>
       <h1>${esc(sk.name)}</h1>
       <p class="lead">${esc(sk.desc)}　<span class="small">${labs.length ? `関連する演習 ${done} / ${labs.length} 完了 · ` : ''}<a href="#/skills/${id}">スキルマップで見る</a></span></p>
+      ${pre.length ? `<p class="learn-pre"><b>先に読む教材</b>${pre.map(p => `<a href="#/learn/${p}">${esc(NW.skillIndex[p].name)}</a>`).join('')}</p>` : ''}
       ${tabs}
       <div class="card learn-lead"><b>${tab === 'base' ? '概要' : 'このタブで扱うこと'}</b>　${tab === 'base' ? L.lead : esc(tabDef[2]) + (L.lead ? `<div style="margin-top:6px">${L.lead}</div>` : '')}</div>
       <div class="learn-toc">${L.secs.map((x, i) => `<a href="javascript:void(0)" data-sec="${i}">${i + 1}. ${esc(x.h)}</a>`).join('')}${L.cmds ? '<a href="javascript:void(0)" data-sec="cmds">現場で使うコマンド</a>' : ''}${L.pitfalls ? '<a href="javascript:void(0)" data-sec="pit">よくあるつまずき</a>' : ''}<a href="javascript:void(0)" data-sec="rel">関連する演習</a></div>
@@ -544,7 +595,9 @@
       </section>
       <div class="row learn-nav">${prev ? `<a href="#/learn/${prev.id}">← ${esc(prev.name)}</a>` : ''}<span style="margin-left:auto"></span>${next ? `<a href="#/learn/${next.id}">${esc(next.name)} →</a>` : ''}</div>`;
     $app.querySelectorAll('.learn-toc a').forEach(a => a.onclick = () => document.getElementById('sec-' + a.dataset.sec).scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    markTerms(id);
     window.scrollTo(0, 0);
+    if (learnJump) { const i = L.secs.findIndex(x => x.h === learnJump); learnJump = null; if (i >= 0) document.getElementById('sec-' + i).scrollIntoView(); }
     NW.K.dropDupTitle($app);
     NW.K.fitHalo($app);
     // 詳しく欄の図は開いたときに縁取りの色を合わせる（閉じている間は大きさが取れない）

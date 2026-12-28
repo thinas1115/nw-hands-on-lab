@@ -36,6 +36,7 @@ NW 監視は、監視サーバが機器の応答・状態・統計値を定期�
 - Counter32（ifInOctets）は 10G の回線では約 3.4 秒で最大値（2^32 − 1）を超えて 0 に戻る（カウンタの折り返し）ため、高速 IF は 64 bit の ifHC 系を使う。
 - SNMPv3 のセキュリティレベル: noAuthNoPriv / authNoPriv / authPriv（認証と暗号化）。v1 / v2c はコミュニティ名を平文で送る。
 - しきい値: 監視サーバ側で「n 回連続で超えたら通知」と判定し、一時的な値で通知しない。
+- Trap は 1 回送るだけで確認応答がなく、届いたかを送信側は知らない。ifIndex は起動時に割り当てるので、固定する設定（ifIndex persistence）がなければ再起動で変わることがある（Cisco Catalyst 9000 SNMP Configuration Guide）。
 
 ## 6. 類似技術との違い
 - ポーリングと Trap: ポーリングは値の推移、Trap は状態変化の即時通知。両方を組み合わせる。
@@ -59,6 +60,8 @@ NW 監視は、監視サーバが機器の応答・状態・統計値を定期�
 4. 冗長の欠損: LAG メンバが 1 本切れても通信は続くが、監視で検知する。
 5. しきい値の判定（n 回連続で超えたら通知）と通知先の振り分け。
 6. 使用例の構成（3 章の機器・アドレス・設定の結果）。
+7. 監視サーバの Get と、機器からの Trap の向き。
+8. OID の階層と、1 つの値を指定した snmpget の結果。
 
 ## 10. よくある誤り
 - 10G の IF を ifInOctets（32 bit）で取り、カウンタの折り返しで利用率がおかしくなる。
@@ -71,6 +74,7 @@ NW 監視は、監視サーバが機器の応答・状態・統計値を定期�
 - RFC 3416 Version 2 of the Protocol Operations for SNMP
 - RFC 2863 The Interfaces Group MIB
 - Cisco IOS Network Management Configuration Guide: SNMP
+- Cisco Catalyst 9000 Management Configuration Guide: Simple Network Management Protocol（マネージャ・エージェント・MIB、Trap と Inform、ifIndex）
 
 ## 12. 教材の今の節と抜け
 - 今: 基本[監視の 3 つの手段 / 冗長の欠損 / しきい値と通知]、仕組み[SNMP のメッセージ / カウンタと帯域]、設計[監視の対象と場所]

@@ -40,6 +40,8 @@ OSPF（Open Shortest Path First、IPv4 は OSPFv2 RFC 2328、IPv6 は OSPFv3 RFC
 - DBD の MTU: DBD には IF の MTU が入っていて、受信側は自分の MTU より大きい値の DBD を受け取らない。MTU が違うと、MTU の小さい側が ExStart、大きい側が Exchange で止まる（Cisco 13684）。`ip ospf mtu-ignore` はこの確認を止めるだけで、大きいパケットの廃棄は解消しない。
 - ネットワークタイプ: broadcast（DR あり）、point-to-point（DR なし、2 台だけのリンクで設定すると隣接が速い）。両端で揃えないと、Hello 間隔の違いや DR の有無で隣接が不安定になる。
 - passive-interface: その IF で Hello を送受信しない。IF のサブネットは LSA で広告する。
+- ルータ ID: `router-id` の設定値 → ループバック IF の一番大きい IP → 動いている IF の一番大きい IP の順に決まる。変えても、プロセスの再起動か機器の再起動まで反映されない（Cisco 23862）。
+- コスト: 基準の帯域（Cisco の既定 100 Mbps）÷ IF の帯域。1 未満は 1。`auto-cost reference-bandwidth` で全台そろえて変える。
 
 ## 6. 類似技術との違い
 - リンクステート（OSPF・IS-IS）とディスタンスベクタ（RIP）: リンクステートは全体の地図（LSDB）を持って自分で計算、ディスタンスベクタは隣から受け取った経路とメトリックだけを使う。
@@ -65,6 +67,10 @@ OSPF（Open Shortest Path First、IPv4 は OSPFv2 RFC 2328、IPv6 は OSPFv3 RFC
 5. passive-interface: Hello を出さないが、サブネットは広告される。
 6. 使用例の構成（3 章の機器・アドレス・設定の結果）。
 7. OSPF とは: Hello で隣接 → LSA で LSDB を同期 → SPF で経路表、の 3 コマ。
+8. ルータの IF とループバック IF、ルータ ID の決まる順番。
+9. エリア 0 とエリア 1、境界の ABR。
+10. IF の速度とコスト（基準の帯域が既定のときと変えたとき）。
+11. 2 台の設定の後に、隣接（FULL）と経路（O の行）を順に確かめる。
 
 ## 10. よくある誤り
 - DROTHER どうしの 2-Way を障害と判断する。
@@ -77,6 +83,7 @@ OSPF（Open Shortest Path First、IPv4 は OSPFv2 RFC 2328、IPv6 は OSPFv3 RFC
 - RFC 5340 OSPF for IPv6
 - Cisco: OSPF Neighbor States（Document ID 13685）
 - Cisco: Why Are OSPF Neighbors Stuck in Exstart/Exchange State?（Document ID 13684）
+- Cisco: Troubleshooting Duplicate Router IDs with OSPF（Document ID 23862）
 
 ## 12. 教材の今の節と抜け
 - 今: 基本[状態遷移 / Hello で確かめ合う項目 / passive-interface]、構築[設定値と根拠 / 投入前後の確認]、仕組み[パケットの種類と共通ヘッダ / Hello で確かめる項目 / DBD の交換と状態遷移 / LSA の新旧とフラッディング / SPF の計算]、設計[障害の検知方法]
