@@ -385,6 +385,11 @@
     if (sec.body !== undefined || sec.fig) sec.body = NW.body4(sec.body, `${id} ${sec.h}`);
     (sec.parts || []).forEach((q, k) => { q.body = NW.body4(q.body, `${id} ${sec.h} / 図 ${k + 1}`); });
     a.splice(i < 0 ? a.length : i + 1, 0, sec); };
+  // 基本タブの節を hs（全部の節の見出し）の順に並べる。書き漏れと、ない見出しは警告し、書き漏れた節は最後に残す
+  NW.secOrder = (id, hs) => { const L = NW.learn[id], by = h => L.secs.find(x => x.h === h);
+    hs.filter(h => !by(h)).forEach(h => console.warn('並べる節が見つかりません:', id, h));
+    const rest = L.secs.filter(x => !hs.includes(x.h)); rest.forEach(x => console.warn('並び順に書かれていない節:', id, x.h));
+    L.secs = hs.map(by).filter(Boolean).concat(rest); };
   NW.addLearnIntro = obj => Object.entries(obj).forEach(([id, secs]) => { const L = NW.learn[id]; secs.forEach(x => fix4(x, `${id} ${x.h}`)); if (L) L.secs.unshift(...secs); else console.warn('導入の追加先が見つかりません:', id); });
   // 節の「詳しく」欄を節の見出しで登録する: NW.addLearnDeep({ スキルID: { 節の見出し: [{ h, fig, body, cfg }] } })
   NW.addLearnDeep = obj => Object.entries(obj).forEach(([id, bySec]) => Object.entries(bySec).forEach(([h, items]) => {

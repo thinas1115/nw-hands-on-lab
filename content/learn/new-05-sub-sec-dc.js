@@ -165,7 +165,7 @@
     return svg(720, 300, s, 'CoPP とは');
   })();
   const cpNo = (() => {
-    const P = panels(2, { dir: 'v', h: 170, heads: ['① CoPP なし: 大量の ICMP で CPU が埋まり、OSPF の Hello を処理できず隣接が落ちる', '② CoPP あり: ICMP は 500 kbps を超えた分を破棄し、OSPF は処理される'], tones: ['r', 'g'] });
+    const P = panels(2, { dir: 'v', h: 186, heads: ['① CoPP なし: 大量の ICMP で CPU が埋まり、OSPF の Hello を処理できず隣接が落ちる', '② CoPP あり: ICMP は 500 kbps を超えた分を破棄し、OSPF は処理される'], tones: ['r', 'g'] });
     let s = P.s;
     [0, 1].forEach(i => {
       const y = P.ys[i] + 90;

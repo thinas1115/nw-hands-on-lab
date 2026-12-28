@@ -72,6 +72,8 @@ STP（Spanning Tree Protocol）は、冗長な経路を持つ L2 ネットワー
 9. Root Guard: 下流から優先度の高い BPDU を受けてブロック。
 10. `show spanning-tree` の出力の読み方。
 11. 使用例の構成（3 章の CORE1・CORE2・SW1）。
+12. スイッチ同士が BPDU を送り合う図と、BPDU の中の比較に使う値（ルートの ID・コスト・送信元の ID・ポートの ID）。
+13. RSTP のポートの 3 つの状態（Discarding・Learning・Forwarding）と、BPDU 受信・MAC 学習・転送の可否。
 
 ## 10. よくある誤り
 - ルートブリッジを設計せず、既定のまま運用する。

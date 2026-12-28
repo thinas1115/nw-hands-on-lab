@@ -26,6 +26,7 @@
 - ローミング: 端末が今の AP の信号（RSSI）が下がったと判断して、別の AP に再アソシエーションする。判断は端末側が行う。802.11r（高速ローミング）で鍵の確立を短縮する。
 - WLC 構成: AP は CAPWAP（UDP 5246/5247）で WLC とトンネルを張り、設定を受け取る。端末のデータは WLC まで運ぶ（セントラル）か、AP から直接スイッチへ出す（ローカル）。
 - 一次切り分けで見る、端末が通信できるまでの段（Cisco「Understand Traffic Flow in Foreign Anchor Mobility」の 9800 のデバッグに出る状態遷移）: S_CO_ASSOCIATING（アソシエーション）→ S_CO_L2_AUTH_IN_PROGRESS（802.1X / PSK の認証）→ S_CO_IP_LEARN_IN_PROGRESS（端末の IP の学習、DHCP）→ S_CO_RUN（通信できる）。どの段で止まっているかで、電波・SSID の問題（アソシエーションまで行かない）、認証の問題（L2 認証で止まる）、DHCP・VLAN の問題（IP の学習で止まる）に分ける。
+- SSID はネットワークの名前で、複数の AP が同じ SSID を出せる。BSSID は AP の無線ごと・SSID ごとの識別子（MAC アドレスと同じ形）。
 
 ## 6. 類似技術との違い
 - SSID と BSSID: SSID はネットワークの名前、BSSID は AP の無線 IF（周波数帯ごと）の MAC アドレス。
@@ -52,6 +53,7 @@
 5. ローミング: 端末が移動し、RSSI の強い AP に再接続する。
 6. 一次切り分け: 端末が通信できるまでの段（アソシエーション → 認証 → IP の学習 → Run）と、どの段で止まったかで疑う箇所。
 7. 使用例の構成（3 章の機器・SSID・VLAN・チャネル）。
+8. 2 台の AP が同じ SSID と別々の BSSID を出し、端末が移動する。
 
 ## 10. よくある誤り
 - 2.4 GHz で 1・6・11 以外のチャネルを使い、隣のチャネルと重なって干渉する。
@@ -66,6 +68,7 @@
 - Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide
 - 総務省 電波法関係の無線 LAN の周波数帯（5.2/5.3/5.6 GHz 帯の DFS）
 - Cisco: Understand Traffic Flow in Foreign Anchor Mobility（Catalyst 9800、デバッグに出る端末の状態遷移 S_CO_ASSOCIATING → S_CO_L2_AUTH_IN_PROGRESS → S_CO_IP_LEARN_IN_PROGRESS → S_CO_RUN）
+- Cisco Enterprise Mobility 3.0 Design Guide（WLC と AP の役割、SSID と VLAN の対応、BSSID）
 
 ## 12. 教材の今の節と抜け
 - 今: 基本[2.4GHz 帯のチャネル / AP の配置とチャネル / WLC とローミング]、仕組み[接続の手順 / 鍵の種類]、設計[設計で決めること]

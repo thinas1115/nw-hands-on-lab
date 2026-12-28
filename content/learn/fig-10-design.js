@@ -539,7 +539,7 @@
       s += dev(110, y + 90, 'router', 'HQ-R1') + dev(600, y + 90, 'cloud', 'VPC');
       s += wire(134, y + 82, 560, y + 82, { c: i ? 'r' : 'b', w: i ? 1.8 : 3, dash: !!i, via: [[200, y + 56], [500, y + 56]] }) + wire(134, y + 98, 560, y + 98, { c: i ? 'b' : 'k', w: i ? 3 : 1.8, dash: !i, via: [[200, y + 124], [500, y + 124]] });
       s += lbl(350, y + 48, 'Direct Connect（local-preference 200）', { anchor: 'middle' }) + lbl(350, y + 142, 'サイト間 VPN（local-preference 100）', { anchor: 'middle' });
-      if (i) s += ng(350, y + 62);
+      if (i) s += ng(478, y + 62);
     });
     return svg(720, P.ys[1] + P.h + 8, s, 'クラウドとの主副の切替');
   })();

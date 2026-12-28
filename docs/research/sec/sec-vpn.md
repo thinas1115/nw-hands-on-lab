@@ -55,6 +55,7 @@ IPsec VPN は、IP パケットを暗号化・認証して別の IP ヘッダで
 - ESP トンネルモードのパケット: 新しい IP ヘッダ（送信元・宛先は両端の外部アドレス、プロトコル 50）→ ESP ヘッダ（SPI、シーケンス番号）→ 暗号化された元の IP パケット＋ESP トレーラ → ICV（認証値）。NAT-T では新しい IP ヘッダと ESP の間に UDP 4500 のヘッダが入る。
 - アンチリプレイ: 受信側はシーケンス番号を見て、すでに受けた番号や古すぎる番号のパケットを破棄する。
 - DPD: 一定時間通信がないとき、相手が生きているかを INFORMATIONAL で確かめ、応答がなければ SA を消す。
+- TLS: 信頼できる順序どおりのデータの流れ（TCP）の上で、サーバの認証（クライアントは任意）、暗号化、改ざんの検知を行う（RFC 8446 1 章）。SSL-VPN と HTTPS が使う。
 
 ## 6. 類似技術との違い
 - IPsec VPN と SSL/TLS VPN: SSL VPN は TCP/UDP 443 の上で動き、リモートアクセスで使われることが多い。
@@ -83,6 +84,8 @@ IPsec VPN は、IP パケットを暗号化・認証して別の IP ヘッダで
 5. 止まる場所と原因（IKE_SA_INIT で方式不一致、IKE_AUTH で認証失敗・TS 不一致、確立後に encaps だけ増える）。
 6. カプセル化で MTU が減り、大きいパケットが通らない様子と MSS の調整。
 7. 使用例の構成（3 章の機器・アドレス・設定の結果）。
+8. 両端が持つ同じ内容の SA と、SPI で SA を選ぶ動作。
+9. TLS で方式と証明書をやり取りし、暗号化した通信を始めるまで。
 
 ## 10. よくある誤り
 - 両端で暗号方式・DH グループ・寿命・事前共有鍵が合っていない。
@@ -98,6 +101,7 @@ IPsec VPN は、IP パケットを暗号化・認証して別の IP ヘッダで
 - RFC 3948 UDP Encapsulation of IPsec ESP Packets
 - Cisco IOS Security Configuration Guide: FlexVPN and Internet Key Exchange Version 2、IPsec Virtual Tunnel Interfaces
 - Cisco: IPsec Troubleshooting: Understanding and Using debug Commands（Document ID 5409）
+- RFC 8446 The Transport Layer Security (TLS) Protocol Version 1.3
 
 ## 12. 教材の今の節と抜け
 - 今: 基本[IPsec の仕組み / IKE の 2 段階 / リモートアクセス VPN]、仕組み[IKEv2 のやり取り / ESP のパケット形式]、運用[止まった所と原因]、設計[拠点間 VPN の方式]
